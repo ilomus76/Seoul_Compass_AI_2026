@@ -685,3 +685,47 @@ body.mobile-mode .mobile-modules button.active {
   paint-order:stroke; stroke:#fffdf9; stroke-width:3px; }
 body[data-theme="dark"] .sim-live-label { stroke:#141d30; }
 
+
+/* 고급 시각화 구조 — 카드 깊이, 인터랙션, 애니메이션 */
+body[data-theme="light"] .chart-box {
+  background:linear-gradient(155deg,#ffffff 0%,#fdfbf7 55%,#f7f3ea 100%);
+  box-shadow:0 2px 6px rgba(30,46,72,.05), 0 12px 26px rgba(30,46,72,.05);
+}
+body[data-theme="light"] .chart-box::after {
+  content:''; position:absolute; right:-30px; bottom:-30px; width:110px; height:110px;
+  border-radius:50%; background:radial-gradient(circle,rgba(181,137,63,.10),transparent 70%);
+  pointer-events:none;
+}
+body[data-theme="light"] .chart-box svg { transition:transform .3s ease, filter .3s ease; }
+body[data-theme="light"] .chart-box:hover svg { transform:scale(1.015); filter:saturate(1.12); }
+.kpi-value { position:relative; }
+body[data-theme="light"] .kpi-value::after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);
+  background-size:220% 100%; animation:shimmer 3.6s linear infinite;
+}
+@keyframes shimmer { from{background-position:220% 0} to{background-position:-120% 0} }
+.viz-hero-map svg { filter:drop-shadow(0 6px 14px rgba(30,46,72,.10)); }
+.viz-hero-map circle,.viz-hero-map path,.viz-hero-map polyline { transition:opacity .25s ease; }
+.chart-box .place-table tbody tr { cursor:pointer; }
+.chart-box .place-table tbody tr.spotlight { background:rgba(181,137,63,.14); }
+body[data-theme="dark"] .chart-box .place-table tbody tr.spotlight { background:rgba(208,171,104,.18); }
+
+
+/* 스튜디오 레이아웃: 지도 확장 + 입력 패널 플로팅 + 인사이트 강조 */
+#layoutBtn.active { border-color:var(--gold); color:var(--gold); background:color-mix(in srgb,var(--gold) 14%,transparent); }
+body.layout-studio .observatory { grid-template-columns:minmax(0,1fr) 380px; }
+body.layout-studio .rail-left {
+  position:absolute; left:12px; top:72px; z-index:22; width:216px;
+  max-height:calc(100% - 96px); overflow:hidden;
+  border:1px solid var(--line); border-radius:14px;
+  background:var(--panel); backdrop-filter:blur(16px); box-shadow:var(--shadow-lift);
+}
+body.layout-studio .rail-nav { width:48px; }
+body.layout-studio .rail-body { padding:10px; overflow-y:auto; max-height:calc(100vh - 190px); }
+body.layout-studio .map-stage { grid-column:1; }
+body.layout-studio .rail-right { grid-column:2; border-left:1px solid var(--line); }
+body.layout-studio .map-caption,
+body.layout-studio .route-info-strip { left:242px; }
+body.layout-studio .compass-legend { left:242px; }
+

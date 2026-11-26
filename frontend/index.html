@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=70" />
+  <link rel="stylesheet" href="/css/style.css?v=71" />
 </head>
 <body data-theme="light">
   <!-- 상단: 인라인 질문 -->
@@ -23,6 +23,7 @@
       <button id="mapModeGeo" class="ghost active" type="button">지도</button>
       <button id="mapModePolar" class="ghost" type="button">컴패스</button>
       <button id="sim3dBtn" class="ghost" type="button">3D 시뮬</button>
+      <button id="layoutBtn" class="ghost" type="button" title="스튜디오 레이아웃 전환">◫ 스튜디오</button>
       <button id="mobileBtn" class="ghost mobile-btn" type="button">📱 모바일</button>
       <button id="simLaunch" class="ghost" type="button">🎬 시뮬레이션</button>
       <button id="themeBtn" class="ghost" type="button">☀ 라이트</button>
@@ -161,6 +162,9 @@
           <div class="chart-box" data-cat="time"><div class="chart-title">일정 간트 차트</div><div id="gantt"></div></div>
           <div class="chart-box" data-cat="cost"><div class="chart-title">가격 박스플롯</div><div id="boxplot"></div></div>
           <div class="chart-box" data-cat="route"><div class="chart-title">경로 슬로프그래프</div><div id="slopegraph"></div></div>
+          <div class="chart-box" data-cat="route"><div class="chart-title">산키 이동 흐름</div><div id="sankeyFlow"></div></div>
+          <div class="chart-box" data-cat="time"><div class="chart-title">원형 타임라인</div><div id="radialTimeline"></div></div>
+          <div class="chart-box" data-cat="time"><div class="chart-title">시간대 혼잡 스트림</div><div id="streamProfile"></div></div>
         </div>
         <div class="view-panel" data-panel="planner" hidden>
           <section id="parseOutput" class="inner-section">
@@ -279,14 +283,14 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=70"></script>
-  <script src="/js/compass.js?v=70"></script>
-  <script src="/js/map.js?v=70"></script>
-  <script src="/js/map3d.js?v=70"></script>
-  <script src="/js/schedule.js?v=70"></script>
-  <script src="/js/route.js?v=70"></script>
-  <script src="/js/history.js?v=70"></script>
-  <script src="/js/i18n.js?v=70"></script>
-  <script src="/js/app.js?v=70"></script>
+  <script src="/js/charts.js?v=71"></script>
+  <script src="/js/compass.js?v=71"></script>
+  <script src="/js/map.js?v=71"></script>
+  <script src="/js/map3d.js?v=71"></script>
+  <script src="/js/schedule.js?v=71"></script>
+  <script src="/js/route.js?v=71"></script>
+  <script src="/js/history.js?v=71"></script>
+  <script src="/js/i18n.js?v=71"></script>
+  <script src="/js/app.js?v=71"></script>
 </body>
 </html>

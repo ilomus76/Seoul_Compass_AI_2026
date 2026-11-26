@@ -216,11 +216,18 @@
       ? `<table class="place-table"><thead><tr><th>장소</th><th>업종</th><th>거리</th><th>평점</th><th>영업</th><th>요금</th><th>혼잡</th></tr></thead><tbody>
         ${places.map(p => {
           const crowd = p.crowd_by_hour ? Math.round(Object.values(p.crowd_by_hour).reduce((a,b)=>a+b,0) / Object.values(p.crowd_by_hour).length) : '-';
-          return `<tr><td><b>${esc(p.name)}</b><br><small>${esc(p.address || '')}</small></td><td>${esc(p.category)}</td>
+          return `<tr data-place="${esc(p.id)}"><td><b>${esc(p.name)}</b><br><small>${esc(p.address || '')}</small></td><td>${esc(p.category)}</td>
             <td>${p.distance_km}km</td><td>★ ${p.rating}</td><td>${esc(p.hours || '-')}</td>
             <td>${p.fee_krw || 0}원</td><td>${crowd}%</td></tr>`;
         }).join('')}</tbody></table>`
       : '<p class="hint">검색 결과가 없습니다.</p>';
+    // 목록 행을 누르면 해당 장소를 지도에서 강조하고 상세를 연다.
+    box.querySelectorAll('tr[data-place]').forEach(row => row.addEventListener('click', () => {
+      box.querySelectorAll('tr.spotlight').forEach(r => r.classList.remove('spotlight'));
+      row.classList.add('spotlight');
+      const place = places.find(p => p.id === row.dataset.place);
+      if (place) showPlacePopover(place);
+    }));
   }
 
   // 통합 인사이트 맵: 8방향 점수 + 장소 분포 + 추천 경로를 하나의 SVG로 합성한다.
@@ -300,6 +307,9 @@
     SeoulCharts.gantt($('gantt'), state.selectedRoute);
     SeoulCharts.boxplot($('boxplot'), places);
     SeoulCharts.slopegraph($('slopegraph'), state.routes);
+    SeoulCharts.sankeyFlow($('sankeyFlow'), state.selectedRoute);
+    SeoulCharts.radialTimeline($('radialTimeline'), state.selectedRoute);
+    SeoulCharts.streamProfile($('streamProfile'), places);
   }
 
   function reportFor(route) {
@@ -1432,6 +1442,14 @@
       ['updateSimUI()','경로 시뮬레이션 · 음성 안내'],
     ].map(([fn, desc]) => `<div class="pipeline-node"><div><b>${esc(fn)}</b><em>${esc(desc)}</em></div></div>`).join('');
   }
+
+  // 스튜디오 레이아웃: 입력을 플로팅 패널로, 지도를 확장한다.
+  $('layoutBtn').addEventListener('click', () => {
+    const on = document.body.classList.toggle('layout-studio');
+    $('layoutBtn').classList.toggle('active', on);
+    toast(on ? '스튜디오 레이아웃으로 전환했습니다.' : '표준 관측 데스크로 전환했습니다.');
+    setTimeout(() => { renderCurrentMap(); }, 250);
+  });
 
   // 모바일 전용: 모듈을 접고 지도를 항상 상단에 유지한다.
   function setMobileView(view) {

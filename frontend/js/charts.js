@@ -442,5 +442,71 @@
         <text x="8" y="${y1+3}" font-size="8" fill="${c}">${i+1}위 ${r.score}</text><text x="222" y="${y2+3}" font-size="8" fill="${c}">${r.estimated_cost_krw||0}원</text>`;}).join('')}</svg>`;
   }
 
-  global.SeoulCharts = { COLORS, SECTOR_COLORS, NAMES_KO, kpis, donut, bars, heat, routeProfile, timelineRibbon, rose, gauge, routeRadar, flowRibbon, horizon, orbit, priceDistribution, ratingRanking, congestionCurve, segmentTimeStack, treemap, sunburst, networkGraph, parallelCoords, waterfall, calendarHeat, gantt, boxplot, slopegraph };
+  /* 고급 시각화 3종 추가 */
+
+  // 산키 흐름도: 장소 간 이동을 곡선 폭으로 표현
+  function sankeyFlow(container, route) {
+    if (!container) return;
+    const nodes = ((route && route.nodes) || []).map(n => n.place);
+    if (nodes.length < 2) { container.innerHTML = '<p class="hint">경로 없음</p>'; return; }
+    const w = 260, h = 130, colors = COLORS || {};
+    const lanes = nodes.map((p, i) => ({ x: 18 + i * (w - 36) / (nodes.length - 1),
+      y: 40 + (i % 2) * 42, name: p.name }));
+    const paths = lanes.slice(0, -1).map((a, i) => {
+      const b = lanes[i + 1], mx = (a.x + b.x) / 2;
+      const weight = Math.max(2, Math.min(9, (route.nodes[i].distance_km || 1) * 2));
+      return `<path d="M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}"
+        fill="none" stroke="${COLORS[nodes[i].category] || '#b8914e'}" stroke-width="${weight}"
+        stroke-opacity=".55" stroke-linecap="round"><title>${esc(a.name)} → ${esc(b.name)} · ${route.nodes[i].distance_km}km</title></path>`;
+    }).join('');
+    container.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%">${paths}
+      ${lanes.map((l, i) => `<g><circle cx="${l.x}" cy="${l.y}" r="7" fill="#fff" stroke="${COLORS[nodes[i].category] || '#b8914e'}" stroke-width="2"/>
+        <text x="${l.x}" y="${l.y + 3}" text-anchor="middle" font-size="7" font-weight="700" fill="var(--ink)">${i + 1}</text>
+        <title>${esc(l.name)}</title></g>`).join('')}</svg>`;
+  }
+
+  // 원형 타임라인: 하루 일정을 시계 원형으로 배치
+  function radialTimeline(container, route) {
+    if (!container) return;
+    const tl = (((route && route.schedule) || {}).timeline) || [];
+    if (!tl.length) { container.innerHTML = '<p class="hint">일정 없음</p>'; return; }
+    const cx = 110, cy = 110, R = 82;
+    const arcs = tl.map((t, i) => {
+      const a0 = i * 2 * Math.PI / tl.length - Math.PI / 2 + 0.04;
+      const a1 = (i + 1) * 2 * Math.PI / tl.length - Math.PI / 2 - 0.04;
+      return `<path d="${arcPath(cx, cy, 54, R, a0, a1)}" fill="${SECTOR_COLORS[i % 8]}" opacity=".8">
+        <title>${esc(t.category)} · ${esc(t.estimated_start)}~${esc(t.estimated_end)}</title></path>`;
+    }).join('');
+    const labels = tl.map((t, i) => {
+      const a = (i + 0.5) * 2 * Math.PI / tl.length - Math.PI / 2;
+      return `<text x="${(cx + 68 * Math.cos(a)).toFixed(1)}" y="${(cy + 68 * Math.sin(a)).toFixed(1)}"
+        text-anchor="middle" font-size="7" fill="#fff" font-weight="700">${esc(t.estimated_start)}</text>`;
+    }).join('');
+    container.innerHTML = `<svg viewBox="0 0 220 220" style="width:100%;max-width:220px">${arcs}${labels}
+      <circle cx="${cx}" cy="${cy}" r="46" fill="var(--solid)" stroke="var(--line)"/>
+      <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--gold)">${tl.length}</text>
+      <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="7" fill="var(--muted)">활동</text></svg>`;
+  }
+
+  // 스트림 프로필: 시간대별 업종 혼잡 흐름
+  function streamProfile(container, places) {
+    if (!container) return;
+    const cats = [...new Set((places || []).map(p => p.category))].slice(0, 5);
+    if (!cats.length) { container.innerHTML = '<p class="hint">데이터 없음</p>'; return; }
+    const hours = Array.from({ length: 15 }, (_, i) => i + 8);
+    const w = 260, h = 130, band = h / cats.length;
+    const rows = cats.map((cat, ci) => {
+      const pts = hours.map((hr, i) => {
+        const list = places.filter(p => p.category === cat && p.crowd_by_hour);
+        const avg = list.length ? list.reduce((s, p) => s + (p.crowd_by_hour[hr] || 0), 0) / list.length : 0;
+        return `${(i * w / (hours.length - 1)).toFixed(1)},${(ci * band + band / 2 - avg / 100 * band * .8).toFixed(1)}`;
+      });
+      return `<polyline points="${pts.join(' ')}" fill="none" stroke="${COLORS[cat] || '#b8914e'}"
+        stroke-width="2" opacity=".9"><title>${esc(cat)} 시간대 흐름</title></polyline>`;
+    }).join('');
+    container.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%">${rows}
+      ${cats.map((c, i) => `<text x="2" y="${(i * band + 9).toFixed(1)}" font-size="7" fill="${COLORS[c] || '#b8914e'}">${esc(NAMES_KO[c] || c)}</text>`).join('')}</svg>`;
+  }
+
+  global.SeoulCharts = { COLORS, SECTOR_COLORS, NAMES_KO, kpis, donut, bars, heat, routeProfile, timelineRibbon, rose, gauge, routeRadar, flowRibbon, horizon, orbit, priceDistribution, ratingRanking, congestionCurve, segmentTimeStack, treemap, sunburst, networkGraph, parallelCoords, waterfall, calendarHeat, gantt, boxplot, slopegraph, sankeyFlow, radialTimeline, streamProfile };
 })(window);
