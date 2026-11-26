@@ -12,7 +12,7 @@
     watchId: null, scrubTimer: null, voice: null, listening: false,
     density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [], planCandidates: [], budgetPlan: null,
     sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
-    kakaoKey: null, kakaoFailed: false, routeProvider: 'auto', routeGeometry: null, voiceGuide: false,
+    kakaoKey: null, kakaoFailed: false, routeProvider: 'auto', routeGeometry: null, voiceGuide: false, map3dOn: false,
     mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false, planOnly: false
   };
   let lastPlaces = [], lastScores = [];
@@ -542,11 +542,20 @@
         latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius,
         transport_modes: cfg.modes, activities });
       state.transport = data;
+      const it = data.itinerary || {};
+      const summary = $('itinerarySummary');
+      if (summary) summary.innerHTML = it.steps && it.steps.length
+        ? `<div class="itinerary-title">최적 이동수단 조합</div>
+           <div class="itinerary-chips">${it.steps.map(s =>
+             `<span class="mode-${esc(s.mode)}">${s.order}. ${esc(s.label)} ${s.minutes}분</span>`).join('')}</div>
+           <div class="itinerary-total">총 ${it.total_minutes}분 · ${it.total_fare_krw}원 · 사용 수단 ${(it.modes_used || []).join(' → ')}</div>`
+        : '';
+      const chosen = (it.steps || []).map(s => s.mode);
       const box = $('transportList');
       box.innerHTML = (data.options || []).map(o => `<article class="route-card">
         <h3>${o.order}순서 · ${esc(o.place)} · ${o.distance_km}km</h3>
-        ${o.modes.map(m => `<div class="bar-row"><span>${esc(m.mode)}</span>
-          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,m.score).toFixed(0)}%;--bar-color:#2f8f83"></div></div>
+        ${o.modes.map(m => `<div class="bar-row${chosen[o.order - 1] === m.mode ? ' chosen' : ''}"><span>${esc(m.label || m.mode)}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,m.score).toFixed(0)}%;--bar-color:${chosen[o.order - 1] === m.mode ? '#b8914e' : '#2f8f83'}"></div></div>
           <span>${m.minutes}분 · ${m.fare_krw}원 · 혼잡 ${m.crowd}%</span></div>`).join('')}
       </article>`).join('');
     } catch (err) { toast(err.message || '이동수단 분석 실패'); }
@@ -843,13 +852,19 @@
     const pos = simPosition();
     const from = nodes[pos.seg].place.name;
     const to = nodes[pos.seg + 1] ? nodes[pos.seg + 1].place.name : from;
+    const itSteps = (((state.transport || {}).itinerary || {}).steps) || [];
+    const planStep = itSteps[pos.seg] || {};
+    const simMode = planStep.mode || state.sim.mode;
+    const modeWord = planStep.label || ({ walking:'도보', bus:'버스', subway:'전철',
+      taxi:'택시', ktx:'KTX' })[simMode] || simMode;
     const remaining = nodes.slice(pos.seg).reduce((s, n) => s + (n.distance_km || 0), 0) * (1 - pos.frac);
-    const mins = Math.max(1, Math.round(remaining / ({walking:5,bus:20,subway:30})[state.sim.mode] * 60));
+    const speed = ({ walking:5, bus:20, subway:30, taxi:25, ktx:180 })[simMode] || 5;
+    const mins = Math.max(1, Math.round(remaining / speed * 60));
     const crowd = nodes[pos.seg].place.crowd_by_hour
       ? Math.round(Object.values(nodes[pos.seg].place.crowd_by_hour).reduce((a,b)=>a+b,0) / Object.values(nodes[pos.seg].place.crowd_by_hour).length)
       : 0;
     $('simStatus').innerHTML = `${state.sim.playing ? '▶ 이동 중' : '❚❚ 일시정지'} · ${esc(from)} → ${esc(to)}<br>
-      남은 거리 ${remaining.toFixed(1)}km · 예상 ${mins}분 · 혼잡 ${crowd}% · ${esc(state.sim.mode)}`;
+      남은 거리 ${remaining.toFixed(1)}km · 예상 ${mins}분 · 혼잡 ${crowd}% · ${esc(modeWord)}`;
     $('simProgress').style.width = (state.sim.progress * 100).toFixed(1) + '%';
     $('simBadge').textContent = state.sim.playing ? '재생 중' : (state.sim.progress > 0 ? '일시정지' : '대기');
     const hud = $('simHud');
@@ -862,7 +877,7 @@
       const step = timeline[pos.seg];
       $('simHudTime').textContent = step
         ? `${step.estimated_start}~${step.estimated_end}` : now;
-      $('simHudPlace').textContent = `${from} → ${to} · ${esc(state.sim.mode)} ${state.sim.speed}x`;
+      $('simHudPlace').textContent = `${from} → ${to} · ${esc(modeWord)} ${state.sim.speed}x`;
       $('simHudBadge').textContent = state.sim.playing ? '이동 중' : '일시정지';
       $('simHudBar').style.width = (state.sim.progress * 100).toFixed(1) + '%';
     }
@@ -874,7 +889,6 @@
       simLog(`도착 예정: ${from}`);
       if (pos.seg > 0) toast(`${from}에 도착했습니다.`);
       const step = timeline[pos.seg];
-      const modeWord = ({ walking: '도보', bus: '버스', subway: '지하철' })[state.sim.mode] || state.sim.mode;
       speakGuide(`${from}에서 ${to}까지 ${modeWord} ${step ? step.duration_minutes + '분' : ''} 이동합니다. ${crowd ? `혼잡도 ${crowd}퍼센트입니다.` : ''}`);
     }
     applySimMarker();
@@ -886,6 +900,7 @@
       simPause(); simLog('전체 경로 주행 완료'); toast('시뮬레이션이 완료되었습니다.');
       speakGuide('전체 경로를 완료했습니다.');
     }
+    if (state.map3dOn) SeoulMap3D.follow(state.sim.progress);
     updateSimUI();
   }
   function simPlay() {
@@ -906,6 +921,7 @@
   }
   function simPause() {
     clearInterval(state.sim.timer); state.sim.timer = null;
+    SeoulMap3D.stopFollow();
     state.sim.playing = false;
     $('simPlay').textContent = '▶ 재생';
     updateSimUI();
@@ -964,9 +980,9 @@
                       lng: Number($('lng').value) || 126.9780 }];
     route.nodes.forEach(n => points.push({ lat: n.place.lat, lng: n.place.lng }));
     // 구간별 추천 이동수단과 혼잡도를 경로 API에 함께 전달한다.
-    const options = (state.transport && state.transport.options) || [];
-    const modes = options.map(o => o.modes && o.modes[0] && o.modes[0].mode).filter(Boolean);
-    const crowds = options.map(o => o.modes && o.modes[0] && o.modes[0].crowd).filter(v => v != null);
+    const steps = ((state.transport && state.transport.itinerary) || {}).steps || [];
+    const modes = steps.map(s => s.mode).filter(Boolean);
+    const crowds = steps.map(s => s.crowd).filter(v => v != null);
     try {
       state.routeGeometry = await post('/api/routes/geometry', {
         points, mode: route.transport_mode || 'walking', provider: state.routeProvider,
@@ -984,6 +1000,8 @@
       const badge = $('routeProviderBadge');
       if (badge) badge.textContent = '경로 좌표 조회 실패';
     }
+    if (state.map3dOn)
+      SeoulMap3D.setRoute((state.routeGeometry && state.routeGeometry.segments) || []);
     renderCurrentMap();
   }
 
@@ -1284,10 +1302,24 @@
     renderCurrentMap();
   });
   $('mapModePolar').addEventListener('click', () => { state.mapMode = 'polar'; renderCurrentMap(); });
-  $('sim3dBtn').addEventListener('click', () => {
-    const on = document.body.classList.toggle('sim3d');
-    $('sim3dBtn').classList.toggle('active', on);
-    toast(on ? '3D 경로 시뮬레이션을 시작했습니다.' : '3D 시뮬레이션을 종료했습니다.');
+  $('sim3dBtn').addEventListener('click', async () => {
+    state.map3dOn = !state.map3dOn;
+    $('sim3dBtn').classList.toggle('active', state.map3dOn);
+    const stage = $('map3d');
+    if (!state.map3dOn) {
+      SeoulMap3D.destroy(); stage.hidden = true;
+      document.body.classList.remove('sim3d');
+      toast('3D 시뮬레이션을 종료했습니다.');
+      return;
+    }
+    stage.hidden = false;
+    document.body.classList.add('sim3d');
+    const provider = await SeoulMap3D.init(stage, {
+      segments: (state.routeGeometry && state.routeGeometry.segments) || [] });
+    $('map3dBadge').textContent = provider === 'maplibre'
+      ? '3D 내비게이션 · OpenFreeMap' : '3D 내비게이션 · Canvas 폴백';
+    toast(provider === 'maplibre'
+      ? '3D 지도를 연결했습니다.' : '3D 지도를 불러오지 못해 로컬 3D 뷰로 전환했습니다.');
   });
   // 시스템 파이프라인과 데이터 출처를 화면에 설명한다.
   async function renderPipeline() {
@@ -1355,6 +1387,29 @@
       ['updateSimUI()','경로 시뮬레이션 · 음성 안내'],
     ].map(([fn, desc]) => `<div class="pipeline-node"><div><b>${esc(fn)}</b><em>${esc(desc)}</em></div></div>`).join('');
   }
+
+  // 모바일 전용: 모듈을 접고 지도를 항상 상단에 유지한다.
+  function setMobileView(view) {
+    document.body.dataset.mobileView = view;
+    document.querySelectorAll('#mobileModules button').forEach(b =>
+      b.classList.toggle('active', b.dataset.mview === view));
+    if (view !== 'input') {
+      document.querySelectorAll('.rail-nav button').forEach(b =>
+        b.classList.toggle('active', b.dataset.view === view));
+      document.querySelectorAll('.view-panel').forEach(p => { p.hidden = p.dataset.panel !== view; });
+      $('insightTitle').textContent = { console:'시각화', planner:'플랜 분석', plan:'일정 · 경로',
+        archive:'기록', pipeline:'시스템 구조', settings:'설정' }[view];
+      if (view === 'pipeline') renderPipeline();
+    }
+  }
+  $('mobileBtn').addEventListener('click', () => {
+    const on = document.body.classList.toggle('mobile-mode');
+    $('mobileBtn').classList.toggle('active', on);
+    if (on) setMobileView('console');
+    toast(on ? '모바일 보기로 전환했습니다. 지도는 상단에 유지됩니다.' : '데스크톱 보기로 전환했습니다.');
+  });
+  document.querySelectorAll('#mobileModules button').forEach(btn =>
+    btn.addEventListener('click', () => setMobileView(btn.dataset.mview)));
 
   // 시각화 카테고리 필터
   document.querySelectorAll('#chartFilter button').forEach(btn => btn.addEventListener('click', () => {

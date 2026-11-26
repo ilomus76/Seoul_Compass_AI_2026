@@ -293,7 +293,7 @@ body.sim-rain .map-stage::before { content:''; position:absolute; inset:0; z-ind
 }
 
 /* ============================================================
-   Premium Light ??怨좉툒 諛앹? ?쒓컖???뚮쭏 (留덉?留??곸슜, 湲곗〈 援ъ“ ?좎?)
+   Premium Light theme (bright, existing structure preserved)
    ============================================================ */
 :root {
   --bg: #f7f5f0;
@@ -565,4 +565,108 @@ body[data-theme="dark"] .viz-hero { background:linear-gradient(145deg,#172134,#1
 .chart-filter button.active { border-color:var(--gold); color:var(--gold);
   background:color-mix(in srgb,var(--gold) 13%,transparent); }
 .chart-box[hidden] { display:none; }
+
+
+/* 3D 내비게이션 스테이지 */
+.map3d-stage { position:absolute; inset:0; z-index:14; background:#eef2f6; }
+.map3d-stage[hidden] { display:none; }
+.map3d-stage .maplibregl-canvas { width:100%!important; height:100%!important; }
+.nav3d-canvas { width:100%; height:100%; display:block; }
+.map3d-badge { position:absolute; left:10px; top:10px; z-index:15; font:700 9px ui-monospace,monospace;
+  color:#fff; background:rgba(27,41,66,.82); border-radius:6px; padding:4px 8px; }
+
+/* 최적 이동수단 조합 */
+.itinerary-summary { border:1px solid var(--line); border-radius:9px; padding:8px;
+  background:linear-gradient(145deg,#fff,#faf7f0); margin-bottom:7px; }
+body[data-theme="dark"] .itinerary-summary { background:linear-gradient(145deg,#172134,#101828); }
+.itinerary-title { font-size:9px; font-weight:800; color:var(--gold); letter-spacing:.05em; margin-bottom:5px; }
+.itinerary-chips { display:flex; flex-wrap:wrap; gap:4px; }
+.itinerary-chips span { font:700 9px ui-monospace,monospace; border-radius:999px; padding:2px 7px;
+  border:1px solid var(--line); border-left-width:3px; }
+.itinerary-chips .mode-walking { border-left-color:#2f8f83; }
+.itinerary-chips .mode-bus { border-left-color:#b8914e; }
+.itinerary-chips .mode-subway { border-left-color:#5479b0; }
+.itinerary-chips .mode-taxi { border-left-color:#c4665a; }
+.itinerary-chips .mode-ktx { border-left-color:#6b5ba8; }
+.itinerary-total { font-size:8px; color:var(--muted); margin-top:5px; }
+.bar-row.chosen { font-weight:800; }
+.bar-row.chosen > span:first-child { color:var(--gold); }
+
+/* 모바일 UI (모바일 퍼스트 재배열) */
+@media (max-width:900px) {
+  html,body { overflow:auto; height:auto; }
+  .topbar { position:sticky; top:0; z-index:40; flex-wrap:wrap; height:auto; padding:8px 10px; gap:8px; }
+  .brand { font-size:10px; }
+  .brand span { display:none; }
+  .top-actions { order:2; width:100%; overflow-x:auto; justify-content:space-between; }
+  .top-actions button { flex:1 0 auto; white-space:nowrap; font-size:9px; padding:6px 5px; }
+  .quick-form { order:3; width:100%; max-width:none; }
+  .quick-form input { padding:10px 12px; font-size:12px; }
+  .observatory { position:static; display:flex; flex-direction:column; }
+  .rail-left { display:block; border:0; background:none; }
+  .rail-nav { width:100%; flex-direction:row; overflow-x:auto; border-right:0;
+    border-bottom:1px solid var(--line); padding:6px; }
+  .rail-nav button { flex:1 0 48px; padding:7px 2px; font-size:15px; }
+  .rail-body { padding:10px; overflow:visible; }
+  .gps-box { margin-bottom:8px; }
+  .map-stage { height:54vh; min-height:320px; order:2; }
+  .rail-right { border:0; order:3; min-height:auto; background:none; }
+  .insight-head { position:sticky; top:0; z-index:12; background:var(--panel); }
+  .insight-scroll { overflow:visible; padding:10px; }
+  .map-controls { top:auto; bottom:8px; left:8px; right:8px; flex-wrap:wrap; justify-content:center; }
+  .map-caption { left:8px; right:8px; top:8px; max-width:none; }
+  .route-info-strip { top:38px; left:8px; right:8px; }
+  .compass-legend { bottom:52px; left:8px; max-width:calc(100% - 16px); }
+  .chart-box { padding:10px; }
+  .grid-form, .detail-grid { grid-template-columns:1fr; }
+  .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .scrubber { position:sticky; bottom:0; height:auto; padding:8px 10px; gap:8px; flex-wrap:wrap; }
+  .scrub-main { flex-basis:100%; }
+  .toast { bottom:108px; max-width:90vw; text-align:center; }
+  .place-popover { left:8px; right:8px; bottom:8px; max-width:none; }
+}
+@media (max-width:420px) {
+  .brand { font-size:9px; }
+  .top-actions button { font-size:8px; padding:5px 3px; }
+  .quick-form select { width:auto; }
+  .chart-filter button { font-size:8px; padding:3px 7px; }
+  .kpi-value { font-size:15px; }
+}
+
+
+/* 모바일 전용 모듈 토글 — 지도는 항상 상단에 고정 표시 */
+.mobile-btn, .mobile-modules { display:none; }
+body.mobile-mode .mobile-modules {
+  display:flex; gap:5px; overflow-x:auto; padding:7px 10px;
+  border-bottom:1px solid var(--line); background:var(--panel);
+}
+body.mobile-mode .mobile-modules button {
+  flex:1 0 auto; white-space:nowrap; border:1px solid var(--line);
+  background:var(--solid); color:var(--muted); border-radius:999px;
+  padding:5px 11px; font-size:9px; font-weight:700;
+}
+body.mobile-mode .mobile-modules button.active {
+  border-color:var(--gold); color:var(--gold);
+  background:color-mix(in srgb,var(--gold) 14%,transparent);
+}
+@media (max-width:900px) {
+  .mobile-btn { display:inline-block; }
+  body.mobile-mode .observatory { position:static; display:flex; flex-direction:column; }
+  body.mobile-mode .rail-nav { display:none; }
+  body.mobile-mode .rail-left { order:3; }
+  body.mobile-mode .map-stage {
+    order:1; position:sticky; top:96px; z-index:16; flex:0 0 auto;
+    height:42vh; min-height:260px; border-bottom:1px solid var(--line);
+  }
+  body.mobile-mode .rail-right { order:4; }
+  body.mobile-mode .insight-head { display:none; }
+  body.mobile-mode .rail-left .rail-body,
+  body.mobile-mode .rail-right { display:none; }
+  body.mobile-mode[data-mobile-view="input"] .rail-left .rail-body { display:block; }
+  body.mobile-mode:not([data-mobile-view="input"]) .rail-right { display:flex; }
+  body.mobile-mode .view-panel { display:none; }
+  body.mobile-mode .view-panel[data-panel]:not([hidden]) { display:block; }
+  body.mobile-mode .insight-scroll { padding:8px; }
+  body.mobile-mode .scrubber { position:sticky; bottom:0; z-index:18; }
+}
 

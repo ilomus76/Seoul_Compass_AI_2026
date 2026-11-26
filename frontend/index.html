@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=64" />
+  <link rel="stylesheet" href="/css/style.css?v=65" />
 </head>
 <body data-theme="light">
   <!-- 상단: 인라인 질문 -->
@@ -23,12 +23,23 @@
       <button id="mapModeGeo" class="ghost active" type="button">지도</button>
       <button id="mapModePolar" class="ghost" type="button">컴패스</button>
       <button id="sim3dBtn" class="ghost" type="button">3D 시뮬</button>
+      <button id="mobileBtn" class="ghost mobile-btn" type="button">📱 모바일</button>
       <button id="simLaunch" class="ghost" type="button">🎬 시뮬레이션</button>
       <button id="themeBtn" class="ghost" type="button">☀ 라이트</button>
     </div>
   </header>
 
   <main class="observatory">
+    <div id="mobileModules" class="mobile-modules" aria-label="모바일 모듈 전환">
+      <button type="button" data-mview="input">입력</button>
+      <button type="button" data-mview="console" class="active">시각화</button>
+      <button type="button" data-mview="planner">플랜</button>
+      <button type="button" data-mview="plan">일정</button>
+      <button type="button" data-mview="archive">기록</button>
+      <button type="button" data-mview="pipeline">구조</button>
+      <button type="button" data-mview="settings">설정</button>
+    </div>
+
     <!-- 좌측 레일 -->
     <aside class="rail-left">
       <nav class="rail-nav" aria-label="섹션 이동">
@@ -79,6 +90,7 @@
     <!-- 중앙: 지도 -->
     <section id="map" class="map-stage">
       <div id="compass" class="compass"></div>
+      <div id="map3d" class="map3d-stage" hidden><span id="map3dBadge" class="map3d-badge">3D 내비게이션</span></div>
       <div id="simHud" class="sim-hud" hidden>
         <div class="sim-hud-top"><span id="simHudTime">09:00</span><span id="simHudBadge">이동 중</span></div>
         <div id="simHudPlace" class="sim-hud-place">장소를 분석해 주세요</div>
@@ -170,7 +182,8 @@
           </section>
           <section id="transportPanel" class="inner-section">
             <div class="section-head"><p class="eyebrow">TRANSPORT</p><h2>추천 이동수단</h2></div>
-            <div id="transportList" class="route-list"></div>
+            <div id="itinerarySummary" class="itinerary-summary"></div>
+        <div id="transportList" class="route-list"></div>
           </section>
           <section id="simulationPanel" class="inner-section">
             <div class="section-head"><div><p class="eyebrow">SIMULATION</p><h2>경로 시뮬레이션</h2></div><span id="simBadge" class="badge">대기</span></div>
@@ -266,13 +279,14 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=64"></script>
-  <script src="/js/compass.js?v=64"></script>
-  <script src="/js/map.js?v=64"></script>
-  <script src="/js/schedule.js?v=64"></script>
-  <script src="/js/route.js?v=64"></script>
-  <script src="/js/history.js?v=64"></script>
-  <script src="/js/i18n.js?v=64"></script>
-  <script src="/js/app.js?v=64"></script>
+  <script src="/js/charts.js?v=65"></script>
+  <script src="/js/compass.js?v=65"></script>
+  <script src="/js/map.js?v=65"></script>
+  <script src="/js/map3d.js?v=65"></script>
+  <script src="/js/schedule.js?v=65"></script>
+  <script src="/js/route.js?v=65"></script>
+  <script src="/js/history.js?v=65"></script>
+  <script src="/js/i18n.js?v=65"></script>
+  <script src="/js/app.js?v=65"></script>
 </body>
 </html>

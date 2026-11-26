@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, budget, density, history, llm, optimizer, report, route_api, safety, schedule, weather
+from . import ai_parser, budget, density, history, itinerary, llm, optimizer, report, route_api, safety, schedule, weather
 from .config import FRONTEND_DIR, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
@@ -245,20 +245,15 @@ def route_options(payload: Dict) -> Dict:
         "start_location": {"latitude": lat, "longitude": lng},
         "activities": payload.get("activities", []), "radius_km": radius,
         "transport_modes": payload.get("transport_modes", ["walking"])})
-    options = []
+    places = []
+    crowd_map = {}
     for route in result[:1]:
-        for i, node in enumerate(route["nodes"]):
+        for node in route["nodes"]:
+            places.append(node["place"])
             crowd = node["place"].get("crowd_by_hour", {})
-            avg_crowd = round(sum(crowd.values()) / len(crowd)) if crowd else 50
-            modes = []
-            for mode, speed, base, fare in (("walking", 5, 1, 0), ("bus", 20, 5, 1200), ("subway", 30, 6, 1400)):
-                minutes = max(1, round(node["distance_km"] / speed * 60)) + base
-                modes.append({"mode": mode, "minutes": minutes, "fare_krw": fare,
-                              "crowd": avg_crowd, "score": round(100 - minutes * 0.5 - fare * 0.01 - avg_crowd * 0.2, 1)})
-            modes.sort(key=lambda m: m["score"], reverse=True)
-            options.append({"order": i + 1, "place": node["place"]["name"],
-                            "distance_km": node["distance_km"], "modes": modes})
-    return {"options": options, "note": "교통비·혼잡도는 샘플 데이터 기반 추정치입니다."}
+            crowd_map[node["place"].get("id")] = (
+                round(sum(crowd.values()) / len(crowd)) if crowd else 50)
+    return itinerary.build_itinerary(places, crowd_map)
 
 
 @app.post("/api/routes/geometry")
