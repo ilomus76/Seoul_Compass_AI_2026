@@ -65,6 +65,7 @@ class RouteRecommendRequest(BaseModel):
     radius_km: float = 5.0
     transport_modes: List[str] = Field(default_factory=list)
     weights: Optional[Dict[str, float]] = None
+    time_budget_minutes: Optional[int] = None
 
 
 class ScheduleValidateRequest(BaseModel):

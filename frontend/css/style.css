@@ -56,8 +56,15 @@ body.sim3d .compass-legend { opacity:.6; }
 .compass { width:100%; height:100%; }
 .compass svg { width:100%; height:100%; display:block; }
 .map-caption { position:absolute; left:14px; top:12px; font-size:9px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:5px 10px; display:flex; gap:6px; align-items:center; backdrop-filter:blur(8px); max-width:calc(100% - 28px); flex-wrap:wrap; }
-.kakao-time-label { background:#fffdf9; border:1px solid #d8d2c6; border-radius:6px; padding:1px 5px; font:700 9px ui-monospace,monospace; color:#16233c; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.15); }
-.kakao-crowd-label { background:#b45f54; border-radius:6px; padding:1px 5px; font:700 9px ui-monospace,monospace; color:#fff; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+.place-popover { position:absolute; right:14px; bottom:14px; z-index:20; min-width:190px; max-width:260px; padding:10px 12px; background:var(--panel-solid); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.18); font-size:10px; }
+.place-popover .pop-close { float:right; border:0; background:none; cursor:pointer; font-size:15px; line-height:1; }
+.place-popover b { display:block; margin-bottom:6px; font-size:12px; }
+.route-info-strip { position:absolute; left:14px; top:42px; right:14px; display:flex; gap:5px; flex-wrap:wrap; z-index:5; }
+.route-info-strip span { font:700 9px ui-monospace,monospace; color:#16233c; background:#fffdf9; border:1px solid #d8d2c6; border-left-width:4px; border-radius:5px; padding:2px 6px; white-space:nowrap; }
+.route-info-strip .mode-walking { border-left-color:#2f8f83; }
+.route-info-strip .mode-bus { border-left-color:#b8914e; }
+.route-info-strip .mode-subway { border-left-color:#5479b0; }
+body[data-theme="dark"] .route-info-strip span { background:#141d30; border-color:#4a5368; color:#eef3ff; }
 body[data-theme="dark"] .kakao-time-label { background:#141d30; border-color:#4a5368; color:#eef3ff; }
 .route-badge { color:#2f8f83; font-weight:700; cursor:help; }
 body[data-theme="dark"] .route-badge { color:#4fe0c4; }

@@ -115,22 +115,11 @@
         (data.places || []).forEach(p => {
           const marker = new km.Marker({ position: new km.LatLng(p.lat, p.lng) });
           marker.setMap(kakaoMap); kakaoOverlays.push(marker);
+          if (km.event && km.event.addListener && global.SeoulMapHelper.onPlaceClick)
+            km.event.addListener(marker, 'click', () => global.SeoulMapHelper.onPlaceClick(p));
         });
-        // 모든 경유지에 일정표의 planned 시간을 오버레이로 표시한다.
-        const timeline = data.scheduleTimeline || [];
-        const routeNodes = (data.route && data.route.nodes) || [];
-        timeline.forEach((t, i) => {
-          const node = routeNodes[i];
-          const clock = t.estimated_start || t.planned_start;
-          if (!node || !clock) return;
-          const el = document.createElement('div');
-          el.className = 'kakao-time-label';
-          el.textContent = clock;
-          const overlay = new km.CustomOverlay({
-            position: new km.LatLng(node.place.lat, node.place.lng),
-            content: el, yAnchor: 1.5 });
-          overlay.setMap(kakaoMap); kakaoOverlays.push(overlay);
-        });
+        // 시간/혼잡도는 앱의 정보 스트립에서 표시한다(카카오 CustomOverlay는
+        // 지도 생성 직후 반영되지 않아 경로 색상만 여기서 처리한다).
         // 실제 경로 API 좌표가 있으면 도로를 따라 폴리라인을 그린다.
         const segments = data.pathSegments || [];
         if (segments.length) {
@@ -147,14 +136,7 @@
               strokeWeight: !Number.isFinite(crowd) ? (seg.verified ? 5 : 3)
                 : (crowd >= 70 ? 8 : crowd >= 40 ? 6 : 4) });
             line.setMap(kakaoMap); kakaoOverlays.push(line);
-            if (Number.isFinite(crowd)) {
-              const mid = path[Math.floor(path.length / 2)];
-              const el = document.createElement('div');
-              el.className = 'kakao-crowd-label';
-              el.textContent = `혼잡 ${crowd}%`;
-              const ov = new km.CustomOverlay({ position: mid, content: el, yAnchor: 1.4 });
-              ov.setMap(kakaoMap); kakaoOverlays.push(ov);
-            }
+
           });
         } else {
           // 좌표가 없으면 기존 직선 추정 경로(TOP3 색상)를 표시한다.
@@ -175,5 +157,6 @@
     return true;
   }
 
-  global.SeoulMapHelper = { useCurrentLocation, watchPosition, stopWatch, screenToLatLng, ipFallback, useKakaoMap };
+  global.SeoulMapHelper = { useCurrentLocation, watchPosition, stopWatch, screenToLatLng, ipFallback, useKakaoMap,
+    onPlaceClick: null };
 })(window);

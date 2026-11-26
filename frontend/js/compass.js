@@ -104,7 +104,7 @@
         ? `${p.leader ? `<line class="leader" x1="0" y1="0" x2="${(p.lx - p.x).toFixed(1)}" y2="${(p.ly - p.y).toFixed(1)}"/>` : ''}
            <text class="place-label" x="${(p.lx - p.x).toFixed(1)}" y="${(p.ly - p.y).toFixed(1)}" text-anchor="${p.anchor}">${esc(p.displayName || p.name)}</text>`
         : '';
-      return `<g class="marker" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
+      return `<g class="marker" data-id="${esc(p.id)}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
         ${circle}${label}<title>${esc(p.displayName || p.name)} · ${p.distance_km}km · ${p.score || 0}점</title></g>`;
     }).join('');
   }

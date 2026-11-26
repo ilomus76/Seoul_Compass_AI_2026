@@ -94,5 +94,14 @@ class TestScheduleWithTravelTime(unittest.TestCase):
         self.assertEqual(result["conflicts"][0]["shortage_minutes"], 7)
 
 
+    def test_hours_warning(self):
+        from backend.schedule import validate_schedule
+        route = {"nodes": [{"place": {"name": "A", "hours": "10:00~18:00"}}]}
+        activities = [{"id": 1, "category": "a", "start_time": "20:00",
+                       "duration_minutes": 60}]
+        result = validate_schedule(activities, route)
+        self.assertEqual(len(result["warnings"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

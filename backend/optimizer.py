@@ -24,7 +24,8 @@ def route_score(nodes: List[Dict], interests: List[str], weights: Dict) -> float
 
 
 def reachable_km_for_activity(activities: List[Dict], index: int,
-                              mode: str = "walking") -> float | None:
+                              mode: str = "walking",
+                              budget_minutes: int | None = None) -> float | None:
     """계획된 시간 창 안에서 이동 가능한 직선거리 상한을 계산한다.
 
     마감은 활동의 end_time/latest_end이고, 그보다 이른 다음 고정 약속이
@@ -45,6 +46,8 @@ def reachable_km_for_activity(activities: List[Dict], index: int,
     if start is None or deadline is None:
         return None
     gap = deadline - start
+    if budget_minutes:
+        gap = min(gap, int(budget_minutes))  # 사용자가 지정한 구간 시간예산으로 상한 적용
     if gap <= 0:
         return None
     speed = {"walking": 5.0, "bus": 20.0, "subway": 30.0}.get(mode, 5.0)
@@ -62,6 +65,7 @@ def recommend_routes(request: Dict) -> List[Dict]:
     if not activities:
         return []
     weights = normalize_weights(request.get("weights"))
+    budget = request.get("time_budget_minutes")
     modes = request.get("transport_modes") or ["walking"]
     mode = modes[0]
     interests = []
@@ -73,7 +77,7 @@ def recommend_routes(request: Dict) -> List[Dict]:
     # 활동별 후보 장소(최대 5개). 없으면 존재하지 않는 장소를 만들지 않는다.
     candidates_per_activity = []
     for act_index, act in enumerate(activities):
-        max_km = reachable_km_for_activity(activities, act_index, mode)
+        max_km = reachable_km_for_activity(activities, act_index, mode, budget)
         words = act.get("keywords", []) + [act.get("category", "")]
         places = find_by_keywords(words, lat, lng, radius, limit=BEAM_WIDTH)
         # 업종(category)으로도 검색해 다국어 키워드 누락을 보완한다.

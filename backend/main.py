@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, density, history, optimizer, report, route_api, safety, schedule, weather
+from . import ai_parser, budget, density, history, llm, optimizer, report, route_api, safety, schedule, weather
 from .config import FRONTEND_DIR, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
@@ -61,6 +61,24 @@ def place_search(req: SearchRequest) -> Dict:
             "note": "샘플 데이터이며 직선거리 기준입니다."}
 
 
+@app.post("/api/places/budget")
+def places_budget(payload: Dict) -> Dict:
+    """샘플 제품 가격으로 예산 내 장소 구성을 반환한다(임의 데이터 생성 없음)."""
+    lat = float(payload.get("latitude", 37.5665))
+    lng = float(payload.get("longitude", 126.9780))
+    radius = float(payload.get("radius_km", 5.0))
+    budget_krw = int(payload.get("budget_krw") or 0)
+    interests = payload.get("keywords") or []
+    places = search_places(lat, lng, radius, limit=100)
+    scored = []
+    for place in places:
+        row = dict(place)
+        row["score"] = score_place(row, interests, radius,
+                                   payload.get("weights"))
+        scored.append(row)
+    return budget.plan_with_budget(scored, budget_krw)
+
+
 @app.post("/api/directions/analyze")
 def direction_analyze(req: DirectionAnalyzeRequest) -> Dict:
     """8개 방향 구역의 점수와 상위 방향을 계산한다."""
@@ -93,6 +111,12 @@ def route_recommend(req: RouteRecommendRequest) -> Dict:
 def schedule_validate(req: ScheduleValidateRequest) -> Dict:
     """고정 약속시간과 활동 시간의 충돌을 검사한다."""
     return schedule.validate_schedule([a.dict() for a in req.activities], req.route)
+
+
+@app.post("/api/chat")
+def chat(payload: Dict) -> Dict:
+    """LLM 설명/번역. 키가 없으면 프론트 규칙 기반 폴백을 사용한다."""
+    return llm.reply(payload.get("question", ""), payload.get("context"))
 
 
 @app.post("/api/report")

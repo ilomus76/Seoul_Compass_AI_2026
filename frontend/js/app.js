@@ -12,7 +12,7 @@
     watchId: null, scrubTimer: null, voice: null, listening: false,
     density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [],
     sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
-    kakaoKey: null, kakaoFailed: false, routeProvider: 'auto', routeGeometry: null,
+    kakaoKey: null, kakaoFailed: false, routeProvider: 'auto', routeGeometry: null, voiceGuide: false,
     mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false, planOnly: false
   };
   let lastPlaces = [], lastScores = [];
@@ -81,6 +81,19 @@
         return acc;
       }, {})
     };
+    // 경로 구간별 시간·이동수단·혼잡도를 지도 위 정보 스트립에 표시한다.
+    const strip = $('routeInfoStrip');
+    if (strip) {
+      const modeNames = { walking: '도보', bus: '버스', subway: '지하철' };
+      const segs = payload.pathSegments;
+      strip.innerHTML = segs.length
+        ? segs.map((s, i) => {
+            const t = payload.scheduleTimeline[i];
+            const crowd = Number(s.crowd);
+            return `<span class="mode-${esc(s.mode || 'walking')}">${esc((t && t.estimated_start) || '')} ${esc(modeNames[s.mode] || s.mode || '도보')}${Number.isFinite(crowd) ? ` · 혼잡${crowd}%` : ''}</span>`;
+          }).join('')
+        : '';
+    }
     if (state.kakaoKey && state.mapMode === 'geo' && !state.kakaoFailed) {
       SeoulMapHelper.useKakaoMap($('compass'), state.kakaoKey, payload.start, payload, (msg) => {
         state.kakaoFailed = true;
@@ -423,6 +436,20 @@
       : '<p class="hint">플랜 관련 장소가 없습니다.</p>';
   }
 
+  // 예산(제품 가격) 기준 장소 구성 결과를 출력한다. 샘플 데이터만 사용한다.
+  function renderBudgetPlan(data) {
+    const box = $('budgetPlan'), summary = $('budgetSummary');
+    if (!box) return;
+    if (!data) { box.innerHTML = '<p class="hint">예산을 입력하면 장소를 구성합니다.</p>'; return; }
+    summary.textContent = `${data.spent_krw}/${data.budget_krw}원 · 잔여 ${data.remaining_krw}원`;
+    box.innerHTML = data.selected.length
+      ? `<table class="place-table"><thead><tr><th>장소</th><th>제품</th><th>가격</th><th>점수</th></tr></thead><tbody>
+          ${data.selected.map(p => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.chosen_product)}</td>
+            <td>${p.chosen_price_krw}원</td><td>${p.score || 0}점</td></tr>`).join('')}</tbody></table>
+          <p class="hint">${esc(data.note)}</p>`
+      : '<p class="hint">예산 내에 구성 가능한 장소가 없습니다.</p>';
+  }
+
   async function analyzeTransport(sector) {
     const cfg = inputs();
     const activities = (state.parsed && state.parsed.activities) || [];
@@ -531,7 +558,9 @@
       ]);
       const places = [...(help.police || []), ...(help.fire || [])];
       $('safetyBox').innerHTML = `<div class="detail-grid"><div><b>지침</b><span>${esc(guide.title)}</span></div>
-        <div><b>긴급번호</b><span>${esc(guide.emergency)}</span></div></div>
+        <div><b>긴급번호</b><span>
+          <a href="tel:112">경찰 112</a> · <a href="tel:119">소방 119</a> · <a href="tel:8829">산악안전 8829</a>
+        </span></div></div>
         <ul>${(guide.items || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         <div class="detail-actions">
           <a class="danger" href="tel:112">경찰 112</a><a class="danger" href="tel:119">소방 119</a>
@@ -558,12 +587,21 @@
       .map(m => `<div class="chat-row ${m.role}"><div class="avatar">${m.role==='bot'?'✦':'🙂'}</div><div class="bubble">${esc(m.text)}</div></div>`).join('');
     log.scrollTop = log.scrollHeight;
   }
-  $('chatForm').addEventListener('submit', (e) => {
+  $('chatForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = $('chatInput').value.trim(); if (!text) return;
     $('chatInput').value = '';
     state.chat.push({ role:'user', text });
-    state.chat.push({ role:'bot', text: chatReply(text) });
+    let answer = chatReply(text);  // LLM 키가 없을 때의 기본 응답
+    try {
+      const result = await post('/api/chat', {
+        question: text,
+        context: state.selectedRoute ? {
+          places: (state.selectedRoute.nodes || []).map(n => n.place.name),
+          time: (state.selectedRoute.schedule || {}).timeline } : null });
+      if (result.text) answer = result.text;
+    } catch (err) { /* 규칙 기반 폴백 유지 */ }
+    state.chat.push({ role:'bot', text: answer });
     renderChat();
   });
 
@@ -612,6 +650,17 @@
     while (box.children.length > 12) box.lastElementChild.remove();
   }
 
+  // 시뮬레이션 구간 음성 안내 (브라우저 기본 TTS, 추가 API 키 불필요).
+  function speakGuide(message) {
+    if (!state.voiceGuide || !('speechSynthesis' in window)) return;
+    const lang = ($('uiLang') && $('uiLang').value) || 'ko';
+    const utter = new SpeechSynthesisUtterance(message);
+    utter.lang = ({ ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-CN' })[lang] || 'ko-KR';
+    utter.rate = 1.05;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+  }
+
   function applySimMarker() {
     const marker = document.querySelector('#compass #simMarker');
     const trail = document.querySelector('#compass #simTrail');
@@ -637,6 +686,7 @@
   function updateSimUI() {
     const nodes = simNodes();
     if (!nodes.length) return;
+    const timeline = (state.selectedRoute.schedule || {}).timeline || [];
     const pos = simPosition();
     const from = nodes[pos.seg].place.name;
     const to = nodes[pos.seg + 1] ? nodes[pos.seg + 1].place.name : from;
@@ -652,7 +702,6 @@
     const hud = $('simHud');
     if (hud) {
       hud.hidden = false;
-      const timeline = (state.selectedRoute.schedule || {}).timeline || [];
       const first = timeline[0] && toMinutes(timeline[0].estimated_start);
       const last = timeline.length && toMinutes(timeline[timeline.length - 1].estimated_end);
       const now = first != null && last != null
@@ -671,13 +720,19 @@
       state.sim.logged = pos.seg;
       simLog(`도착 예정: ${from}`);
       if (pos.seg > 0) toast(`${from}에 도착했습니다.`);
+      const step = timeline[pos.seg];
+      const modeWord = ({ walking: '도보', bus: '버스', subway: '지하철' })[state.sim.mode] || state.sim.mode;
+      speakGuide(`${from}에서 ${to}까지 ${modeWord} ${step ? step.duration_minutes + '분' : ''} 이동합니다. ${crowd ? `혼잡도 ${crowd}퍼센트입니다.` : ''}`);
     }
     applySimMarker();
   }
 
   function simTick() {
     state.sim.progress = Math.min(1, state.sim.progress + 0.012 * state.sim.speed);
-    if (state.sim.progress >= 1) { simPause(); simLog('전체 경로 주행 완료'); toast('시뮬레이션이 완료되었습니다.'); }
+    if (state.sim.progress >= 1) {
+      simPause(); simLog('전체 경로 주행 완료'); toast('시뮬레이션이 완료되었습니다.');
+      speakGuide('전체 경로를 완료했습니다.');
+    }
     updateSimUI();
   }
   function simPlay() {
@@ -693,6 +748,7 @@
     state.sim.timer = setInterval(simTick, 100);
     $('simPlay').textContent = '❚❚ 정지';
     simLog('시뮬레이션 시작');
+    speakGuide('경로 시뮬레이션을 시작합니다.');
     updateSimUI();
   }
   function simPause() {
@@ -713,6 +769,12 @@
   });
   $('simPlay').addEventListener('click', () => { state.sim.timer ? simPause() : simPlay(); });
   $('simReset').addEventListener('click', simReset);
+  $('voiceGuide').addEventListener('click', () => {
+    state.voiceGuide = !state.voiceGuide;
+    $('voiceGuide').classList.toggle('active', state.voiceGuide);
+    toast(state.voiceGuide ? '구간 음성 안내를 켰습니다.' : '구간 음성 안내를 껐습니다.');
+    if (!state.voiceGuide && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
   $('simPrev').addEventListener('click', () => {
     const n = Math.max(1, simNodes().length);
     state.sim.progress = Math.max(0, Math.floor(state.sim.progress * (n - 1)) - 1) / Math.max(1, n - 1);
@@ -732,6 +794,8 @@
       text: $('question').value.trim(),
       lat: Number($('lat').value) || 37.5665, lng: Number($('lng').value) || 126.9780,
       radius: Number($('radius').value) || 5, date: $('date').value || null,
+      timeBudget: Number($('timeBudget').value) || null,
+      budget: Number($('budget').value) || null,
       modes: Array.from(document.querySelectorAll('.mode:checked')).map(x => x.value),
       weights: { M:+$('wM').value, D:+$('wD').value, Q:+$('wQ').value, V:+$('wV').value }
     };
@@ -793,7 +857,8 @@
         latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius, limit: 100 });
       const result = await post('/api/routes/recommend', {
         start_location: startLocation, activities, radius_km: cfg.radius,
-        transport_modes: cfg.modes, weights: cfg.weights });
+        transport_modes: cfg.modes, weights: cfg.weights,
+        time_budget_minutes: cfg.timeBudget });
       state.routes = result.routes || [];
       state.selectedRoute = state.routes[0] || null;
       await analyzeTransport(null);  // 이동수단·혼잡도를 먼저 계산해 경로 색상에 반영
@@ -807,6 +872,12 @@
         latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius,
         categories: planCategories, keywords: planKeywords, limit: 100 });
       state.planPlaces = planSearch.places || [];
+      if (cfg.budget) {
+        const budgetPlan = await post('/api/places/budget', {
+          latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius,
+          budget_krw: cfg.budget, keywords: planKeywords });
+        renderBudgetPlan(budgetPlan);
+      } else renderBudgetPlan(null);
       renderCurrentMap(); renderSchedule(); renderCharts(search.places, direction.scores);
       renderParsedPlan();
       renderPlanPlaces(null);
@@ -931,7 +1002,29 @@
     $('pickStartBtn').classList.toggle('active', state.pickStart);
     toast(state.pickStart ? '지도를 클릭해 출발지를 선택하세요.' : '출발지 선택 모드를 종료했습니다.');
   });
+  // 지도 마커를 클릭하면 장소 상세를 띄운다(출발지 선택 모드에서는 제외).
+  function showPlacePopover(place) {
+    const box = $('placePopover'); if (!box || !place) return;
+    box.hidden = false;
+    box.innerHTML = `<button type="button" class="pop-close" aria-label="닫기">×</button>
+      <b>${esc(place.name)}</b>
+      <div class="detail-grid">
+        <div><b>업종</b>${esc(place.category)}</div>
+        <div><b>거리</b>${place.distance_km}km</div>
+        <div><b>점수</b>${place.score != null ? `${place.score}점` : '-'}</div>
+        <div><b>방향</b>${esc(place.direction || '-')}</div>
+      </div>`;
+    box.querySelector('.pop-close').addEventListener('click', () => { box.hidden = true; });
+  }
+  SeoulMapHelper.onPlaceClick = showPlacePopover;
+
   $('compass').addEventListener('click', (e) => {
+    const marker = e.target.closest && e.target.closest('.marker');
+    if (marker && !state.pickStart) {
+      const place = lastPlaces.find(p => p.id === marker.dataset.id);
+      if (place) showPlacePopover(place);
+      return;
+    }
     if (state.mapDragged || !state.pickStart) return;
     // 마커·반경원·방향 부채꼴·경로 요소는 출발지 선택 대상이 아니다.
     if (e.target.closest && e.target.closest('.marker, .grid-ring, .sector, .route-line, .route-node, .start-pulse')) return;
