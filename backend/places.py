@@ -10,6 +10,12 @@ from .direction import haversine
 
 _cache: List[Dict] | None = None
 
+# 자연어에서 나온 활동명을 샘플 데이터의 업종명으로 연결한다.
+CATEGORY_ALIASES = {
+    "nightlife": "bar", "club": "bar", "bar": "bar",
+    "bath": "shower", "rest": "cafe", "attraction": "attraction",
+}
+
 
 def load_places() -> List[Dict]:
     """샘플 장소 JSON을 읽어 캐시한다."""
@@ -30,7 +36,8 @@ def search_places(lat: float, lng: float, radius_km: float,
         distance = haversine(lat, lng, place["lat"], place["lng"])
         if distance > radius_km:
             continue
-        if category and place["category"] != category:
+        wanted = CATEGORY_ALIASES.get(category, category) if category else None
+        if wanted and place["category"] != wanted:
             continue
         if kw:
             hay = " ".join([place["name"], place.get("name_en", ""),

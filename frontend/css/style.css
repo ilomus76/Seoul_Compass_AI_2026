@@ -56,6 +56,8 @@ body.sim3d .compass-legend { opacity:.6; }
 .compass { width:100%; height:100%; }
 .compass svg { width:100%; height:100%; display:block; }
 .map-caption { position:absolute; left:14px; top:12px; font-size:9px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:5px 10px; display:flex; gap:6px; align-items:center; backdrop-filter:blur(8px); max-width:calc(100% - 28px); flex-wrap:wrap; }
+.kakao-time-label { background:#fffdf9; border:1px solid #d8d2c6; border-radius:6px; padding:1px 5px; font:700 9px ui-monospace,monospace; color:#16233c; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+body[data-theme="dark"] .kakao-time-label { background:#141d30; border-color:#4a5368; color:#eef3ff; }
 .route-badge { color:#2f8f83; font-weight:700; cursor:help; }
 body[data-theme="dark"] .route-badge { color:#4fe0c4; }
 .map-controls { position:absolute; right:14px; top:12px; z-index:5; display:flex; align-items:center; gap:4px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px; backdrop-filter:blur(8px); }
@@ -96,6 +98,9 @@ body[data-theme="dark"] .route-road { stroke:#4fe0c4; }
 .route-node { fill:var(--solid); stroke:var(--gold); stroke-width:2; }
 .route-node.active { fill:var(--gold); stroke-width:3; }
 .route-num { fill:var(--ink); font-size:9px; font-weight:700; text-anchor:middle; }
+.route-time { fill:#7a8496; font-size:8px; font-family:ui-monospace,monospace; font-weight:600; paint-order:stroke; stroke:#fffdf9; stroke-width:3px; }
+.route-time.active { fill:#b45f54; font-weight:800; stroke-width:4px; }
+body[data-theme="dark"] .route-time { fill:#96a3b9; stroke:#141d30; }
 @keyframes pulseRing { 0%{r:10;opacity:.7} 100%{r:34;opacity:0} }
 .start-pulse { fill:none; stroke:var(--gold); stroke-width:2; animation:pulseRing 2.4s ease-out infinite; }
 .map-label { fill:var(--muted); font-size:9px; }

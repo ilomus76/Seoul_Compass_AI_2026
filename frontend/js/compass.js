@@ -264,8 +264,15 @@
       if (idx === 0) {
         routePath += `<circle class="flow-dot" r="3.5" fill="${routeColors[idx % 3]}"><animateMotion dur="3.2s" repeatCount="indefinite"
           path="M${pointString.replace(/ /g, ' L')}"/></circle>`;
-        routeNodes = pts.map((p, i) => `<circle class="route-node" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9"/>
-          <text class="route-num" x="${p.x.toFixed(1)}" y="${(p.y + 3).toFixed(1)}">${i + 1}</text>`).join('');
+        // 모든 경유지에 일정표의 planned 시간을 라벨로 붙인다(시뮬레이션 중 강조).
+        const timeline = data.scheduleTimeline || [];
+        routeNodes = pts.map((p, i) => {
+          const t = timeline[i];
+          const clock = t && (t.estimated_start || t.planned_start);
+          return `<circle class="route-node" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9"/>
+          <text class="route-num" x="${p.x.toFixed(1)}" y="${(p.y + 3).toFixed(1)}">${i + 1}</text>
+          ${clock ? `<text class="route-time" x="${(p.x + 12).toFixed(1)}" y="${(p.y - 10).toFixed(1)}">${esc(clock)}</text>` : ''}`;
+        }).join('');
       }
     });
 

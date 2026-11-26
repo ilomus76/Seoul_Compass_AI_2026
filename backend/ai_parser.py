@@ -18,6 +18,8 @@ KEYWORD_RULES = [
                                     "international", "itaewon", "外国人", "国際"]),
     ("subway_station", ["지하철역", "지하철", "역으로", "subway", "station", "地下鉄", "地铁"]),
     ("return_home", ["귀가", "home", "go home", "帰宅", "回家"]),
+    ("nightlife", ["클럽", "술집", "바에서", "나이트", "club", "nightclub", "bar", "pub",
+                   "クラブ", "俱乐部", "夜店"]),
     ("shopping", ["쇼핑", "명동", "백화점", "shopping", "shop", "myeongdong", "買い物", "购物"]),
     ("cafe", ["카페", "커피", "cafe", "coffee", "カフェ", "咖啡"]),
     ("night_view", ["야경", "전망", "night view", "night", "view", "夜景"]),

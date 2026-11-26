@@ -74,6 +74,7 @@
       })(), scores: lastScores, route: state.selectedRoute, routes: state.routes,
       zoom: state.mapZoom, accuracy: state.gps.accuracy, theme: document.body.dataset.theme,
       pathSegments: (state.routeGeometry && state.routeGeometry.segments) || [],
+      scheduleTimeline: ((state.selectedRoute && state.selectedRoute.schedule || {}).timeline) || [],
       chunkLabels: (state.parsed && state.parsed.activities || []).reduce((acc, a) => {
         const key = a.location || a.place || a.keyword;
         if (key) acc[key] = a.keyword || a.category;
@@ -406,15 +407,19 @@
 
   function renderPlanPlaces(data) {
     const box = $('planPlaceList'); if (!box) return;
-    const sectors = (data && data.sectors) || [];
     const all = new Map();
-    sectors.forEach(s => (s.clusters || []).forEach(c => (c.places || []).forEach(p => all.set(p.id, p))));
+    // 우선 다중 조건 검색 결과를 쓰고, 없으면 밀집도 결과에서 모은다.
+    (state.planPlaces || []).forEach(p => all.set(p.id, p));
+    if (!all.size) {
+      const sectors = (data && data.sectors) || [];
+      sectors.forEach(s => (s.clusters || []).forEach(c => (c.places || []).forEach(p => all.set(p.id, p))));
+    }
     const places = Array.from(all.values()).sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
-    $('planPlaceCount').textContent = `${places.length}곳`;
+    $('planPlaceCount').textContent = `전체 ${places.length}곳`;
     box.innerHTML = places.length
       ? `<table class="place-table"><thead><tr><th>장소</th><th>업종</th><th>방향</th><th>거리</th><th>점수</th></tr></thead><tbody>
         ${places.map(p => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.category)}</td><td>${esc(p.direction)}</td>
-          <td>${p.distance_km}km</td><td>${p.score}점</td></tr>`).join('')}</tbody></table>`
+          <td>${p.distance_km}km</td><td>${p.score != null ? `${p.score}점` : '-'}</td></tr>`).join('')}</tbody></table>`
       : '<p class="hint">플랜 관련 장소가 없습니다.</p>';
   }
 
@@ -440,12 +445,13 @@
     const cfg = inputs();
     const targetDate = state.startDate || cfg.date;
     try {
-      const w = await request(`/api/weather?latitude=${cfg.lat}&longitude=${cfg.lng}${targetDate ? '&date='+targetDate : ''}`);
+      const w = await request(`/api/weather?latitude=${cfg.lat}&longitude=${cfg.lng}${targetDate ? '&date='+targetDate : ''}&_=${Date.now()}`);
       state.weather = w;
       $('weatherBox').innerHTML = `<div class="detail-grid">
         <div><b>기온</b><span>${w.temperature}°C</span></div>
         <div><b>상태</b><span>${esc(w.condition)}</span></div>
-        <div><b>출처</b><span>${esc(w.source)}</span></div>
+        <div><b>출처</b><span>${esc(w.source)} · 실시간</span></div>
+        <div><b>갱신</b><span>${new Date().toLocaleTimeString('ko-KR', { hour12: false })}</span></div>
         <div><b>권장</b><span>${w.indoor_recommended ? '실내 중심' : '실외 가능'}</span></div>
       </div><p class="hint">${w.indoor_recommended ? '실내 장소를 우선 적용했습니다.' : '야외 일정 유지가 가능합니다.'}</p>
       <ul>${(w.advice || []).map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
@@ -625,12 +631,16 @@
       const last = timeline.length && toMinutes(timeline[timeline.length - 1].estimated_end);
       const now = first != null && last != null
         ? fromMinutes(first + (last - first) * state.sim.progress) : '--:--';
-      $('simHudTime').textContent = now;
+      const step = timeline[pos.seg];
+      $('simHudTime').textContent = step
+        ? `${step.estimated_start}~${step.estimated_end}` : now;
       $('simHudPlace').textContent = `${from} → ${to} · ${esc(state.sim.mode)} ${state.sim.speed}x`;
       $('simHudBadge').textContent = state.sim.playing ? '이동 중' : '일시정지';
       $('simHudBar').style.width = (state.sim.progress * 100).toFixed(1) + '%';
     }
     document.querySelectorAll('#compass .route-node').forEach((n, i) => n.classList.toggle('active', i === pos.seg));
+    document.querySelectorAll('#compass .route-time').forEach((n, i) =>
+      n.classList.toggle('active', state.sim.progress > 0 && i === pos.seg));
     if (pos.seg !== state.sim.logged) {
       state.sim.logged = pos.seg;
       simLog(`도착 예정: ${from}`);
@@ -751,8 +761,17 @@
       state.selectedRoute = state.routes[0] || null;
       await loadRouteGeometry();
       lastPlaces = search.places; lastScores = direction.scores;
+      // 모든 플랜 항목(업종·키워드)을 한 번에 검색해 관련 장소를 빠짐없이 모은다.
+      const planCategories = activities.map(a => a.category).filter(Boolean);
+      const planKeywords = activities.flatMap(a =>
+        [...(a.keywords || []), a.keyword, a.location].filter(Boolean));
+      const planSearch = await post('/api/places/search', {
+        latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius,
+        categories: planCategories, keywords: planKeywords, limit: 100 });
+      state.planPlaces = planSearch.places || [];
       renderCurrentMap(); renderSchedule(); renderCharts(search.places, direction.scores);
       renderParsedPlan();
+      renderPlanPlaces(null);
       try {
         const densityData = await post('/api/density/analyze', {
           latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius, activities });
@@ -1035,7 +1054,8 @@
   }
   updateClock(); setInterval(updateClock, 1000);
   // 날씨는 5분마다 자동 갱신 ( analys 상태가 없으면 무시 )
-  setInterval(() => { if (state.parsed) renderWeather(); }, 5 * 60 * 1000);
+  // 실시간 날씨: 1분마다 현재 날씨를 다시 조회한다.
+  setInterval(() => { if (state.parsed) renderWeather(); }, 60 * 1000);
 
   // 초기 로드 시 실시간 현재 위치를 자동 적용한다.
   function autoLocate() {

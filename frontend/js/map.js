@@ -112,6 +112,21 @@
           const marker = new km.Marker({ position: new km.LatLng(p.lat, p.lng) });
           marker.setMap(kakaoMap); kakaoOverlays.push(marker);
         });
+        // 모든 경유지에 일정표의 planned 시간을 오버레이로 표시한다.
+        const timeline = data.scheduleTimeline || [];
+        const routeNodes = (data.route && data.route.nodes) || [];
+        timeline.forEach((t, i) => {
+          const node = routeNodes[i];
+          const clock = t.estimated_start || t.planned_start;
+          if (!node || !clock) return;
+          const el = document.createElement('div');
+          el.className = 'kakao-time-label';
+          el.textContent = clock;
+          const overlay = new km.CustomOverlay({
+            position: new km.LatLng(node.place.lat, node.place.lng),
+            content: el, yAnchor: 1.5 });
+          overlay.setMap(kakaoMap); kakaoOverlays.push(overlay);
+        });
         // 실제 경로 API 좌표가 있으면 도로를 따라 폴리라인을 그린다.
         const segments = data.pathSegments || [];
         if (segments.length) {
