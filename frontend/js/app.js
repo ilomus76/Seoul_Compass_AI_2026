@@ -746,9 +746,14 @@
     const points = [{ lat: Number($('lat').value) || 37.5665,
                       lng: Number($('lng').value) || 126.9780 }];
     route.nodes.forEach(n => points.push({ lat: n.place.lat, lng: n.place.lng }));
+    // 구간별 추천 이동수단과 혼잡도를 경로 API에 함께 전달한다.
+    const options = (state.transport && state.transport.options) || [];
+    const modes = options.map(o => o.modes && o.modes[0] && o.modes[0].mode).filter(Boolean);
+    const crowds = options.map(o => o.modes && o.modes[0] && o.modes[0].crowd).filter(v => v != null);
     try {
       state.routeGeometry = await post('/api/routes/geometry', {
-        points, mode: route.transport_mode || 'walking', provider: state.routeProvider });
+        points, mode: route.transport_mode || 'walking', provider: state.routeProvider,
+        modes, crowds });
       const badge = $('routeProviderBadge');
       if (badge) {
         const g = state.routeGeometry;
@@ -791,6 +796,7 @@
         transport_modes: cfg.modes, weights: cfg.weights });
       state.routes = result.routes || [];
       state.selectedRoute = state.routes[0] || null;
+      await analyzeTransport(null);  // 이동수단·혼잡도를 먼저 계산해 경로 색상에 반영
       await loadRouteGeometry();
       lastPlaces = search.places; lastScores = direction.scores;
       // 모든 플랜 항목(업종·키워드)을 한 번에 검색해 관련 장소를 빠짐없이 모은다.
@@ -814,7 +820,6 @@
       simReset();
       renderAlarms();
       await renderSafety();
-      await analyzeTransport(null);
       SeoulRouteView.render($('routeList'), state.routes, async (route) => {
         state.selectedRoute = route;
         await loadRouteGeometry();

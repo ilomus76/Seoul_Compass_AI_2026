@@ -165,9 +165,14 @@ def _segment(a, b, mode, provider):
     return seg, "estimate", reason
 
 
-def build_route(points, mode="walking", provider="auto"):
-    """경유지 목록을 실제/추정 경로 구간으로 변환한다."""
+def build_route(points, mode="walking", provider="auto",
+                modes=None, crowds=None):
+    """경유지 목록을 실제/추정 경로 구간으로 변환한다.
+
+    modes/crowds를 주면 구간별 이동수단과 혼잡도(%)를 함께 반환한다.
+    """
     coords = [_coord(p) for p in (points or [])]
+    segment_modes = modes or []
     if len(coords) < 2:
         return {"requested_provider": provider, "provider": "estimate",
                 "mode": mode, "segments": [], "total_distance_km": 0,
@@ -177,8 +182,11 @@ def build_route(points, mode="walking", provider="auto"):
                 "external_link": None}
 
     segments, used, reason = [], [], None
-    for a, b in zip(coords, coords[1:]):
-        seg, name, why = _segment(a, b, mode, provider)
+    for i, (a, b) in enumerate(zip(coords, coords[1:])):
+        segment_mode = segment_modes[i] if i < len(segment_modes) else mode
+        seg, name, why = _segment(a, b, segment_mode, provider)
+        seg["mode"] = segment_mode
+        seg["crowd"] = (crowds[i] if crowds and i < len(crowds) else None)
         segments.append(seg)
         used.append(name)
         if why and reason is None:

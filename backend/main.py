@@ -203,7 +203,8 @@ def route_geometry(payload: Dict) -> Dict:
     points = payload.get("points") or []
     mode = payload.get("mode", "walking")
     provider = payload.get("provider", "auto")
-    return route_api.build_route(points, mode, provider)
+    return route_api.build_route(points, mode, provider,
+                                 payload.get("modes"), payload.get("crowds"))
 
 
 @app.get("/api/routes/providers")

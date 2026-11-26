@@ -91,8 +91,12 @@
     if (!key || !container) return false;
     const lat = Number(center.latitude) || 37.5665;
     const lng = Number(center.longitude) || 126.9780;
-    loadScript(`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false&_=${Date.now()}`)
-      .then(() => {
+    // 이미 SDK가 로드됐으면 스크립트를 다시 넣지 않는다(중복 로드 시 429/오버레이 누락).
+    const sdkReady = !!(window.kakao && window.kakao.maps);
+    const sdk = sdkReady
+      ? Promise.resolve()
+      : loadScript(`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false&_=${Date.now()}`);
+    sdk.then(() => {
         if (!window.kakao || !window.kakao.maps) throw new Error('카카오맵 SDK 로드 실패');
         const draw = () => {
         const km = window.kakao.maps;
@@ -130,15 +134,27 @@
         // 실제 경로 API 좌표가 있으면 도로를 따라 폴리라인을 그린다.
         const segments = data.pathSegments || [];
         if (segments.length) {
+          const modeColors = { walking: '#2f8f83', bus: '#b8914e', subway: '#5479b0' };
           segments.forEach((seg) => {
             const path = (seg.path || []).map(c => new km.LatLng(c[0], c[1]));
             if (path.length < 2) return;
+            const mode = seg.mode || 'walking';
+            const crowd = Number(seg.crowd);
             const line = new km.Polyline({
-              path, strokeColor: seg.verified ? '#2f8f83' : '#b8914e',
+              path, strokeColor: modeColors[mode] || '#2f8f83',
               strokeOpacity: seg.verified ? .95 : .6,
               strokeStyle: seg.verified ? 'solid' : 'dash',
-              strokeWeight: seg.verified ? 5 : 3 });
+              strokeWeight: !Number.isFinite(crowd) ? (seg.verified ? 5 : 3)
+                : (crowd >= 70 ? 8 : crowd >= 40 ? 6 : 4) });
             line.setMap(kakaoMap); kakaoOverlays.push(line);
+            if (Number.isFinite(crowd)) {
+              const mid = path[Math.floor(path.length / 2)];
+              const el = document.createElement('div');
+              el.className = 'kakao-crowd-label';
+              el.textContent = `혼잡 ${crowd}%`;
+              const ov = new km.CustomOverlay({ position: mid, content: el, yAnchor: 1.4 });
+              ov.setMap(kakaoMap); kakaoOverlays.push(ov);
+            }
           });
         } else {
           // 좌표가 없으면 기존 직선 추정 경로(TOP3 색상)를 표시한다.

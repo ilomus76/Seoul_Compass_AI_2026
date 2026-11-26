@@ -57,6 +57,7 @@ body.sim3d .compass-legend { opacity:.6; }
 .compass svg { width:100%; height:100%; display:block; }
 .map-caption { position:absolute; left:14px; top:12px; font-size:9px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:5px 10px; display:flex; gap:6px; align-items:center; backdrop-filter:blur(8px); max-width:calc(100% - 28px); flex-wrap:wrap; }
 .kakao-time-label { background:#fffdf9; border:1px solid #d8d2c6; border-radius:6px; padding:1px 5px; font:700 9px ui-monospace,monospace; color:#16233c; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+.kakao-crowd-label { background:#b45f54; border-radius:6px; padding:1px 5px; font:700 9px ui-monospace,monospace; color:#fff; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.2); }
 body[data-theme="dark"] .kakao-time-label { background:#141d30; border-color:#4a5368; color:#eef3ff; }
 .route-badge { color:#2f8f83; font-weight:700; cursor:help; }
 body[data-theme="dark"] .route-badge { color:#4fe0c4; }
@@ -92,8 +93,17 @@ body[data-theme="dark"] .me-label .me-sub { fill:#96a3b9 !important; }
 .marker text { paint-order:stroke; stroke:var(--bg); stroke-width:3px; font-size:9px; }
 .route-line { fill:none; stroke:url(#routeGrad); stroke-width:2.6; stroke-dasharray:8 6; animation:flow 1.2s linear infinite; }
 .route-road { fill:none; stroke:#2f8f83; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; opacity:.95; }
-.route-road.estimated { stroke:#b8914e; stroke-width:2.6; stroke-dasharray:6 5; opacity:.7; }
-body[data-theme="dark"] .route-road { stroke:#4fe0c4; }
+.route-road.walking { stroke:#2f8f83; }       /* 도보: 초록 */
+.route-road.bus { stroke:#b8914e; }           /* 버스: 금색 */
+.route-road.subway { stroke:#5479b0; }        /* 지하철: 파랑 */
+.route-road.crowd-high { stroke-width:8; opacity:.98; stroke-dasharray:10 3; }
+.route-road.crowd-mid { stroke-width:6; opacity:.9; }
+.route-road.crowd-low { stroke-width:4; opacity:.85; }
+.route-road.estimated { stroke-width:2.6; stroke-dasharray:6 5; opacity:.7; }
+.crowd-label { font-size:8px; font-family:ui-monospace,monospace; font-weight:700; fill:#b45f54; text-anchor:middle; paint-order:stroke; stroke:#fffdf9; stroke-width:3px; }
+body[data-theme="dark"] .crowd-label { stroke:#141d30; }
+.legend-mode { display:inline-flex; align-items:center; gap:4px; margin-right:8px; }
+.legend-mode i { width:12px; height:3px; border-radius:2px; display:inline-block; }
 @keyframes flow { to { stroke-dashoffset:-28; } }
 .route-node { fill:var(--solid); stroke:var(--gold); stroke-width:2; }
 .route-node.active { fill:var(--gold); stroke-width:3; }

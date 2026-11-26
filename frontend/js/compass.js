@@ -247,8 +247,14 @@
       if (pts.length < 2) return '';
       const points = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
       const verified = !!seg.verified;
-      return `<polyline class="route-road${verified ? '' : ' estimated'}" points="${points}">
-        <title>${verified ? '실제 도로 경로' : '직선 추정 경로'} · ${seg.distance_km}km · ${seg.duration_min}분</title>
+      const mode = seg.mode || 'walking';
+      const crowd = Number(seg.crowd);
+      const level = !Number.isFinite(crowd) ? '' : (crowd >= 70 ? ' crowd-high' : crowd >= 40 ? ' crowd-mid' : ' crowd-low');
+      const mid = pts[Math.floor(pts.length / 2)];
+      const label = Number.isFinite(crowd)
+        ? `<text class="crowd-label" x="${mid.x.toFixed(1)}" y="${(mid.y - 7).toFixed(1)}">혼잡 ${crowd}%</text>` : '';
+      return `${label}<polyline class="route-road ${mode}${level}${verified ? '' : ' estimated'}" points="${points}">
+        <title>${verified ? '실제 도로 경로' : '직선 추정 경로'} · ${mode} · ${seg.distance_km}km · ${seg.duration_min}분${Number.isFinite(crowd) ? ` · 혼잡 ${crowd}%` : ''}</title>
       </polyline>`;
     }).join('');
 
@@ -292,7 +298,10 @@
 
     const legend = document.getElementById('compassLegend');
     if (legend) legend.innerHTML = NAMES.map((n, i) => `<span><i style="background:${sectorColors[i % 8]}"></i>${n}</span>`).join('')
-      + '<span><i style="background:#3aa8c8"></i>한강</span>';
+      + '<span><i style="background:#3aa8c8"></i>한강</span>'
+      + '<span class="legend-mode"><i style="background:#2f8f83"></i>도보</span>'
+      + '<span class="legend-mode"><i style="background:#b8914e"></i>버스</span>'
+      + '<span class="legend-mode"><i style="background:#5479b0"></i>지하철</span>';
   }
 
   // 시뮬레이션 마커용 좌표 계산 (renderGeo와 동일한 투영)
