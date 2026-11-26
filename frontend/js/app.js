@@ -10,7 +10,7 @@
     parsed: null, routes: [], selectedRoute: null, startDate: null, tripId: null,
     mapMode: 'geo', gps: { used: false, source: null, accuracy: null },
     watchId: null, scrubTimer: null, voice: null, listening: false,
-    density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [], planCandidates: [],
+    density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [], planCandidates: [], budgetPlan: null,
     sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
     kakaoKey: null, kakaoFailed: false, routeProvider: 'auto', routeGeometry: null, voiceGuide: false,
     mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false, planOnly: false
@@ -612,14 +612,83 @@
   }
 
   /* ---------- AI 챗봇 ---------- */
+  // 규칙 기반 폴백: 분석 결과(상태)에 근거해서만 답한다. 없는 데이터는 만들지 않는다.
   function chatReply(text) {
-    const q = text.toLowerCase();
-    if (/날씨|weather/.test(q)) return state.weather ? `기온 ${state.weather.temperature}°C, ${state.weather.condition}. ${state.weather.indoor_recommended ? '실내 중심을 권장합니다.' : '야외 일정이 가능합니다.'}` : '분석 후 날씨 정보를 확인해 드릴게요.';
-    if (/혼잡|crowd/.test(q)) return state.density ? `시간별 밀집도 ${state.density.sectors.length}개 구역을 분석했습니다.` : '플랜을 분석하면 밀집도를 알려드릴게요.';
-    if (/알람|alarm/.test(q)) return '플랜 패널의 시간 알람에서 시작 버튼을 누르면 왕복 절반 시점에 알립니다.';
-    if (/안전|신고|safety/.test(q)) return '안전 지침과 경찰(112)·소방(119) 연결, 주변 도움 지점을 제공합니다.';
-    if (/이동|교통|transport/.test(q)) return '추천 이동수단 패널에서 교통비·혼잡도·시간을 비교해 선택할 수 있습니다.';
-    return '질문을 이해했습니다. 날씨·혼잡도·알람·안전·이동 중 원하는 주제를 말씀해 주세요.';
+    const q = String(text || '').trim();
+    const lower = q.toLowerCase();
+    const has = (...words) => words.some(w => lower.includes(w));
+    const analyzed = !!state.parsed && !!state.selectedRoute;
+    const need = '아직 분석 결과가 없습니다. 여행 계획을 입력하고 분석을 먼저 실행해 주세요.';
+    const route = state.selectedRoute;
+
+    if (has('날씨', 'weather', '天气', '天気', '기온')) {
+      const w = state.weather;
+      return w ? `현재 날씨는 ${w.temperature}°C ${w.condition}입니다. 출처는 ${w.source}이며, ${w.indoor_recommended ? '실내 중심 일정을 권장합니다.' : '야외 일정 유지가 가능합니다.'}`
+        : '날씨 정보를 불러오지 못했습니다. 분석을 다시 실행해 주세요.';
+    }
+
+    if (has('방향', 'direction', '方位', '方向')) {
+      const scores = lastScores || {};
+      const ranked = Object.entries(scores).sort((a, b) => Number(b[1]) - Number(a[1]));
+      return ranked.length
+        ? `반경 내 장소 점수를 방향별로 평균한 결과, 상위 방향은 ${ranked.slice(0, 3).map(([k, v]) => `${k} ${Math.round(v)}점`).join(', ')}입니다. 가장 높은 방향은 ${ranked[0][0]}입니다.`
+        : need;
+    }
+
+    if (has('혼잡', 'crowd', '拥挤', '混雑', '붐빔')) {
+      const segs = (state.routeGeometry && state.routeGeometry.segments) || [];
+      const crowds = segs.map(s => Number(s.crowd)).filter(v => Number.isFinite(v));
+      if (!crowds.length) return need;
+      const peak = Math.max(...crowds);
+      return `선택 경로의 구간별 예상 혼잡도는 ${crowds.map((c, i) => `${i + 1}번 ${c}%`).join(', ')}입니다. 가장 붐비는 구간은 ${peak}%입니다.`;
+    }
+
+    if (has('경로', '코스', 'route', '路径', 'ルート')) {
+      if (!analyzed) return need;
+      const nodes = (route.nodes || []).map(n => n.place.name);
+      return `추천 경로는 ${nodes.join(' → ')} 순서입니다. 총 ${route.total_distance_km}km, 이동 ${route.total_travel_minutes}분, 예상 비용 ${route.estimated_cost_krw}원이며 ${route.score}점입니다.`;
+    }
+
+    if (has('장소', 'place', '地点', '場所', '어디')) {
+      if (!analyzed) return need;
+      const list = (route.nodes || []).map((n, i) => `${i + 1}. ${n.place.name}(${n.distance_km}km)`).join(', ');
+      return `현재 경로에 포함된 장소는 ${list}입니다. 플랜 분석 화면에서 활동별 후보를 직접 선택할 수도 있습니다.`;
+    }
+
+    if (has('시간', '약속', '일정', 'time', 'schedule', '时间')) {
+      const tl = ((route || {}).schedule || {}).timeline || [];
+      if (!tl.length) return need;
+      return `일정은 ${tl.map(t => `${t.category} ${t.estimated_start}~${t.estimated_end}`).join(', ')}입니다.${((route || {}).schedule || {}).conflicts.length ? ' 충돌이 있으니 시간 조정이 필요합니다.' : ' 고정 약속 충돌은 없습니다.'}`;
+    }
+
+    if (has('예산', '비용', '돈', 'budget', 'cost', '预算')) {
+      const b = state.budgetPlan;
+      return b ? `예산 ${b.budget_krw}원 중 ${b.spent_krw}원을 사용해 장소 ${b.selected.length}곳을 구성했습니다. 잔여 ${b.remaining_krw}원입니다. 가격은 샘플 데이터 기준입니다.`
+        : '예산(원)을 입력하고 분석하면 제품 가격 기준으로 장소를 구성해 드립니다.';
+    }
+
+    if (has('이동수단', '교통', '버스', '지하철', 'transport', 'subway', 'bus')) {
+      const opts = (state.transport && state.transport.options) || [];
+      return opts.length
+        ? `구간별 추천 이동수단은 ${opts.slice(0, 3).map((o, i) => `${i + 1}구간 ${(o.modes[0] || {}).mode} ${(o.modes[0] || {}).minutes}분`).join(', ')}입니다.`
+        : need;
+    }
+
+    if (has('밀집도', 'density', '集客', '密集')) {
+      const sectors = (state.density && state.density.sectors) || [];
+      return sectors.length
+        ? `시간별 밀집도는 ${sectors.map(s => `${s.time || '시간 미지정'} ${s.category} ${s.total_places}곳`).join(', ')}입니다.`
+        : need;
+    }
+
+    if (has('안전', '신고', '112', '119', 'safety')) return '위급 상황에는 경찰 112, 소방 119, 산악안전 8829로 연결됩니다. 안전 지침 패널에서 활동별 주의사항도 확인할 수 있습니다.';
+    if (has('알람', 'alarm', '提醒')) return '일정 패널의 시간 알람에서 시작을 누르면 왕복 절반 시점에 복귀 알림을 보냅니다.';
+    if (has('시뮬레이션', 'simulation', '음성')) return '시뮬레이션 패널에서 재생을 누르면 실제 도로 경로를 따라 이동하며, 🔊 안내 버튼으로 구간별 음성 설명을 켤 수 있습니다.';
+    if (has('안녕', 'hello', 'hi', '你好', 'こんにちは')) return '안녕하세요! 날씨, 방향, 경로, 장소, 시간, 혼잡도, 예산, 이동수단, 안전에 대해 물어보세요.';
+
+    return analyzed
+      ? '질문을 인식하지 못했습니다. 날씨·방향·경로·장소·시간·혼잡도·예산·이동수단·안전 중 하나를 말씀해 주세요.'
+      : need;
   }
   function renderChat() {
     const log = $('chatLog'); if (!log) return;
@@ -916,8 +985,9 @@
         const budgetPlan = await post('/api/places/budget', {
           latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius,
           budget_krw: cfg.budget, keywords: planKeywords });
+        state.budgetPlan = budgetPlan;
         renderBudgetPlan(budgetPlan);
-      } else renderBudgetPlan(null);
+      } else { state.budgetPlan = null; renderBudgetPlan(null); }
       const candidates = await post('/api/plans/candidates', {
         latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius,
         activities, weights: cfg.weights,
@@ -1175,11 +1245,80 @@
     $('sim3dBtn').classList.toggle('active', on);
     toast(on ? '3D 경로 시뮬레이션을 시작했습니다.' : '3D 시뮬레이션을 종료했습니다.');
   });
+  // 시스템 파이프라인과 데이터 출처를 화면에 설명한다.
+  async function renderPipeline() {
+    const steps = [
+      ['1','자연어 입력','/api/parse','시간·활동·청크·예산 구조화'],
+      ['2','출발지 확인','GPS / IP / 지도 선택','현재 위치 자동 적용'],
+      ['3','장소 검색','/api/places/search','반경·업종·다중 키워드'],
+      ['4','360도 분석','/api/directions/analyze','8방향 · haversine · 방위각'],
+      ['5','가산점 계산','score_place','P = 0.40M + 0.25D + 0.20Q + 0.15V'],
+      ['6','후보 선정','/api/plans/candidates','활동별 최대 5곳 · 수동 선택'],
+      ['7','경로 탐색','/api/routes/recommend','Beam Search · 시간예산 필터'],
+      ['8','실제 경로','/api/routes/geometry','OSRM/카카오/추정 · 빠른길 기준'],
+      ['9','일정 검증','/api/schedule/validate','이동시간·충돌·영업시간'],
+      ['10','결과 출력','지도 · 일정표 · 차트','TOP3 · 리포트 · 음성안내'],
+    ];
+    const flow = $('pipelineFlow');
+    if (flow) flow.innerHTML = steps.map(([n, title, api, desc], i) => `
+      <div class="pipeline-node">
+        <span class="pipeline-index">${n}</span>
+        <div><b>${esc(title)}</b><small>${esc(api)}</small><em>${esc(desc)}</em></div>
+        ${i < steps.length - 1 ? '<span class="pipeline-arrow">→</span>' : ''}
+      </div>`).join('');
+
+    const sources = [
+      ['sample_places.json','로컬 JSON · 28곳','장소·제품가격·혼잡도','ok','연동됨'],
+      ['Kakao Maps JS SDK','브라우저 공개 키','지도 타일·마커·폴리라인','ok','연동됨'],
+      ['OSRM 공개 라우팅','외부 API · 키 없음','실제 도로 좌표 · 빠른길','ok','연동됨'],
+      ['Open-Meteo','외부 API · 키 없음','실시간 기온·강수','ok','연동됨'],
+      ['Web Speech API','브라우저 기본','음성 입력·구간 안내','ok','연동됨'],
+      ['SQLite travel.db','로컬 DB','일정·방문 기록','ok','연동됨'],
+      ['Kakao Local API','REST 키 필요','장소 검색 보강','warn','미연동'],
+      ['Kakao Mobility','별도 승인 필요','도보·대중교통 경로','warn','승인 대기'],
+      ['스마트서울맵 Open API','신청 진행 중','실시간 도시·혼잡 데이터','warn','신청'],
+      ['LLM API','LLM_API_KEY 미설정','설명·다국어 번역','warn','규칙 폴백'],
+    ];
+    const src = $('dataSources');
+    if (src) src.innerHTML = `<table><thead><tr><th>출처</th><th>구분</th><th>용도</th><th>상태</th></tr></thead><tbody>
+      ${sources.map(([name, kind, use, cls, status]) => `<tr><td><b>${esc(name)}</b></td><td>${esc(kind)}</td>
+        <td>${esc(use)}</td><td><span class="status-pill ${cls}">${esc(status)}</span></td></tr>`).join('')}</tbody></table>`;
+
+    const endpoints = [
+      ['POST','/api/parse','자연어 구조화'],['POST','/api/places/search','장소 검색'],
+      ['POST','/api/places/budget','예산 장소 구성'],['POST','/api/plans/candidates','활동별 후보'],
+      ['POST','/api/directions/analyze','360도 분석'],['POST','/api/routes/recommend','경로 TOP3'],
+      ['POST','/api/routes/geometry','실제 경로 좌표'],['GET','/api/routes/providers','제공자 목록'],
+      ['POST','/api/routes/options','이동수단 비교'],['POST','/api/schedule/validate','일정 검증'],
+      ['POST','/api/report','기대치 리포트'],['GET','/api/weather','실시간 날씨'],
+      ['POST','/api/density/analyze','시간별 밀집도'],['POST','/api/chat','LLM/규칙 응답'],
+      ['GET/POST','/api/trips','여행 기록'],['GET','/api/health','서버 상태'],
+    ];
+    const ep = $('apiEndpoints');
+    if (ep) ep.innerHTML = `<table><thead><tr><th>Method</th><th>Endpoint</th><th>기능</th></tr></thead><tbody>
+      ${endpoints.map(([m, path, desc]) => `<tr><td><span class="method ${m.startsWith('GET') ? 'get' : 'post'}">${esc(m)}</span></td>
+        <td><code>${esc(path)}</code></td><td>${esc(desc)}</td></tr>`).join('')}</tbody></table>`;
+
+    const render = $('renderFlow');
+    if (render) render.innerHTML = [
+      ['analyze()','전체 파이프라인 오케스트레이션'],
+      ['renderCurrentMap()','카카오맵/SVG · 실제 도로 · 수단 색상'],
+      ['renderSchedule()','시간표 · 충돌 · 영업시간 경고'],
+      ['renderParsedPlan()','플랜 구조 · 활동별 장소 수동 선택'],
+      ['renderCharts()','26종 고급 시각화'],
+      ['renderDensity() / renderBudgetPlan()','밀집도 · 예산 구성'],
+      ['loadRouteGeometry()','제공자별 경로 좌표 · 정보 스트립'],
+      ['updateSimUI()','경로 시뮬레이션 · 음성 안내'],
+    ].map(([fn, desc]) => `<div class="pipeline-node"><div><b>${esc(fn)}</b><em>${esc(desc)}</em></div></div>`).join('');
+  }
+
   document.querySelectorAll('.rail-nav button').forEach(btn => btn.addEventListener('click', () => {
     const view = btn.dataset.view;
     document.querySelectorAll('.rail-nav button').forEach(b => b.classList.toggle('active', b === btn));
     document.querySelectorAll('.view-panel').forEach(p => { p.hidden = p.dataset.panel !== view; });
-    $('insightTitle').textContent = { console:'시각화', planner:'플랜 분석', plan:'일정 · 경로', archive:'기록', settings:'설정' }[view];
+    $('insightTitle').textContent = { console:'시각화', planner:'플랜 분석', plan:'일정 · 경로',
+      archive:'기록', pipeline:'시스템 구조', settings:'설정' }[view];
+    if (view === 'pipeline') renderPipeline();
   }));
   const savedTheme = localStorage.getItem('sc-theme') || 'light';
   document.body.dataset.theme = savedTheme;
