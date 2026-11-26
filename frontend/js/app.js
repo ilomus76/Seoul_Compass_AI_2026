@@ -878,6 +878,29 @@
   // 날씨는 5분마다 자동 갱신 ( analys 상태가 없으면 무시 )
   setInterval(() => { if (state.parsed) renderWeather(); }, 5 * 60 * 1000);
 
+  // 초기 로드 시 실시간 현재 위치를 자동 적용한다.
+  function autoLocate() {
+    if (!navigator.geolocation) { setGpsStatus('이 브라우저는 GPS를 지원하지 않습니다.', 'warn'); return; }
+    const start = () => {
+      setGpsStatus('현재 위치 확인 중…', 'wait');
+      SeoulMapHelper.useCurrentLocation(
+        (pos) => applyPosition(pos, true),
+        (msg) => setGpsStatus(msg, 'warn'),
+        (text, kind) => setGpsStatus(text, kind)
+      );
+    };
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'geolocation' })
+        .then((p) => {
+          if (p.state === 'denied') {
+            setGpsStatus('위치 권한이 거부됨 · 브라우저에서 허용 후 새로고침', 'warn');
+          } else start();
+        })
+        .catch(start);
+    } else start();
+  }
+  autoLocate();
+
   initVoice();
   loadStatus();
   refreshTrips().catch(() => {});
