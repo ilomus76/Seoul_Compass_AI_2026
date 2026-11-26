@@ -16,9 +16,10 @@
           <td><span class="activity-chip" style="background:${colors[r.category] || '#4fe0c4'}">${esc(names[r.category] || r.category)}</span></td>
           <td>${esc(r.place)}</td>
           <td><input class="time-edit" type="time" data-index="${i}" value="${esc(r.planned_start || r.estimated_start)}" /></td>
+          <td>${r.travel_minutes || 0}분</td>
           <td>${esc(r.estimated_start)}</td><td>${esc(r.estimated_end)}</td>
           <td>${r.fixed_time ? '고정' : '추정'}</td></tr>`).join('')
-      : '<tr><td colspan="6">분석 결과가 없습니다.</td></tr>';
+      : '<tr><td colspan="7">분석 결과가 없습니다.</td></tr>';
 
     tableBody.querySelectorAll('.schedule-row').forEach((tr) => {
       tr.addEventListener('click', (e) => {

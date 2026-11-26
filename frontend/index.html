@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=62" />
+  <link rel="stylesheet" href="/css/style.css?v=64" />
 </head>
 <body data-theme="light">
   <!-- 상단: 인라인 질문 -->
@@ -114,29 +114,41 @@
       <div class="insight-scroll">
         <div class="view-panel" data-panel="console">
           <div id="kpiGrid" class="kpi-grid"></div>
-          <div class="chart-box"><div class="chart-title">주변 장소 목록 <span id="placeCount" class="badge">0곳</span></div><div id="placeListPanel" class="table-wrap"></div></div>
-          <div class="chart-box"><div class="chart-title">예산 내 장소 구성 <span id="budgetSummary" class="badge">예산 미설정</span></div><div id="budgetPlan" class="table-wrap"></div></div>
-          <div class="chart-box"><div class="chart-title">업종 분포</div><div id="categoryDonut"></div></div>
-          <div class="chart-box"><div class="chart-title">방향 오빗 링</div><div id="directionOrbit"></div></div>
-          <div class="chart-box"><div class="chart-title">방향 로즈 · 점수</div><div id="directionRose"></div><div id="scoreBars"></div><div id="directionScores" class="score-list"></div></div>
-          <div class="chart-box"><div class="chart-title">TOP3 경로 비교 레이더</div><div id="routeRadar"></div></div>
-          <div class="chart-box"><div class="chart-title">이동 흐름도</div><div id="flowRibbon"></div></div>
-          <div class="chart-box"><div class="chart-title">경로 프로필</div><div id="routeProfile"></div></div>
-          <div class="chart-box"><div class="chart-title">혼잡 호라이즌 · 히트맵</div><div id="crowdHorizon"></div><div id="crowdHeat" class="heat-grid"></div></div>
-          <div class="chart-box"><div class="chart-title">경로 품질 추이</div><div id="routeQuality"></div><div id="scoreGauge" class="gauge-box"></div></div>
-          <div class="chart-box"><div class="chart-title">가격대 분포</div><div id="priceDistribution"></div></div>
-          <div class="chart-box"><div class="chart-title">평점 상위 장소</div><div id="ratingRanking"></div></div>
-          <div class="chart-box"><div class="chart-title">시간대 평균 혼잡 곡선</div><div id="congestionCurve"></div></div>
-          <div class="chart-box"><div class="chart-title">구간별 이동·활동 시간</div><div id="segmentTimeStack"></div></div>
-          <div class="chart-box"><div class="chart-title">업종 트리맵</div><div id="treemap"></div></div>
-          <div class="chart-box"><div class="chart-title">업종 선버스트</div><div id="sunburst"></div></div>
-          <div class="chart-box"><div class="chart-title">장소 네트워크</div><div id="networkGraph"></div></div>
-          <div class="chart-box"><div class="chart-title">경로 패러렐 좌표</div><div id="parallelCoords"></div></div>
-          <div class="chart-box"><div class="chart-title">시간 워터폴</div><div id="waterfall"></div></div>
-          <div class="chart-box"><div class="chart-title">14일 캘린더 히트맵</div><div id="calendarHeat"></div></div>
-          <div class="chart-box"><div class="chart-title">일정 간트 차트</div><div id="gantt"></div></div>
-          <div class="chart-box"><div class="chart-title">가격 박스플롯</div><div id="boxplot"></div></div>
-          <div class="chart-box"><div class="chart-title">경로 슬로프그래프</div><div id="slopegraph"></div></div>
+          <div class="viz-hero">
+            <div class="viz-hero-head"><p class="eyebrow">VISUAL INTELLIGENCE</p><h3>통합 인사이트 맵</h3>
+              <span>방향 · 장소 · 경로를 한 화면에</span></div>
+            <div id="vizHeroMap" class="viz-hero-map"></div>
+          </div>
+          <div id="chartFilter" class="chart-filter">
+            <button type="button" class="active" data-filter="all">전체</button>
+            <button type="button" data-filter="space">공간</button>
+            <button type="button" data-filter="route">경로</button>
+            <button type="button" data-filter="time">시간</button>
+            <button type="button" data-filter="cost">비용</button>
+          </div>
+          <div class="chart-box" data-cat="space"><div class="chart-title">주변 장소 목록 <span id="placeCount" class="badge">0곳</span></div><div id="placeListPanel" class="table-wrap"></div></div>
+          <div class="chart-box" data-cat="cost"><div class="chart-title">예산 내 장소 구성 <span id="budgetSummary" class="badge">예산 미설정</span></div><div id="budgetPlan" class="table-wrap"></div></div>
+          <div class="chart-box" data-cat="space"><div class="chart-title">업종 분포</div><div id="categoryDonut"></div></div>
+          <div class="chart-box" data-cat="space"><div class="chart-title">방향 오빗 링</div><div id="directionOrbit"></div></div>
+          <div class="chart-box" data-cat="space"><div class="chart-title">방향 로즈 · 점수</div><div id="directionRose"></div><div id="scoreBars"></div><div id="directionScores" class="score-list"></div></div>
+          <div class="chart-box" data-cat="route"><div class="chart-title">TOP3 경로 비교 레이더</div><div id="routeRadar"></div></div>
+          <div class="chart-box" data-cat="route"><div class="chart-title">이동 흐름도</div><div id="flowRibbon"></div></div>
+          <div class="chart-box" data-cat="route"><div class="chart-title">경로 프로필</div><div id="routeProfile"></div></div>
+          <div class="chart-box" data-cat="time"><div class="chart-title">혼잡 호라이즌 · 히트맵</div><div id="crowdHorizon"></div><div id="crowdHeat" class="heat-grid"></div></div>
+          <div class="chart-box" data-cat="route"><div class="chart-title">경로 품질 추이</div><div id="routeQuality"></div><div id="scoreGauge" class="gauge-box"></div></div>
+          <div class="chart-box" data-cat="cost"><div class="chart-title">가격대 분포</div><div id="priceDistribution"></div></div>
+          <div class="chart-box" data-cat="cost"><div class="chart-title">평점 상위 장소</div><div id="ratingRanking"></div></div>
+          <div class="chart-box" data-cat="time"><div class="chart-title">시간대 평균 혼잡 곡선</div><div id="congestionCurve"></div></div>
+          <div class="chart-box" data-cat="time"><div class="chart-title">구간별 이동·활동 시간</div><div id="segmentTimeStack"></div></div>
+          <div class="chart-box" data-cat="space"><div class="chart-title">업종 트리맵</div><div id="treemap"></div></div>
+          <div class="chart-box" data-cat="space"><div class="chart-title">업종 선버스트</div><div id="sunburst"></div></div>
+          <div class="chart-box" data-cat="space"><div class="chart-title">장소 네트워크</div><div id="networkGraph"></div></div>
+          <div class="chart-box" data-cat="route"><div class="chart-title">경로 패러렐 좌표</div><div id="parallelCoords"></div></div>
+          <div class="chart-box" data-cat="time"><div class="chart-title">시간 워터폴</div><div id="waterfall"></div></div>
+          <div class="chart-box" data-cat="time"><div class="chart-title">14일 캘린더 히트맵</div><div id="calendarHeat"></div></div>
+          <div class="chart-box" data-cat="time"><div class="chart-title">일정 간트 차트</div><div id="gantt"></div></div>
+          <div class="chart-box" data-cat="cost"><div class="chart-title">가격 박스플롯</div><div id="boxplot"></div></div>
+          <div class="chart-box" data-cat="route"><div class="chart-title">경로 슬로프그래프</div><div id="slopegraph"></div></div>
         </div>
         <div class="view-panel" data-panel="planner" hidden>
           <section id="parseOutput" class="inner-section">
@@ -194,7 +206,7 @@
           <section id="schedule" class="inner-section">
             <div class="section-head"><p class="eyebrow">ITINERARY</p><h2>시간대별 일정표</h2></div>
             <p class="hint">행 선택 시 상세·시간 수정·장소 변경 가능</p>
-            <div class="table-wrap"><table id="scheduleTable"><thead><tr><th>활동</th><th>장소</th><th>계획</th><th>예상 시작</th><th>예상 종료</th><th>고정</th></tr></thead><tbody></tbody></table></div>
+            <div class="table-wrap"><table id="scheduleTable"><thead><tr><th>활동</th><th>장소</th><th>계획</th><th>이동</th><th>예상 시작</th><th>예상 종료</th><th>고정</th></tr></thead><tbody></tbody></table></div>
             <p id="conflicts" class="warn"></p>
             <div id="scheduleDetail" class="detail-panel" hidden></div>
           </section>
@@ -219,16 +231,16 @@
           <section class="inner-section">
             <div class="section-head"><p class="eyebrow">SYSTEM FLOW</p><h2>파이프라인 구조</h2></div>
             <p class="hint">자연어 입력부터 지도·일정 출력까지의 처리 단계와 실제 데이터 출처를 표시합니다.</p>
-            <div class="chart-box"><div class="chart-title">처리 흐름 (10단계)</div><div id="pipelineFlow" class="pipeline-flow"></div></div>
-            <div class="chart-box"><div class="chart-title">데이터 출처 · 연동 상태</div><div id="dataSources" class="table-wrap"></div></div>
-            <div class="chart-box"><div class="chart-title">API 엔드포인트</div><div id="apiEndpoints" class="table-wrap"></div></div>
-            <div class="chart-box"><div class="chart-title">화면 렌더링 체인</div><div id="renderFlow" class="pipeline-flow"></div></div>
+            <div class="chart-box" data-cat="space"><div class="chart-title">처리 흐름 (10단계)</div><div id="pipelineFlow" class="pipeline-flow"></div></div>
+            <div class="chart-box" data-cat="space"><div class="chart-title">데이터 출처 · 연동 상태</div><div id="dataSources" class="table-wrap"></div></div>
+            <div class="chart-box" data-cat="space"><div class="chart-title">API 엔드포인트</div><div id="apiEndpoints" class="table-wrap"></div></div>
+            <div class="chart-box" data-cat="space"><div class="chart-title">화면 렌더링 체인</div><div id="renderFlow" class="pipeline-flow"></div></div>
           </section>
         </div>
         <div class="view-panel" data-panel="settings" hidden>
           <section id="settings" class="inner-section">
             <div class="section-head"><p class="eyebrow">PREFERENCES</p><h2>설정</h2></div>
-            <div class="chart-box"><div class="chart-title">가중치 (입력 레일과 연동)</div>
+            <div class="chart-box" data-cat="space"><div class="chart-title">가중치 (입력 레일과 연동)</div>
               <div class="grid-form">
                 <div>M <input id="swM" type="range" min="0" max="100" value="40" /></div>
                 <div>D <input id="swD" type="range" min="0" max="100" value="25" /></div>
@@ -236,7 +248,7 @@
                 <div>V <input id="swV" type="range" min="0" max="100" value="15" /></div>
               </div>
             </div>
-            <div class="chart-box"><div class="chart-title">연동 상태</div><div id="apiStatus" class="status-list"></div></div>
+            <div class="chart-box" data-cat="space"><div class="chart-title">연동 상태</div><div id="apiStatus" class="status-list"></div></div>
           </section>
         </div>
       </div>
@@ -254,13 +266,13 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=62"></script>
-  <script src="/js/compass.js?v=62"></script>
-  <script src="/js/map.js?v=62"></script>
-  <script src="/js/schedule.js?v=62"></script>
-  <script src="/js/route.js?v=62"></script>
-  <script src="/js/history.js?v=62"></script>
-  <script src="/js/i18n.js?v=62"></script>
-  <script src="/js/app.js?v=62"></script>
+  <script src="/js/charts.js?v=64"></script>
+  <script src="/js/compass.js?v=64"></script>
+  <script src="/js/map.js?v=64"></script>
+  <script src="/js/schedule.js?v=64"></script>
+  <script src="/js/route.js?v=64"></script>
+  <script src="/js/history.js?v=64"></script>
+  <script src="/js/i18n.js?v=64"></script>
+  <script src="/js/app.js?v=64"></script>
 </body>
 </html>

@@ -222,11 +222,54 @@
       : '<p class="hint">검색 결과가 없습니다.</p>';
   }
 
+  // 통합 인사이트 맵: 8방향 점수 + 장소 분포 + 추천 경로를 하나의 SVG로 합성한다.
+  function renderVizHero(places, scores) {
+    const host = $('vizHeroMap'); if (!host) return;
+    const R = 96, cx = 120, cy = 120;
+    const maxD = Math.max(1, ...places.map(p => Number(p.distance_km) || 0));
+    const colors = ['#b45f54','#c08a4a','#b8914e','#6f9b6a','#2f8f83','#5479b0','#6b5ba8','#9b6aa0'];
+    const names = ['북','북동','동','남동','남','남서','서','북서'];
+    const sectors = names.map((n, i) => {
+      const a0 = (i * 45 - 22.5 - 90) * Math.PI / 180;
+      const a1 = (i * 45 + 22.5 - 90) * Math.PI / 180;
+      const x0 = cx + R * Math.cos(a0), y0 = cy + R * Math.sin(a0);
+      const x1 = cx + R * Math.cos(a1), y1 = cy + R * Math.sin(a1);
+      const score = Number(scores[n] || 0);
+      const op = 0.07 + Math.min(0.4, score / 180);
+      return `<path d="M${cx} ${cy} L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z"
+        fill="${colors[i]}" opacity="${op.toFixed(2)}"><title>${n} ${score}점</title></path>`;
+    }).join('');
+    const pos = (p) => {
+      const a = ((Number(p.bearing) || 0) - 90) * Math.PI / 180;
+      const r = 16 + (Number(p.distance_km) || 0) / maxD * (R - 22);
+      return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+    };
+    const dots = places.slice(0, 60).map(p => {
+      const [x, y] = pos(p);
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${colors[Math.floor(((p.bearing||0)+22.5)%360/45)%8]}" opacity=".85"><title>${esc(p.name)} · ${p.distance_km}km</title></circle>`;
+    }).join('');
+    const routeNodes = (state.selectedRoute && state.selectedRoute.nodes) || [];
+    const line = routeNodes.length > 1
+      ? `<polyline points="${routeNodes.map(n => pos(n.place).map(v=>v.toFixed(1)).join(',')).join(' ')}"
+           fill="none" stroke="#b5893f" stroke-width="2" stroke-dasharray="5 3" opacity=".95"/>`
+      : '';
+    host.innerHTML = `<svg viewBox="0 0 240 240" role="img" aria-label="방향·장소·경로 통합 인사이트 맵">
+      <circle cx="${cx}" cy="${cy}" r="${R + 8}" fill="none" stroke="var(--line)" stroke-dasharray="2 6"/>
+      ${sectors}${dots}${line}
+      <circle cx="${cx}" cy="${cy}" r="14" fill="var(--solid)" stroke="var(--gold)" stroke-width="1.5"/>
+      <text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="9" font-weight="800" fill="var(--gold)">${places.length}</text>
+      ${names.map((n,i) => { const a = (i*45-90)*Math.PI/180;
+        return `<text x="${(cx+(R+18)*Math.cos(a)).toFixed(1)}" y="${(cy+(R+18)*Math.sin(a)).toFixed(1)}"
+          text-anchor="middle" font-size="8" fill="${colors[i]}">${n}</text>`; }).join('')}
+    </svg>`;
+  }
+
   function renderCharts(places, scores) {
     const conflicts = (state.selectedRoute && state.selectedRoute.schedule
       && state.selectedRoute.schedule.conflicts
       && state.selectedRoute.schedule.conflicts.length) || 0;
     SeoulCharts.kpis($('kpiGrid'), { places, routes: state.routes, conflicts, scores });
+    renderVizHero(places, scores);
     renderPlaceList(places);
     SeoulCharts.donut($('categoryDonut'), places);
     SeoulCharts.orbit($('directionOrbit'), scores);
@@ -486,6 +529,7 @@
       ? `<table class="place-table"><thead><tr><th>장소</th><th>제품</th><th>가격</th><th>점수</th></tr></thead><tbody>
           ${data.selected.map(p => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.chosen_product)}</td>
             <td>${p.chosen_price_krw}원</td><td>${p.score || 0}점</td></tr>`).join('')}</tbody></table>
+          ${(data.skipped || []).length ? `<p class="hint">예산 초과로 제외: ${data.skipped.map(p => `${esc(p.name)} ${p.price_krw}원`).join(', ')}</p>` : ''}
           <p class="hint">${esc(data.note)}</p>`
       : '<p class="hint">예산 내에 구성 가능한 장소가 없습니다.</p>';
   }
@@ -991,7 +1035,7 @@
       const candidates = await post('/api/plans/candidates', {
         latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius,
         activities, weights: cfg.weights,
-        selected_ids: (state.selectedRoute.nodes || []).map(n => n.place.id) });
+        selected_ids: ((state.selectedRoute && state.selectedRoute.nodes) || []).map(n => n.place.id) });
       state.planCandidates = candidates.groups || [];
       renderCurrentMap(); renderSchedule(); renderCharts(search.places, direction.scores);
       renderParsedPlan();
@@ -1311,6 +1355,15 @@
       ['updateSimUI()','경로 시뮬레이션 · 음성 안내'],
     ].map(([fn, desc]) => `<div class="pipeline-node"><div><b>${esc(fn)}</b><em>${esc(desc)}</em></div></div>`).join('');
   }
+
+  // 시각화 카테고리 필터
+  document.querySelectorAll('#chartFilter button').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('#chartFilter button').forEach(b => b.classList.toggle('active', b === btn));
+    const f = btn.dataset.filter;
+    document.querySelectorAll('.view-panel[data-panel="console"] .chart-box').forEach(box => {
+      box.hidden = f !== 'all' && box.dataset.cat !== f;
+    });
+  }));
 
   document.querySelectorAll('.rail-nav button').forEach(btn => btn.addEventListener('click', () => {
     const view = btn.dataset.view;

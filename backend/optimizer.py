@@ -93,6 +93,9 @@ def recommend_routes(request: Dict) -> List[Dict]:
         if not places and act.get("required", True):
             for expanded in (radius * 2, radius * 4, 20.0):
                 places = find_by_keywords(words, lat, lng, expanded, limit=BEAM_WIDTH)
+                if not places:
+                    places = search_places(lat, lng, expanded,
+                                           category=act.get("category"), limit=BEAM_WIDTH)
                 if places:
                     break
         # 시간 예산 내 도달 가능한 장소만 후보로 남긴다(AGENTS.md 8.3).

@@ -546,3 +546,23 @@ body[data-theme="dark"] .method.get { color:#8ab4ec; }
 body[data-theme="dark"] .method.post { color:#4fe0c4; }
 #dataSources td code,#apiEndpoints code { font:9px ui-monospace,monospace; color:var(--gold); }
 
+
+/* 통합 인사이트 히어로 + 시각화 필터 */
+.viz-hero { position:relative; overflow:hidden; border:1px solid rgba(181,137,63,.22);
+  border-radius:12px; padding:9px 10px 6px; margin-bottom:8px;
+  background:radial-gradient(140px 90px at 82% 8%,rgba(181,137,63,.16),transparent 70%),
+             linear-gradient(145deg,#ffffff,#faf7f0);
+  box-shadow:var(--shadow); }
+body[data-theme="dark"] .viz-hero { background:linear-gradient(145deg,#172134,#101828); border-color:rgba(208,171,104,.28); }
+.viz-hero-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.viz-hero-head h3 { margin:0; font-family:var(--serif); font-size:13px; }
+.viz-hero-head span { font-size:8px; color:var(--muted); }
+.viz-hero-map { display:grid; place-items:center; }
+.viz-hero-map svg { width:100%; max-width:230px; height:auto; }
+.chart-filter { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:9px; }
+.chart-filter button { border:1px solid var(--line); background:var(--solid); color:var(--muted);
+  border-radius:999px; padding:3px 10px; font-size:9px; font-weight:700; }
+.chart-filter button.active { border-color:var(--gold); color:var(--gold);
+  background:color-mix(in srgb,var(--gold) 13%,transparent); }
+.chart-box[hidden] { display:none; }
+
