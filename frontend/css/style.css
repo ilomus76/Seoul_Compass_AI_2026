@@ -53,6 +53,11 @@ body.sim3d .compass-legend { opacity:.6; }
 .compass { width:100%; height:100%; }
 .compass svg { width:100%; height:100%; display:block; }
 .map-caption { position:absolute; left:14px; top:12px; font-size:9px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:5px 10px; display:flex; gap:6px; align-items:center; backdrop-filter:blur(8px); }
+.map-controls { position:absolute; right:14px; top:12px; z-index:5; display:flex; align-items:center; gap:4px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px; backdrop-filter:blur(8px); }
+.map-controls button { width:26px; height:26px; border-radius:7px; border:1px solid var(--line); background:var(--solid); color:var(--ink); font-size:14px; line-height:1; }
+.map-controls button:hover { border-color:var(--gold); color:var(--gold); }
+#zoomLabel { font-family:ui-monospace,monospace; font-size:9px; color:var(--muted); min-width:34px; text-align:center; }
+#compass svg { transition:transform .18s ease; }
 .dot { width:6px; height:6px; border-radius:50%; background:var(--gold); box-shadow:0 0 8px var(--gold); }
 .compass-legend { position:absolute; bottom:10px; left:14px; display:flex; gap:4px; flex-wrap:wrap; max-width:70%; }
 .compass-legend span,.score-list span { font-size:8px; color:var(--muted); display:inline-flex; align-items:center; gap:3px; border:1px solid var(--line); border-radius:999px; padding:2px 7px; background:var(--panel); }

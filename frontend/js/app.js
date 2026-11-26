@@ -12,7 +12,8 @@
     watchId: null, scrubTimer: null, voice: null, listening: false,
     density: null, transport: null, alarms: [], chat: [], weather: null,
     sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
-    kakaoKey: null, kakaoFailed: false
+    kakaoKey: null, kakaoFailed: false,
+    mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false
   };
   let lastPlaces = [], lastScores = [];
   let reportCache = {};
@@ -39,6 +40,19 @@
   }
 
   /* ---------- 지도 ---------- */
+  // 줌/팬 변환 (SVG 지도)
+  function applyMapTransform() {
+    const svg = document.querySelector('#compass svg');
+    if (!svg) return;
+    svg.style.transform = `translate(${state.mapPan.x}px, ${state.mapPan.y}px) scale(${state.mapZoom})`;
+    const label = $('zoomLabel');
+    if (label) label.textContent = Math.round(state.mapZoom * 100) + '%';
+  }
+  function setZoom(next) {
+    state.mapZoom = Math.min(3, Math.max(0.5, Number(next.toFixed(2))));
+    applyMapTransform();
+  }
+
   function renderCurrentMap() {
     // 입력값이 없으면 분석용 기본값만 사용하고 화면에는 비워둔다.
     const lat = Number($('lat').value) || 37.5665;
@@ -60,6 +74,7 @@
     } else if (state.mapMode === 'geo') SeoulCompassMap.renderGeo($('compass'), payload);
     else SeoulCompassMap.render($('compass'), payload);
     applySimMarker();
+    applyMapTransform();
     $('mapModeGeo').classList.toggle('active', state.mapMode === 'geo');
     $('mapModePolar').classList.toggle('active', state.mapMode === 'polar');
     const name = $('locationName').value;
@@ -685,11 +700,34 @@
       setGpsStatus('실시간 GPS 추적 중…', 'ok');
     }
   });
+  // 줌/팬 컨트롤
+  $('zoomIn').addEventListener('click', () => setZoom(state.mapZoom * 1.25));
+  $('zoomOut').addEventListener('click', () => setZoom(state.mapZoom / 1.25));
+  $('zoomReset').addEventListener('click', () => {
+    state.mapZoom = 1; state.mapPan = { x: 0, y: 0 }; applyMapTransform();
+  });
+  $('compass').addEventListener('wheel', (e) => {
+    e.preventDefault();
+    setZoom(state.mapZoom * (e.deltaY < 0 ? 1.12 : 0.89));
+  }, { passive: false });
+  let dragStart = null;
+  $('compass').addEventListener('mousedown', (e) => { dragStart = { x: e.clientX, y: e.clientY, pan: { ...state.mapPan } }; });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragStart) return;
+    state.mapPan = { x: dragStart.pan.x + (e.clientX - dragStart.x), y: dragStart.pan.y + (e.clientY - dragStart.y) };
+    if (Math.abs(e.clientX - dragStart.x) + Math.abs(e.clientY - dragStart.y) > 5) state.mapDragged = true;
+    applyMapTransform();
+  });
+  window.addEventListener('mouseup', () => {
+    setTimeout(() => { dragStart = null; state.mapDragged = false; }, 0);
+  });
+
   $('compass').addEventListener('click', (e) => {
+    if (state.mapDragged) return;
     const svg = $('compass').querySelector('svg'); if (!svg) return;
     const rect = svg.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 600;
-    const y = ((e.clientY - rect.top) / rect.height) * 600;
+    const x = ((e.clientX - rect.left) / rect.width) * 600 / state.mapZoom;
+    const y = ((e.clientY - rect.top) / rect.height) * 600 / state.mapZoom;
     const cfg = inputs();
     const p = SeoulMapHelper.screenToLatLng(x, y, 600, cfg.lat, cfg.lng, cfg.radius);
     applyPosition(p, false);
