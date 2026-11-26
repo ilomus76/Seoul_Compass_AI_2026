@@ -577,6 +577,28 @@
     const start = { latitude: cfg.lat, longitude: cfg.lng };
     const seg = Math.min(nodes.length - 1, Math.floor(state.sim.progress * (nodes.length - 1)));
     const frac = state.sim.progress * (nodes.length - 1) - seg;
+
+    // 실제 경로(도로 좌표)가 있으면 직선이 아니라 그 선을 따라 이동한다.
+    const segments = (state.routeGeometry && state.routeGeometry.segments) || [];
+    if (segments.length) {
+      const pts = [];
+      segments.forEach(s => (s.path || []).forEach(c =>
+        pts.push(SeoulCompassMap.projectForSim({ lat: c[0], lng: c[1] }, start, cfg.radius))));
+      if (pts.length >= 2) {
+        const cum = [0];
+        for (let i = 1; i < pts.length; i++)
+          cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+        const total = cum[cum.length - 1] || 1;
+        const target = state.sim.progress * total;
+        let i = 1;
+        while (i < cum.length - 1 && cum[i] < target) i++;
+        const t = (target - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
+        return { seg, frac, x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t,
+                 y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t,
+                 pathPoints: pts, pathIndex: i };
+      }
+    }
+
     const a = SeoulCompassMap.projectForSim(nodes[seg].place, start, cfg.radius);
     const b = nodes[seg + 1]
       ? SeoulCompassMap.projectForSim(nodes[seg + 1].place, start, cfg.radius) : a;
@@ -599,12 +621,16 @@
     marker.setAttribute('cx', pos.x.toFixed(1));
     marker.setAttribute('cy', pos.y.toFixed(1));
     if (trail) {
-      const nodes = simNodes();
-      const cfg = inputs();
-      const start = { latitude: cfg.lat, longitude: cfg.lng };
-      const pts = nodes.slice(0, pos.seg + 1).map(n => SeoulCompassMap.projectForSim(n.place, start, cfg.radius));
-      pts.push({ x: pos.x, y: pos.y });
-      trail.setAttribute('points', pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+      const pts = pos.pathPoints
+        ? pos.pathPoints.slice(0, pos.pathIndex + 1)
+        : simNodes().slice(0, pos.seg + 1).map(n => {
+            const cfg = inputs();
+            return SeoulCompassMap.projectForSim(n.place,
+              { latitude: cfg.lat, longitude: cfg.lng }, cfg.radius);
+          });
+      const trailPts = pts.slice();
+      trailPts.push({ x: pos.x, y: pos.y });
+      trail.setAttribute('points', trailPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
     }
   }
 
@@ -655,6 +681,12 @@
     updateSimUI();
   }
   function simPlay() {
+    // 추천 경로가 있으면 첫 경로를 자동 선택해 시뮬레이션을 바로 확인할 수 있게 한다.
+    if (!simNodes().length && state.routes.length) {
+      state.selectedRoute = state.routes[0];
+      loadRouteGeometry();
+      updateSimUI();
+    }
     if (!simNodes().length) { toast('먼저 경로를 분석해 주세요.'); return; }
     if (state.sim.timer) return;
     state.sim.playing = true;
