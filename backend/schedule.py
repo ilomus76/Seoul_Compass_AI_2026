@@ -34,6 +34,7 @@ def validate_schedule(activities: List[Dict], route: Dict,
                       buffer_minutes: int = 0) -> Dict:
     """고정시간 준수 여부와 충돌을 검사한다."""
     nodes = route.get("nodes", [])
+    mode = route.get("transport_mode", "walking")
     timeline, conflicts = [], []
     cursor = None
 
@@ -44,7 +45,14 @@ def validate_schedule(activities: List[Dict], route: Dict,
                  or to_minutes(activity.get("preferred_time")))
         place = nodes[i]["place"] if i < len(nodes) else {}
         duration = int(activity.get("duration_minutes") or 60)
-        arrive = cursor if cursor is not None else start
+        # AGENTS.md 8.2: 도착시간 = 이전 활동 종료시간 + 이동시간.
+        # 첫 활동은 계획된 시작시간에 이미 도착해 있다고 본다(이동은 그 전에 함).
+        travel = 0
+        if cursor is not None and i > 0 and i - 1 < len(nodes):
+            previous = nodes[i - 1]
+            travel = int(previous.get("travel_minutes") or travel_minutes(
+                previous.get("distance_km", 0), mode))
+        arrive = (cursor + travel) if cursor is not None else start
         if arrive is None:
             arrive = 9 * 60
         real_start = max(arrive, start) if start is not None else arrive
@@ -66,9 +74,11 @@ def validate_schedule(activities: List[Dict], route: Dict,
             "estimated_start": to_clock(real_start),
             "estimated_end": to_clock(end),
             "duration_minutes": duration,
+            "travel_minutes": travel,
+            "arrive": to_clock(arrive),
             "fixed_time": bool(activity.get("fixed_time")),
         })
-        cursor = end + buffer_minutes
+        cursor = end
 
     return {
         "timeline": timeline,

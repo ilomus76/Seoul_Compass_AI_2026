@@ -9,8 +9,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, density, history, optimizer, report, safety, schedule, weather
-from .config import FRONTEND_DIR, HOST, KAKAO_JAVASCRIPT_KEY, PORT
+from . import ai_parser, density, history, optimizer, report, route_api, safety, schedule, weather
+from .config import FRONTEND_DIR, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
 from .scoring import score_directions, score_place
@@ -195,6 +195,22 @@ def route_options(payload: Dict) -> Dict:
             options.append({"order": i + 1, "place": node["place"]["name"],
                             "distance_km": node["distance_km"], "modes": modes})
     return {"options": options, "note": "교통비·혼잡도는 샘플 데이터 기반 추정치입니다."}
+
+
+@app.post("/api/routes/geometry")
+def route_geometry(payload: Dict) -> Dict:
+    """경유지별 실제 경로 좌표를 제공자 선택에 따라 반환한다(AGENTS.md 13.6)."""
+    points = payload.get("points") or []
+    mode = payload.get("mode", "walking")
+    provider = payload.get("provider", "auto")
+    return route_api.build_route(points, mode, provider)
+
+
+@app.get("/api/routes/providers")
+def route_providers() -> Dict:
+    """선택 가능한 경로 제공자 목록과 키 보유 여부를 반환한다."""
+    return {"providers": route_api.PROVIDERS,
+            "kakao_key_configured": bool(KAKAO_REST_API_KEY)}
 
 
 @app.get("/api/safety/guide")

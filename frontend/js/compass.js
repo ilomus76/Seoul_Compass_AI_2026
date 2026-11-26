@@ -240,6 +240,18 @@
     const markerPoints = places.map((p) => ({ ...p, ...geoProject(p.lat, p.lng, center, radius, extent) }));
     const markers = renderMarkers(markerPoints, showLabels, C.COLORS || {}, data.chunkLabels, data.zoom);
 
+    // 실제 경로 API가 반환한 도로 좌표를 폴라인으로 그린다(AGENTS.md 13.6).
+    // 검증되지 않은 추정 구간은 점선으로 구분해 실제 경로와 혼동하지 않게 한다.
+    const roadPath = (data.pathSegments || []).map((seg) => {
+      const pts = (seg.path || []).map(c => geoProject(c[0], c[1], center, radius, extent));
+      if (pts.length < 2) return '';
+      const points = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const verified = !!seg.verified;
+      return `<polyline class="route-road${verified ? '' : ' estimated'}" points="${points}">
+        <title>${verified ? '실제 도로 경로' : '직선 추정 경로'} · ${seg.distance_km}km · ${seg.duration_min}분</title>
+      </polyline>`;
+    }).join('');
+
     // TOP3 경로를 모두 지도에 겹쳐 표시한다(GyuHyeon.md 14번).
     const allRoutes = data.routes && data.routes.length ? data.routes : (route ? [route] : []);
     const routeColors = ['#b8914e', '#2f8f83', '#b45f54'];
@@ -265,7 +277,7 @@
       <rect x="-900" y="-900" width="2400" height="2400" rx="18" style="fill:var(--panel)" opacity=".9"/>
       ${grid}${sectors}${rings}
       <path class="map-river" d="${riverPath}"/><text class="map-water-label" x="330" y="300">한강</text>
-      ${labels}${dirs}${routePath}${routeNodes}${markers}
+      ${labels}${dirs}${roadPath}${routePath}${routeNodes}${markers}
       <polyline id="simTrail" class="sim-trail" points=""/>
       ${meMarker(300, 300, data.accuracy, data.theme === 'dark')}
       <circle id="simMarker" class="sim-marker" cx="300" cy="300" r="7" hidden/>

@@ -3,7 +3,7 @@ from typing import Dict, List
 
 from .direction import calculate_bearing, get_direction, haversine
 from .places import find_by_keywords, search_places
-from .schedule import travel_minutes, validate_schedule
+from .schedule import to_minutes, travel_minutes, validate_schedule
 from .scoring import normalize_weights, score_place
 
 BEAM_WIDTH = 5
@@ -21,6 +21,34 @@ def route_score(nodes: List[Dict], interests: List[str], weights: Dict) -> float
     cost_eff = max(0.0, 100 - cost / 500)
     quality = sum(n.get("place", {}).get("confidence", 0) * 100 for n in nodes) / len(nodes)
     return round(0.35 * satisfaction + 0.25 * time_eff + 0.20 * cost_eff + 0.20 * quality, 1)
+
+
+def reachable_km_for_activity(activities: List[Dict], index: int,
+                              mode: str = "walking") -> float | None:
+    """계획된 시간 창 안에서 이동 가능한 직선거리 상한을 계산한다.
+
+    마감은 활동의 end_time/latest_end이고, 그보다 이른 다음 고정 약속이
+    있으면 그 시작시간을 마감으로 쓴다. 직선거리는 실제 도로보다 짧으므로
+    75%만 허용해 보수적으로 필터링한다(AGENTS.md 7.1).
+    """
+    current = activities[index]
+    start = (to_minutes(current.get("start_time"))
+             or to_minutes(current.get("earliest_start"))
+             or to_minutes(current.get("preferred_time")))
+    deadline = (to_minutes(current.get("end_time"))
+                or to_minutes(current.get("latest_end")))
+    for later in activities[index + 1:]:
+        fixed_start = to_minutes(later.get("start_time"))
+        if later.get("fixed_time") and fixed_start is not None:
+            deadline = fixed_start if deadline is None else min(deadline, fixed_start)
+            break
+    if start is None or deadline is None:
+        return None
+    gap = deadline - start
+    if gap <= 0:
+        return None
+    speed = {"walking": 5.0, "bus": 20.0, "subway": 30.0}.get(mode, 5.0)
+    return round(speed * gap / 60 * 0.75, 2)
 
 
 def recommend_routes(request: Dict) -> List[Dict]:
@@ -41,7 +69,8 @@ def recommend_routes(request: Dict) -> List[Dict]:
 
     # 활동별 후보 장소(최대 5개). 없으면 존재하지 않는 장소를 만들지 않는다.
     candidates_per_activity = []
-    for act in activities:
+    for act_index, act in enumerate(activities):
+        max_km = reachable_km_for_activity(activities, act_index, mode)
         words = act.get("keywords", []) + [act.get("category", "")]
         places = find_by_keywords(words, lat, lng, radius, limit=BEAM_WIDTH)
         # 업종(category)으로도 검색해 다국어 키워드 누락을 보완한다.
@@ -59,6 +88,14 @@ def recommend_routes(request: Dict) -> List[Dict]:
                 places = find_by_keywords(words, lat, lng, expanded, limit=BEAM_WIDTH)
                 if places:
                     break
+        # 시간 예산 내 도달 가능한 장소만 후보로 남긴다(AGENTS.md 8.3).
+        # 예산 내 후보가 하나도 없으면 실제 데이터를 유지하고 제약 없음으로 표시한다.
+        time_limited = False
+        if max_km is not None:
+            within = [p for p in places if p["distance_km"] <= max_km]
+            if within:
+                places = within
+                time_limited = True
         scored = []
         for place in places:
             bearing = calculate_bearing(lat, lng, place["lat"], place["lng"])
@@ -66,6 +103,8 @@ def recommend_routes(request: Dict) -> List[Dict]:
             row["direction"] = get_direction(bearing)
             row["bearing"] = round(bearing, 1)
             row["score"] = score_place(row, interests, radius, weights)
+            row["reachable_km"] = max_km
+            row["time_limited"] = time_limited
             scored.append(row)
         candidates_per_activity.append(scored)
 
@@ -99,6 +138,7 @@ def recommend_routes(request: Dict) -> List[Dict]:
             "score": beam["score"],
             "total_distance_km": round(sum(n["distance_km"] for n in beam["nodes"]), 2),
             "total_travel_minutes": sum(n["travel_minutes"] for n in beam["nodes"]),
+            "transport_mode": mode,
             "estimated_cost_krw": sum(n["place"].get("fee_krw", 0) for n in beam["nodes"]),
             "direction": beam["nodes"][0]["place"]["direction"],
             "data_confidence": round(

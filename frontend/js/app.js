@@ -12,7 +12,7 @@
     watchId: null, scrubTimer: null, voice: null, listening: false,
     density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [],
     sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
-    kakaoKey: null, kakaoFailed: false,
+    kakaoKey: null, kakaoFailed: false, routeProvider: 'auto', routeGeometry: null,
     mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false, planOnly: false
   };
   let lastPlaces = [], lastScores = [];
@@ -73,6 +73,7 @@
           .map(p => ({ ...p, planMatched: ids.has(p.id) }));
       })(), scores: lastScores, route: state.selectedRoute, routes: state.routes,
       zoom: state.mapZoom, accuracy: state.gps.accuracy, theme: document.body.dataset.theme,
+      pathSegments: (state.routeGeometry && state.routeGeometry.segments) || [],
       chunkLabels: (state.parsed && state.parsed.activities || []).reduce((acc, a) => {
         const key = a.location || a.place || a.keyword;
         if (key) acc[key] = a.keyword || a.category;
@@ -694,6 +695,34 @@
     };
   }
 
+  // 선택한 경로의 실제 도로 좌표를 제공자 설정에 따라 불러온다.
+  async function loadRouteGeometry() {
+    const route = state.selectedRoute;
+    const select = $('routeProvider');
+    if (select) state.routeProvider = select.value || 'auto';
+    if (!route || !(route.nodes || []).length) { renderCurrentMap(); return; }
+    const points = [{ lat: Number($('lat').value) || 37.5665,
+                      lng: Number($('lng').value) || 126.9780 }];
+    route.nodes.forEach(n => points.push({ lat: n.place.lat, lng: n.place.lng }));
+    try {
+      state.routeGeometry = await post('/api/routes/geometry', {
+        points, mode: route.transport_mode || 'walking', provider: state.routeProvider });
+      const badge = $('routeProviderBadge');
+      if (badge) {
+        const g = state.routeGeometry;
+        badge.textContent = g.verified
+          ? `실제 경로 · ${g.provider.toUpperCase()} · ${g.total_distance_km}km · ${g.total_duration_min}분`
+          : `추정 경로 · ${g.total_distance_km}km`;
+        badge.title = g.fallback_reason || '검증된 실제 도로 경로입니다.';
+      }
+    } catch (err) {
+      state.routeGeometry = null;
+      const badge = $('routeProviderBadge');
+      if (badge) badge.textContent = '경로 좌표 조회 실패';
+    }
+    renderCurrentMap();
+  }
+
   async function analyze() {
     const cfg = inputs();
     if (!cfg.text) { toast('질문을 입력하거나 음성으로 말해 주세요.'); return; }
@@ -717,6 +746,7 @@
         transport_modes: cfg.modes, weights: cfg.weights });
       state.routes = result.routes || [];
       state.selectedRoute = state.routes[0] || null;
+      await loadRouteGeometry();
       lastPlaces = search.places; lastScores = direction.scores;
       renderCurrentMap(); renderSchedule(); renderCharts(search.places, direction.scores);
       renderParsedPlan();
@@ -731,8 +761,9 @@
       renderAlarms();
       await renderSafety();
       await analyzeTransport(null);
-      SeoulRouteView.render($('routeList'), state.routes, (route) => {
+      SeoulRouteView.render($('routeList'), state.routes, async (route) => {
         state.selectedRoute = route;
+        await loadRouteGeometry();
         $('scheduleDetail').hidden = true;
         renderSchedule(); renderCharts(lastPlaces, lastScores);
         SeoulRouteView.renderReport($('reportBody'), reportFor(route));
@@ -825,6 +856,9 @@
   }
   $('radius').addEventListener('change', () => syncRadius('radius', 'radiusMap'));
   $('radiusMap').addEventListener('change', () => syncRadius('radiusMap', 'radius'));
+  $('routeProvider').addEventListener('change', () => {
+    loadRouteGeometry().then(() => toast('경로 제공자를 변경했습니다.'));
+  });
 
   $('planOnlyBtn').addEventListener('click', () => {
     state.planOnly = !state.planOnly;

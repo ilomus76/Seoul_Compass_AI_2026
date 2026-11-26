@@ -112,14 +112,29 @@
           const marker = new km.Marker({ position: new km.LatLng(p.lat, p.lng) });
           marker.setMap(kakaoMap); kakaoOverlays.push(marker);
         });
-        // 경로 폴리라인 (TOP3 색상)
-        const colors = ['#b8914e','#2f8f83','#b45f54'];
-        (data.routes || []).forEach((r, i) => {
-          const path = (r.nodes || []).map(n => new km.LatLng(n.place.lat, n.place.lng));
-          if (path.length < 2) return;
-          const line = new km.Polyline({ path, strokeColor: colors[i % 3], strokeOpacity:.9, strokeWeight:4 });
-          line.setMap(kakaoMap); kakaoOverlays.push(line);
-        });
+        // 실제 경로 API 좌표가 있으면 도로를 따라 폴리라인을 그린다.
+        const segments = data.pathSegments || [];
+        if (segments.length) {
+          segments.forEach((seg) => {
+            const path = (seg.path || []).map(c => new km.LatLng(c[0], c[1]));
+            if (path.length < 2) return;
+            const line = new km.Polyline({
+              path, strokeColor: seg.verified ? '#2f8f83' : '#b8914e',
+              strokeOpacity: seg.verified ? .95 : .6,
+              strokeStyle: seg.verified ? 'solid' : 'dash',
+              strokeWeight: seg.verified ? 5 : 3 });
+            line.setMap(kakaoMap); kakaoOverlays.push(line);
+          });
+        } else {
+          // 좌표가 없으면 기존 직선 추정 경로(TOP3 색상)를 표시한다.
+          const colors = ['#b8914e','#2f8f83','#b45f54'];
+          (data.routes || []).forEach((r, i) => {
+            const path = (r.nodes || []).map(n => new km.LatLng(n.place.lat, n.place.lng));
+            if (path.length < 2) return;
+            const line = new km.Polyline({ path, strokeColor: colors[i % 3], strokeOpacity:.9, strokeWeight:4 });
+            line.setMap(kakaoMap); kakaoOverlays.push(line);
+          });
+        }
       };
         // 이미 SDK가 초기화됐으면 load() 대신 바로 그린다.
         if (window.kakao.maps.Map) draw();

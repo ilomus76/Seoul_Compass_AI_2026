@@ -52,6 +52,7 @@
       <div class="detail-grid">
         <div><b>운영시간</b>${esc(place.hours || '확인 필요')}</div>
         <div><b>이동방법</b>${esc(node.travel_minutes || 0)}분 · ${esc(node.distance_km || 0)}km 추정</div>
+         <div><b>시간 내 도달</b>${place.reachable_km != null ? `${place.reachable_km}km 이내 (계획 시간 기준)` : '시간 제약 없음'}</div>
         <div><b>예상 비용</b>${place.fee_krw || 0}원</div>
         <div><b>추천 점수</b>${place.score || 0}점 · 신뢰도 ${Math.round((place.confidence || 0) * 100)}%</div>
         <div><b>교통</b>${esc(place.address || '')}</div>
