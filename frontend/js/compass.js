@@ -11,6 +11,55 @@
     return [cx + r * Math.sin(a), cy - r * Math.cos(a)];
   }
 
+  // 라벨 위치 후보와 충돌 검사로 겹치지 않게 배치한다.
+  const LABEL_OFFSETS = [
+    [12, -8, 'start'], [-12, -8, 'end'], [0, -18, 'middle'], [0, 20, 'middle'],
+    [18, 4, 'start'], [-18, 4, 'end'], [14, 14, 'start'], [-14, 14, 'end'],
+    [0, -34, 'middle'], [0, 36, 'middle'], [28, -22, 'start'], [-28, -22, 'end'],
+    [28, 24, 'start'], [-28, 24, 'end'], [0, -50, 'middle'], [0, 52, 'middle']
+  ];
+
+  function layoutLabels(points) {
+    const placed = [];
+    return points.map((p, idx) => {
+      const width = Math.max(22, String(p.name).length * 8);
+      const height = 11;
+      for (const [dx, dy, anchor] of LABEL_OFFSETS) {
+        const lx = p.x + dx, ly = p.y + dy;
+        if (lx < 6 || lx > 594 || ly < 10 || ly > 590) continue;
+        const left = anchor === 'end' ? lx - width : anchor === 'middle' ? lx - width / 2 : lx;
+        if (left < 2 || left + width > 598) continue;
+        const box = { x: left, y: ly - height, w: width, h: height };
+        const overlap = placed.some((b) =>
+          box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y);
+        if (!overlap) {
+          placed.push(box);
+          return { ...p, lx, ly, anchor, leader: Math.abs(dx) + Math.abs(dy) > 14 };
+        }
+      }
+      return { ...p, lx: null }; // 배치할 공간이 없으면 라벨 생략
+    });
+  }
+
+  function renderMarkers(points, showLabels, colors) {
+    // 점수가 높은 장소부터 라벨을 배치해 중요한 곳이 잘 보이게 한다.
+    const indexed = points.map((p, i) => ({ ...p, _i: i }))
+      .sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+    const arranged = showLabels ? layoutLabels(indexed) : indexed;
+    const ordered = new Array(points.length);
+    arranged.forEach((p) => { ordered[p._i] = p; });
+    return arranged.map((p) => {
+      const color = colors[p.category] || '#a86a8f';
+      const circle = `<circle r="9" fill="${color}" opacity=".16"/><circle r="4.5" fill="${color}" stroke="#f5f2eb"/>`;
+      const label = p.lx != null
+        ? `${p.leader ? `<line class="leader" x1="0" y1="0" x2="${(p.lx - p.x).toFixed(1)}" y2="${(p.ly - p.y).toFixed(1)}"/>` : ''}
+           <text class="place-label" x="${(p.lx - p.x).toFixed(1)}" y="${(p.ly - p.y).toFixed(1)}" text-anchor="${p.anchor}">${esc(p.name)}</text>`
+        : '';
+      return `<g class="marker" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
+        ${circle}${label}<title>${esc(p.name)} · ${p.distance_km}km · ${p.score || 0}점</title></g>`;
+    }).join('');
+  }
+
   function render(container, data) {
     if (!container) return;
     const { places = [], scores = {}, route = null } = data;
@@ -43,15 +92,13 @@
       return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" fill="${sectorColors[i % 8]}" font-size="11" font-weight="700">${name}</text>`;
     }).join('');
 
-    const markers = places.map((p) => {
+    const showLabels = (Number(data.zoom) || 1) >= 1.2;
+    const markerPoints = places.map((p) => {
       const r = Math.min(maxR, (p.distance_km / radius) * maxR);
       const [x, y] = point(cx, cy, r, p.bearing || 0);
-      const color = categoryColors[p.category] || '#a86a8f';
-      return `<g class="marker" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
-        <circle r="9" fill="${color}" opacity=".16"/><circle r="4.5" fill="${color}" stroke="#f5f2eb" stroke-width="1.2"/>
-        <text x="9" y="-7" fill="#eef3ff" font-size="9">${esc(p.name)}</text>
-        <title>${esc(p.name)} · ${esc(p.direction || '')} · ${p.distance_km}km · ${p.score || 0}점</title></g>`;
-    }).join('');
+      return { ...p, x, y };
+    });
+    const markers = renderMarkers(markerPoints, showLabels, categoryColors);
 
     const nodes = route && route.nodes ? route.nodes : [];
     const pts = nodes.map((n) => {
@@ -148,13 +195,9 @@
       return `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" text-anchor="middle" fill="${sectorColors[i % 8]}" font-size="10" font-weight="700">${name} ${score}점</text>`;
     }).join('');
 
-    const markers = places.map((p) => {
-      const q = geoProject(p.lat, p.lng, center, radius, extent);
-      const color = (C.COLORS || {})[p.category] || '#a86a8f';
-      return `<g class="marker" transform="translate(${q.x.toFixed(1)},${q.y.toFixed(1)})">
-        <circle r="8" fill="${color}" opacity=".16"/><circle r="4" fill="${color}" stroke="#f5f2eb"/>
-        <text x="8" y="-7">${esc(p.name)}</text><title>${esc(p.name)} · ${p.distance_km}km · ${p.score || 0}점</title></g>`;
-    }).join('');
+    const showLabels = (Number(data.zoom) || 1) >= 1.2;
+    const markerPoints = places.map((p) => ({ ...p, ...geoProject(p.lat, p.lng, center, radius, extent) }));
+    const markers = renderMarkers(markerPoints, showLabels, C.COLORS || {});
 
     // TOP3 경로를 모두 지도에 겹쳐 표시한다(GyuHyeon.md 14번).
     const allRoutes = data.routes && data.routes.length ? data.routes : (route ? [route] : []);

@@ -40,6 +40,9 @@ h2 { font-family:var(--serif); font-size:14px; margin:0; }
 .gps-status { font-size:9px; color:var(--muted); margin:6px 0 0; }
 .gps-status.ok { color:var(--accent); }
 .gps-status.warn { color:var(--coral); }
+.coord-warning { margin-top:6px; border:1px solid color-mix(in srgb,var(--coral) 45%,transparent); background:color-mix(in srgb,var(--coral) 8%,transparent); border-radius:8px; padding:7px; font-size:8px; color:var(--coral); }
+.coord-warning[hidden] { display:none; }
+.coord-warning button { margin-top:5px; font-size:8px; padding:5px 8px; }
 .gps-pulse { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:5px; animation:pulse 1.8s infinite; }
 @keyframes pulse { 50%{opacity:.3;transform:scale(.8)} }
 
@@ -67,6 +70,8 @@ body.sim3d .compass-legend { opacity:.6; }
 .sector { transition:opacity .2s; }
 .sector:hover { opacity:1!important; }
 .marker { cursor:pointer; }
+.place-label { fill:var(--ink); font-size:9px; paint-order:stroke; stroke:var(--bg); stroke-width:2.5px; }
+.leader { stroke:var(--muted); stroke-width:1; opacity:.55; }
 .marker text { paint-order:stroke; stroke:var(--bg); stroke-width:3px; font-size:9px; }
 .route-line { fill:none; stroke:url(#routeGrad); stroke-width:2.6; stroke-dasharray:8 6; animation:flow 1.2s linear infinite; }
 @keyframes flow { to { stroke-dashoffset:-28; } }

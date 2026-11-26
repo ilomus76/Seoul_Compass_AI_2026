@@ -55,6 +55,7 @@
   function setZoom(next) {
     state.mapZoom = Math.min(3, Math.max(0.5, Number(next.toFixed(2))));
     applyMapTransform();
+    if (lastPlaces.length) renderCurrentMap();  // 줌 수준에 따라 라벨/클러스터 재배치
   }
 
   function renderCurrentMap() {
@@ -64,7 +65,8 @@
     const payload = {
       start: { latitude: lat, longitude: lng },
       radius_km: Number($('radius').value) || 5,
-      places: lastPlaces, scores: lastScores, route: state.selectedRoute, routes: state.routes
+      places: lastPlaces, scores: lastScores, route: state.selectedRoute, routes: state.routes,
+      zoom: state.mapZoom
     };
     if (state.kakaoKey && state.mapMode === 'geo' && !state.kakaoFailed) {
       SeoulMapHelper.useKakaoMap($('compass'), state.kakaoKey, payload.start, payload, (msg) => {
@@ -703,6 +705,19 @@
   }
 
   /* ---------- GPS ---------- */
+  // 한강 수면대(근사) 여부를 확인한다. IP/GPS 오차로 강 위에 찍히는 경우를 잡는다.
+  function isRiverCoordinate(lat, lng) {
+    if (lng < 126.88 || lng > 127.16) return false;
+    const centers = [[126.88,37.533],[126.93,37.525],[126.98,37.518],
+                     [127.03,37.523],[127.08,37.519],[127.12,37.514],[127.16,37.512]];
+    let riverLat = centers[centers.length - 1][1];
+    for (let i = 0; i < centers.length - 1; i++) {
+      const [x1,y1] = centers[i], [x2,y2] = centers[i+1];
+      if (lng >= x1 && lng <= x2) { riverLat = y1 + (y2-y1) * (lng-x1)/(x2-x1); break; }
+    }
+    return Math.abs(lat - riverLat) < 0.0035;
+  }
+
   function applyPosition(pos, fromWatch) {
     $('lat').value = Number(pos.latitude).toFixed(4);
     $('lng').value = Number(pos.longitude).toFixed(4);
@@ -710,6 +725,7 @@
     $('locationName').value = pos.city ? `${pos.city} (현재 위치)` : '현재 위치';
     const accuracy = pos.accuracy ? ` · 오차 약 ${pos.accuracy}m` : '';
     setGpsStatus(`${pos.source === 'gps' ? 'GPS' : 'IP 추정'} 위치 ${Number(pos.latitude).toFixed(4)}, ${Number(pos.longitude).toFixed(4)}${accuracy}`, pos.source === 'gps' ? 'ok' : 'warn');
+    $('coordWarning').hidden = !isRiverCoordinate(Number(pos.latitude), Number(pos.longitude));
     renderCurrentMap();
     if (!fromWatch) toast('현재 위치를 출발지로 적용했습니다.');
   }
@@ -720,6 +736,10 @@
       msg => { setGpsStatus(msg, 'warn'); toast(msg); },
       (text, kind) => setGpsStatus(text, kind)
     );
+  });
+  $('useCityHall').addEventListener('click', () => {
+    applyPosition({ latitude: 37.5665, longitude: 126.9780, accuracy: 0, source: 'manual', city: '서울시청' }, false);
+    toast('서울시청 좌표로 보정했습니다.');
   });
   $('gpsWatchBtn').addEventListener('click', () => {
     if (state.watchId != null) {
