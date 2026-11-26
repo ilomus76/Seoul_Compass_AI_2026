@@ -79,6 +79,46 @@ def places_budget(payload: Dict) -> Dict:
     return budget.plan_with_budget(scored, budget_krw)
 
 
+@app.post("/api/plans/candidates")
+def plan_candidates(payload: Dict) -> Dict:
+    """활동별 후보 장소를 최대 5개씩 만들어 수동 선택에 제공한다(AGENTS.md 5.4)."""
+    lat = float(payload.get("latitude", 37.5665))
+    lng = float(payload.get("longitude", 126.9780))
+    radius = float(payload.get("radius_km", 5.0))
+    activities = payload.get("activities", [])
+    selected_ids = payload.get("selected_ids", [])
+    groups = []
+    for index, act in enumerate(activities):
+        words = list(act.get("keywords") or [])
+        if act.get("keyword"):
+            words.append(act["keyword"])
+        if act.get("location"):
+            words.append(act["location"])
+        found = {}
+        for word in words:
+            for place in search_places(lat, lng, radius, keyword=word, limit=20):
+                found[place["id"]] = place
+        for place in search_places(lat, lng, radius,
+                                   category=act.get("category"), limit=20):
+            found.setdefault(place["id"], place)
+        scored = []
+        for place in found.values():
+            row = dict(place)
+            row["score"] = score_place(row, words, radius, payload.get("weights"))
+            scored.append(row)
+        scored.sort(key=lambda p: (-p["score"], p["distance_km"]))
+        groups.append({
+            "index": index,
+            "activity_id": act.get("id"),
+            "category": act.get("category"),
+            "label": act.get("keyword") or act.get("category") or "-",
+            "time": (act.get("start_time") or act.get("preferred_time")),
+            "candidates": scored[:5],
+            "selected_id": selected_ids[index] if index < len(selected_ids) else None,
+        })
+    return {"groups": groups, "note": "샘플 장소 데이터이며 직선거리 기준입니다."}
+
+
 @app.post("/api/directions/analyze")
 def direction_analyze(req: DirectionAnalyzeRequest) -> Dict:
     """8개 방향 구역의 점수와 상위 방향을 계산한다."""

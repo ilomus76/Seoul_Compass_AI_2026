@@ -227,6 +227,15 @@ th { color:var(--muted); font-weight:500; }
 a.danger { text-decoration:none; }
 .chunk-title { display:flex; justify-content:space-between; font-size:9px; color:var(--muted); margin:9px 0 5px; letter-spacing:.08em; }
 .chunk-title span { color:var(--gold); }
+.plan-choices { display:flex; flex-direction:column; gap:7px; }
+.choice-group { border:1px solid var(--line); border-radius:7px; padding:7px 8px; background:color-mix(in srgb,var(--panel) 60%,transparent); }
+.choice-head { font-size:10px; font-weight:700; margin-bottom:5px; }
+.choice-head span { float:right; color:var(--muted); font-weight:400; }
+.choice-list { display:flex; flex-wrap:wrap; gap:5px; }
+.place-choice { border:1px solid var(--line); background:var(--panel-solid); color:var(--ink); border-radius:999px; padding:3px 8px; font-size:9px; cursor:pointer; }
+.place-choice small { color:var(--muted); margin-left:4px; }
+.place-choice:hover { border-color:var(--gold); }
+.place-choice.selected { border-color:var(--gold); background:color-mix(in srgb,var(--gold) 18%,transparent); color:var(--gold); font-weight:700; }
 .chunk-row { display:flex; flex-wrap:wrap; gap:5px; }
 .chunk { display:inline-flex; align-items:center; gap:4px; border-radius:7px; padding:3px 7px; font-size:8px; border:1px solid var(--line); background:var(--solid); }
 .chunk b { font-size:7px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }

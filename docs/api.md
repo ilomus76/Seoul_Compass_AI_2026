@@ -7,6 +7,8 @@
 | GET | `/api/health` | 상태 확인 |
 | POST | `/api/parse` | 자연어 → 활동/시간 JSON |
 | POST | `/api/places/search` | 반경 내 장소 검색 |
+| POST | `/api/places/budget` | 예산 내 장소 구성 |
+| POST | `/api/plans/candidates` | 활동별 후보 장소(최대 5개, 수동 선택용) |
 | POST | `/api/directions/analyze` | 8방향 점수 분석 |
 | POST | `/api/routes/recommend` | 경로 TOP3 (시간 예산 기반 후보 필터 적용) |
 | POST | `/api/routes/geometry` | 구간별 실제 경로 좌표·이동수단·혼잡도 (제공자 선택) |

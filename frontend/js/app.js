@@ -10,7 +10,7 @@
     parsed: null, routes: [], selectedRoute: null, startDate: null, tripId: null,
     mapMode: 'geo', gps: { used: false, source: null, accuracy: null },
     watchId: null, scrubTimer: null, voice: null, listening: false,
-    density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [],
+    density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [], planCandidates: [],
     sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
     kakaoKey: null, kakaoFailed: false, routeProvider: 'auto', routeGeometry: null, voiceGuide: false,
     mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false, planOnly: false
@@ -274,6 +274,24 @@
   }
 
   /* ---------- 전문가용 플랜 패널 ---------- */
+  // 플랜 구조 화면에서 활동별 후보 장소를 수동으로 선택한다.
+  async function selectPlanPlace(groupIndex, placeId) {
+    const group = (state.planCandidates || [])[groupIndex];
+    const place = group && (group.candidates || []).find(p => p.id === placeId);
+    if (!place || !state.selectedRoute || !state.selectedRoute.nodes[groupIndex]) return;
+    group.selected_id = placeId;
+    const node = state.selectedRoute.nodes[groupIndex];
+    node.place = place;
+    node.distance_km = place.distance_km;
+    const mode = (state.selectedRoute.transport_mode || 'walking');
+    const speed = ({ walking: 5, bus: 20, subway: 30 })[mode] || 5;
+    node.travel_minutes = Math.max(1, Math.round(place.distance_km / speed * 60));
+    await revalidate();
+    await loadRouteGeometry();
+    renderParsedPlan();
+    toast(`${group.label} 장소를 ${place.name}(으)로 변경했습니다.`);
+  }
+
   function renderParsedPlan() {
     const box = $('parsedPlan');
     const p = state.parsed;
@@ -302,6 +320,8 @@
     <div class="chunk-title">플랜 구조 데이터 <span>${(p.activities || []).length}개 항목</span></div>
     <div class="table-wrap"><table class="plan-table"><thead><tr><th>#</th><th>활동</th><th>날짜</th><th>시간</th><th>장소</th><th>목적</th><th>특이사항</th><th>구분</th></tr></thead>
       <tbody>${planRows}</tbody></table></div>
+    <div class="chunk-title">활동별 장소 선택 <span>후보를 클릭하면 일정·경로에 반영됩니다</span></div>
+    <div id="planPlaceChoices" class="plan-choices"></div>
     <div class="chunk-title">입력 청크 <span>${(p.chunks || []).length}개 · 클릭하여 편집</span></div>
     <div class="chunk-row">${(p.chunks || []).map((c, i) => `<button class="chunk chunk-${esc(c.type)} chunk-edit" type="button" data-chunk="${i}" title="${esc(c.type)}">
       <b>${esc(c.type)}</b>${esc(c.text)}<i>→ ${esc(c.value)}</i></button>`).join('') || '<span class="hint">청크 없음</span>'}</div>
@@ -317,6 +337,26 @@
     <div class="detail-actions"><button class="ghost chunk-add" type="button">+ 청크 추가</button>
       <button class="ghost json-toggle" type="button">원본 JSON 보기</button></div>
     <pre class="json-view" hidden>${esc(JSON.stringify(p, null, 2))}</pre>`;
+
+    // 활동별 후보 장소 목록과 수동 선택 버튼을 채운다.
+    const choiceBox = box.querySelector('#planPlaceChoices');
+    if (choiceBox) {
+      choiceBox.innerHTML = (state.planCandidates || []).map(group => {
+        const list = (group.candidates || []).map(place => `
+          <button type="button" class="place-choice${place.id === group.selected_id ? ' selected' : ''}"
+            data-group="${group.index}" data-id="${esc(place.id)}"
+            title="${esc(place.category)} · ${place.distance_km}km · ${place.score || 0}점">
+            ${esc(place.name)} <small>${place.distance_km}km · ${place.score || 0}점</small>
+          </button>`).join('');
+        return `<div class="choice-group">
+          <div class="choice-head">${group.index + 1}. ${esc(group.label)} <span>${esc(group.time || '시간 미지정')}</span></div>
+          <div class="choice-list">${list || '<span class="hint">후보 장소가 없습니다.</span>'}</div>
+        </div>`;
+      }).join('');
+      choiceBox.querySelectorAll('.place-choice').forEach(button =>
+        button.addEventListener('click', () => selectPlanPlace(Number(button.dataset.group), button.dataset.id)));
+    }
+
     const btn = box.querySelector('.json-toggle');
     const view = box.querySelector('.json-view');
     btn.addEventListener('click', () => {
@@ -878,6 +918,11 @@
           budget_krw: cfg.budget, keywords: planKeywords });
         renderBudgetPlan(budgetPlan);
       } else renderBudgetPlan(null);
+      const candidates = await post('/api/plans/candidates', {
+        latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius,
+        activities, weights: cfg.weights,
+        selected_ids: (state.selectedRoute.nodes || []).map(n => n.place.id) });
+      state.planCandidates = candidates.groups || [];
       renderCurrentMap(); renderSchedule(); renderCharts(search.places, direction.scores);
       renderParsedPlan();
       renderPlanPlaces(null);
