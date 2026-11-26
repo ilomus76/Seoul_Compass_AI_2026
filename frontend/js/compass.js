@@ -12,8 +12,11 @@
   }
 
   // 반경 링: 색단계 + 거리 라벨 펄 + 눈금
-  function radiusRings(cx, cy, extent, radius) {
+  function radiusRings(cx, cy, extent, radius, dark) {
     const colors = ['#5ab0ff', '#2f8f83', '#b8914e', '#b45f54'];
+    const pillFill = dark ? '#141d30' : '#fffdf9';
+    const pillStroke = dark ? '#4a5368' : '#d8d2c6';
+    const textFill = dark ? '#eef3ff' : '#16233c';
     return `<circle cx="${cx}" cy="${cy}" r="${extent}" fill="url(#radiusGrad)" opacity=".55"/>`
       + [0.25, 0.5, 0.75, 1].map((k, i) => {
         const r = extent * k;
@@ -23,15 +26,19 @@
             stroke-dasharray="${i === 3 ? 'none' : '4 6'}" opacity="${0.5 + i * 0.13}"/>
           <line x1="${cx - 5}" y1="${y.toFixed(1)}" x2="${cx + 5}" y2="${y.toFixed(1)}" stroke="${colors[i]}" stroke-width="2"/>
           <g class="radius-pill" transform="translate(${cx},${(y - 10).toFixed(1)})">
-            <rect x="-27" y="-9" width="54" height="17" rx="8"/>
-            <text x="0" y="3" text-anchor="middle">${(radius * k).toFixed(1)} km</text>
+            <rect x="-27" y="-9" width="54" height="17" rx="8" fill="${pillFill}" stroke="${pillStroke}"/>
+            <text x="0" y="3" text-anchor="middle" fill="${textFill}">${(radius * k).toFixed(1)} km</text>
           </g>`;
       }).join('');
   }
 
   // 내 위치 마커: 펄스 + 라벨 펄
-  function meMarker(cx, cy, accuracy) {
+  function meMarker(cx, cy, accuracy, dark) {
     const sub = accuracy ? `오차 ${accuracy}m` : 'GPS 기준';
+    const fill = dark ? '#141d30' : '#fffdf9';
+    const stroke = dark ? '#4a5368' : '#b8914e';
+    const ink = dark ? '#eef3ff' : '#16233c';
+    const subInk = dark ? '#96a3b9' : '#7a8496';
     return `<g class="me-marker">
       <circle class="start-pulse" cx="${cx}" cy="${cy}" r="10"/>
       <circle cx="${cx}" cy="${cy}" r="11" fill="#b8914e" opacity=".18"/>
@@ -114,7 +121,7 @@
         <title>${name} 방향 · ${score}점</title></path>`;
     }).join('');
 
-    const rings = radiusRings(cx, cy, maxR, radius);
+    const rings = radiusRings(cx, cy, maxR, radius, data.theme === 'dark');
 
     const labels = NAMES.map((name, i) => {
       const [x, y] = point(cx, cy, maxR + 16, i * 45);
@@ -148,7 +155,7 @@
       <line x1="${cx}" y1="24" x2="${cx}" y2="576" stroke="rgba(255,255,255,.12)"/>
       <line x1="24" y1="${cy}" x2="576" y2="${cy}" stroke="rgba(255,255,255,.12)"/>
       ${labels}${routePath}${routeNodes}${markers}
-      ${meMarker(cx, cy, data.accuracy)}
+      ${meMarker(cx, cy, data.accuracy, data.theme === 'dark')}
       <polyline id="simTrail" class="sim-trail" points=""/>
       <circle id="simMarker" class="sim-marker" cx="${cx}" cy="${cy}" r="7" hidden/>
     </svg>`;
@@ -214,7 +221,7 @@
         fill="${sectorColors[i % 8]}" opacity="${opacity.toFixed(2)}" stroke="${sectorColors[i % 8]}" stroke-width="1">
         <title>${name} 방향 · ${score}점</title></path>`;
     }).join('');
-    const rings = radiusRings(300, 300, extent, radius);
+    const rings = radiusRings(300, 300, extent, radius, data.theme === 'dark');
     const dirs = NAMES.map((name, i) => {
       const [x, y] = point(300, 300, extent + 14, i * 45);
       const score = Number(scores[name] || 0);
@@ -252,7 +259,7 @@
       <path class="map-river" d="${riverPath}"/><text class="map-water-label" x="330" y="300">한강</text>
       ${labels}${dirs}${routePath}${routeNodes}${markers}
       <polyline id="simTrail" class="sim-trail" points=""/>
-      ${meMarker(300, 300, data.accuracy)}
+      ${meMarker(300, 300, data.accuracy, data.theme === 'dark')}
       <circle id="simMarker" class="sim-marker" cx="300" cy="300" r="7" hidden/>
     </svg>`;
 

@@ -66,7 +66,7 @@
       start: { latitude: lat, longitude: lng },
       radius_km: Number($('radius').value) || 5,
       places: lastPlaces, scores: lastScores, route: state.selectedRoute, routes: state.routes,
-      zoom: state.mapZoom, accuracy: state.gps.accuracy,
+      zoom: state.mapZoom, accuracy: state.gps.accuracy, theme: document.body.dataset.theme,
       chunkLabels: (state.parsed && state.parsed.activities || []).reduce((acc, a) => {
         const key = a.location || a.place || a.keyword;
         if (key) acc[key] = a.keyword || a.category;
