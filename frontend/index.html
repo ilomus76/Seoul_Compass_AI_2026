@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=32" />
+  <link rel="stylesheet" href="/css/style.css?v=35" />
 </head>
 <body data-theme="light">
   <!-- 상단: 인라인 질문 -->
@@ -124,6 +124,10 @@
             <p class="hint">구역을 선택하면 플랜 순서에 맞는 이동경로와 교통수단을 분석합니다.</p>
             <div id="densityList" class="route-list"></div>
           </section>
+          <section id="planPlacesPanel" class="inner-section">
+            <div class="section-head"><div><p class="eyebrow">PLAN PLACES</p><h2>반경 내 플랜 관련 장소 전체</h2></div><span id="planPlaceCount" class="badge">0곳</span></div>
+            <div id="planPlaceList" class="table-wrap"></div>
+          </section>
           <section id="weatherPanel" class="inner-section">
             <div class="section-head"><div><p class="eyebrow">WEATHER</p><h2>날씨 기반 실내·실외 적용</h2></div><span id="liveClock" class="badge">--:--:--</span></div>
             <div id="weatherBox" class="detail-panel"></div>
@@ -215,13 +219,13 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=32"></script>
-  <script src="/js/compass.js?v=32"></script>
-  <script src="/js/map.js?v=32"></script>
-  <script src="/js/schedule.js?v=32"></script>
-  <script src="/js/route.js?v=32"></script>
-  <script src="/js/history.js?v=32"></script>
-  <script src="/js/i18n.js?v=32"></script>
-  <script src="/js/app.js?v=32"></script>
+  <script src="/js/charts.js?v=35"></script>
+  <script src="/js/compass.js?v=35"></script>
+  <script src="/js/map.js?v=35"></script>
+  <script src="/js/schedule.js?v=35"></script>
+  <script src="/js/route.js?v=35"></script>
+  <script src="/js/history.js?v=35"></script>
+  <script src="/js/i18n.js?v=35"></script>
+  <script src="/js/app.js?v=35"></script>
 </body>
 </html>

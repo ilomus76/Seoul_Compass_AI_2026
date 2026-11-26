@@ -66,7 +66,12 @@
       start: { latitude: lat, longitude: lng },
       radius_km: Number($('radius').value) || 5,
       places: lastPlaces, scores: lastScores, route: state.selectedRoute, routes: state.routes,
-      zoom: state.mapZoom
+      zoom: state.mapZoom, accuracy: state.gps.accuracy,
+      chunkLabels: (state.parsed && state.parsed.activities || []).reduce((acc, a) => {
+        const key = a.location || a.place || a.keyword;
+        if (key) acc[key] = a.keyword || a.category;
+        return acc;
+      }, {})
     };
     if (state.kakaoKey && state.mapMode === 'geo' && !state.kakaoFailed) {
       SeoulMapHelper.useKakaoMap($('compass'), state.kakaoKey, payload.start, payload, (msg) => {
@@ -357,6 +362,7 @@
 
   function renderDensity(data) {
     state.density = data;
+    renderPlanPlaces(data);
     const box = $('densityList');
     const sectors = (data && data.sectors) || [];
     if (!sectors.length) { box.innerHTML = '<p class="hint">분석 후 밀집도가 표시됩니다.</p>'; return; }
@@ -380,6 +386,20 @@
       await analyzeTransport(sectors[i]);
       toast(`${sectors[i].clusters[j].direction} 방향 경로를 분석했습니다.`);
     }));
+  }
+
+  function renderPlanPlaces(data) {
+    const box = $('planPlaceList'); if (!box) return;
+    const sectors = (data && data.sectors) || [];
+    const all = new Map();
+    sectors.forEach(s => (s.clusters || []).forEach(c => (c.places || []).forEach(p => all.set(p.id, p))));
+    const places = Array.from(all.values()).sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+    $('planPlaceCount').textContent = `${places.length}곳`;
+    box.innerHTML = places.length
+      ? `<table class="place-table"><thead><tr><th>장소</th><th>업종</th><th>방향</th><th>거리</th><th>점수</th></tr></thead><tbody>
+        ${places.map(p => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.category)}</td><td>${esc(p.direction)}</td>
+          <td>${p.distance_km}km</td><td>${p.score}점</td></tr>`).join('')}</tbody></table>`
+      : '<p class="hint">플랜 관련 장소가 없습니다.</p>';
   }
 
   async function analyzeTransport(sector) {
@@ -676,7 +696,7 @@
         latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius,
         weights: cfg.weights, interests });
       const search = await post('/api/places/search', {
-        latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius, limit: 30 });
+        latitude: cfg.lat, longitude: cfg.lng, radius_km: cfg.radius, limit: 100 });
       const result = await post('/api/routes/recommend', {
         start_location: startLocation, activities, radius_km: cfg.radius,
         transport_modes: cfg.modes, weights: cfg.weights });

@@ -70,6 +70,16 @@ body.sim3d .compass-legend { opacity:.6; }
 .compass-legend i { width:6px; height:6px; border-radius:50%; }
 .score-list { display:flex; gap:4px; flex-wrap:wrap; margin-top:5px; }
 .grid-ring { fill:none; stroke:var(--line); stroke-dasharray:3 7; }
+.radius-pill rect { fill:#fffdf9 !important; stroke:#d8d2c6 !important; stroke-width:1; }
+.radius-pill text { font-family:ui-monospace,monospace; font-size:9px; fill:#16233c !important; font-weight:700; }
+.me-label rect { fill:#fffdf9 !important; stroke:#b8914e !important; stroke-width:1.4; }
+.me-label text { font-size:10px; font-weight:700; fill:#16233c !important; }
+.me-label .me-sub { font-size:8px; fill:#7a8496 !important; font-weight:400; }
+body[data-theme="dark"] .radius-pill rect,
+body[data-theme="dark"] .me-label rect { fill:#141d30 !important; stroke:#4a5368 !important; }
+body[data-theme="dark"] .radius-pill text,
+body[data-theme="dark"] .me-label text { fill:#eef3ff !important; }
+body[data-theme="dark"] .me-label .me-sub { fill:#96a3b9 !important; }
 .sector { transition:opacity .2s; }
 .sector:hover { opacity:1!important; }
 .marker { cursor:pointer; }

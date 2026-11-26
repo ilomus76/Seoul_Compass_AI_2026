@@ -35,7 +35,7 @@ def analyze_density(lat: float, lng: float, activities: List[Dict], radius_km: f
             "total_places": len(nearby),
             "clusters": [{"direction": name, "count": len(items),
                           "avg_score": round(sum(i["score"] for i in items) / len(items), 1),
-                          "places": items[:5]} for name, items in ranked],
-            "top_places": nearby[:5]
+                          "places": items} for name, items in ranked],
+            "top_places": nearby
         })
     return {"sectors": results, "note": "직선거리 기반 밀집도이며 실제 교통 상황과 다를 수 있습니다."}

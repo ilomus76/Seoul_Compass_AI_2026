@@ -96,7 +96,9 @@
         window.kakao.maps.load(() => {
         const km = window.kakao.maps;
         const pos = new km.LatLng(lat, lng);
-        if (!kakaoMap) {
+        const node = kakaoMap && kakaoMap.getNode && kakaoMap.getNode();
+        const detached = !kakaoMap || !node || !container.contains(node);
+        if (detached) {
           container.innerHTML = '';
           kakaoMap = new km.Map(container, { center: pos, level: 3 });
         } else {

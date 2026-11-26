@@ -11,6 +11,37 @@
     return [cx + r * Math.sin(a), cy - r * Math.cos(a)];
   }
 
+  // 반경 링: 색단계 + 거리 라벨 펄 + 눈금
+  function radiusRings(cx, cy, extent, radius) {
+    const colors = ['#5ab0ff', '#2f8f83', '#b8914e', '#b45f54'];
+    return `<circle cx="${cx}" cy="${cy}" r="${extent}" fill="url(#radiusGrad)" opacity=".55"/>`
+      + [0.25, 0.5, 0.75, 1].map((k, i) => {
+        const r = extent * k;
+        const y = cy - r;
+        return `<circle class="radius-ring" cx="${cx}" cy="${cy}" r="${r.toFixed(0)}"
+            fill="none" stroke="${colors[i]}" stroke-width="${i === 3 ? 2.2 : 1.4}"
+            stroke-dasharray="${i === 3 ? 'none' : '4 6'}" opacity="${0.5 + i * 0.13}"/>
+          <line x1="${cx - 5}" y1="${y.toFixed(1)}" x2="${cx + 5}" y2="${y.toFixed(1)}" stroke="${colors[i]}" stroke-width="2"/>
+          <g class="radius-pill" transform="translate(${cx},${(y - 10).toFixed(1)})">
+            <rect x="-27" y="-9" width="54" height="17" rx="8"/>
+            <text x="0" y="3" text-anchor="middle">${(radius * k).toFixed(1)} km</text>
+          </g>`;
+      }).join('');
+  }
+
+  // 내 위치 마커: 펄스 + 라벨 펄
+  function meMarker(cx, cy, accuracy) {
+    const sub = accuracy ? `오차 ${accuracy}m` : 'GPS 기준';
+    return `<g class="me-marker">
+      <circle class="start-pulse" cx="${cx}" cy="${cy}" r="10"/>
+      <circle cx="${cx}" cy="${cy}" r="11" fill="#b8914e" opacity=".18"/>
+      <circle cx="${cx}" cy="${cy}" r="6" fill="#b8914e" stroke="var(--panel-solid)" stroke-width="2"/>
+      <g class="me-label" transform="translate(${cx + 14},${cy - 14})">
+        <rect x="0" y="-13" width="86" height="27" rx="9"/>
+        <text x="8" y="-1">내 위치</text><text class="me-sub" x="8" y="9">${esc(sub)}</text>
+      </g></g>`;
+  }
+
   // 라벨 위치 후보와 충돌 검사로 겹치지 않게 배치한다.
   const LABEL_OFFSETS = [
     [12, -8, 'start'], [-12, -8, 'end'], [0, -18, 'middle'], [0, 20, 'middle'],
@@ -22,7 +53,7 @@
   function layoutLabels(points) {
     const placed = [];
     return points.map((p, idx) => {
-      const width = Math.max(22, String(p.name).length * 8);
+      const width = Math.max(22, String(p.displayName || p.name).length * 8);
       const height = 11;
       for (const [dx, dy, anchor] of LABEL_OFFSETS) {
         const lx = p.x + dx, ly = p.y + dy;
@@ -41,10 +72,13 @@
     });
   }
 
-  function renderMarkers(points, showLabels, colors) {
+  function renderMarkers(points, showLabels, colors, chunkLabels) {
     // 점수가 높은 장소부터 라벨을 배치해 중요한 곳이 잘 보이게 한다.
-    const indexed = points.map((p, i) => ({ ...p, _i: i }))
-      .sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+    const labels = chunkLabels || {};
+    const indexed = points.map((p, i) => ({
+      ...p, _i: i,
+      displayName: labels[p.name] ? `${labels[p.name]} · ${p.name}` : p.name
+    })).sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
     const arranged = showLabels ? layoutLabels(indexed) : indexed;
     const ordered = new Array(points.length);
     arranged.forEach((p) => { ordered[p._i] = p; });
@@ -53,10 +87,10 @@
       const circle = `<circle r="9" fill="${color}" opacity=".16"/><circle r="4.5" fill="${color}" stroke="#f5f2eb"/>`;
       const label = p.lx != null
         ? `${p.leader ? `<line class="leader" x1="0" y1="0" x2="${(p.lx - p.x).toFixed(1)}" y2="${(p.ly - p.y).toFixed(1)}"/>` : ''}
-           <text class="place-label" x="${(p.lx - p.x).toFixed(1)}" y="${(p.ly - p.y).toFixed(1)}" text-anchor="${p.anchor}">${esc(p.name)}</text>`
+           <text class="place-label" x="${(p.lx - p.x).toFixed(1)}" y="${(p.ly - p.y).toFixed(1)}" text-anchor="${p.anchor}">${esc(p.displayName || p.name)}</text>`
         : '';
       return `<g class="marker" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
-        ${circle}${label}<title>${esc(p.name)} · ${p.distance_km}km · ${p.score || 0}점</title></g>`;
+        ${circle}${label}<title>${esc(p.displayName || p.name)} · ${p.distance_km}km · ${p.score || 0}점</title></g>`;
     }).join('');
   }
 
@@ -80,12 +114,7 @@
         <title>${name} 방향 · ${score}점</title></path>`;
     }).join('');
 
-    const rings = [0.25, 0.5, 0.75, 1].map((k) => {
-      const r = maxR * k;
-      const [lx, ly] = point(cx, cy, r + 10, 22.5);
-      return `<circle class="grid-ring" cx="${cx}" cy="${cy}" r="${r.toFixed(0)}"/>
-        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#94a3c0" font-size="9">${(radius * k).toFixed(1)}km</text>`;
-    }).join('');
+    const rings = radiusRings(cx, cy, maxR, radius);
 
     const labels = NAMES.map((name, i) => {
       const [x, y] = point(cx, cy, maxR + 16, i * 45);
@@ -98,7 +127,7 @@
       const [x, y] = point(cx, cy, r, p.bearing || 0);
       return { ...p, x, y };
     });
-    const markers = renderMarkers(markerPoints, showLabels, categoryColors);
+    const markers = renderMarkers(markerPoints, showLabels, categoryColors, data.chunkLabels);
 
     const nodes = route && route.nodes ? route.nodes : [];
     const pts = nodes.map((n) => {
@@ -113,14 +142,13 @@
     container.innerHTML = `<svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="360도 방향 분석 지도">
       <defs><linearGradient id="routeGrad" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color="#b8914e"/><stop offset="0.5" stop-color="#2f8f83"/><stop offset="1" stop-color="#b45f54"/>
-      </linearGradient></defs>
+      </linearGradient>
+      <radialGradient id="radiusGrad"><stop offset="0" stop-color="#4fe0c4" stop-opacity=".02"/><stop offset="1" stop-color="#b8914e" stop-opacity=".22"/></radialGradient></defs>
       ${sectors}${rings}
       <line x1="${cx}" y1="24" x2="${cx}" y2="576" stroke="rgba(255,255,255,.12)"/>
       <line x1="24" y1="${cy}" x2="576" y2="${cy}" stroke="rgba(255,255,255,.12)"/>
       ${labels}${routePath}${routeNodes}${markers}
-      <circle class="start-pulse" cx="${cx}" cy="${cy}" r="10"/>
-      <circle cx="${cx}" cy="${cy}" r="9" fill="#b8914e" stroke="#f5f2eb" stroke-width="2"/>
-      <text x="${cx + 14}" y="${cy + 4}" fill="#eef3ff" font-size="10">출발지</text>
+      ${meMarker(cx, cy, data.accuracy)}
       <polyline id="simTrail" class="sim-trail" points=""/>
       <circle id="simMarker" class="sim-marker" cx="${cx}" cy="${cy}" r="7" hidden/>
     </svg>`;
@@ -186,9 +214,7 @@
         fill="${sectorColors[i % 8]}" opacity="${opacity.toFixed(2)}" stroke="${sectorColors[i % 8]}" stroke-width="1">
         <title>${name} 방향 · ${score}점</title></path>`;
     }).join('');
-    const rings = [0.25, 0.5, 0.75, 1].map((k) => `
-      <circle cx="300" cy="300" r="${(extent * k).toFixed(0)}" fill="none" stroke="rgba(255,255,255,.16)" stroke-dasharray="3 7"/>
-      <text class="map-label" x="305" y="${(300 - extent * k - 4).toFixed(0)}">${(radius * k).toFixed(1)}km</text>`).join('');
+    const rings = radiusRings(300, 300, extent, radius);
     const dirs = NAMES.map((name, i) => {
       const [x, y] = point(300, 300, extent + 14, i * 45);
       const score = Number(scores[name] || 0);
@@ -197,7 +223,7 @@
 
     const showLabels = (Number(data.zoom) || 1) >= 1.2;
     const markerPoints = places.map((p) => ({ ...p, ...geoProject(p.lat, p.lng, center, radius, extent) }));
-    const markers = renderMarkers(markerPoints, showLabels, C.COLORS || {});
+    const markers = renderMarkers(markerPoints, showLabels, C.COLORS || {}, data.chunkLabels);
 
     // TOP3 경로를 모두 지도에 겹쳐 표시한다(GyuHyeon.md 14번).
     const allRoutes = data.routes && data.routes.length ? data.routes : (route ? [route] : []);
@@ -219,15 +245,14 @@
     container.innerHTML = `<svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="지도에 매핑된 360도 방향 분석">
       <defs><linearGradient id="routeGrad" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color="#b8914e"/><stop offset="0.5" stop-color="#2f8f83"/><stop offset="1" stop-color="#b45f54"/>
-      </linearGradient></defs>
+      </linearGradient>
+      <radialGradient id="radiusGrad"><stop offset="0" stop-color="#4fe0c4" stop-opacity=".02"/><stop offset="1" stop-color="#b8914e" stop-opacity=".22"/></radialGradient></defs>
       <rect x="-900" y="-900" width="2400" height="2400" rx="18" style="fill:var(--panel)" opacity=".9"/>
       ${grid}${sectors}${rings}
       <path class="map-river" d="${riverPath}"/><text class="map-water-label" x="330" y="300">한강</text>
       ${labels}${dirs}${routePath}${routeNodes}${markers}
       <polyline id="simTrail" class="sim-trail" points=""/>
-      <circle class="start-pulse" cx="300" cy="300" r="10"/>
-      <circle cx="300" cy="300" r="9" fill="#b8914e" stroke="#f5f2eb" stroke-width="2"/>
-      <text class="map-label" x="314" y="304">출발지</text>
+      ${meMarker(300, 300, data.accuracy)}
       <circle id="simMarker" class="sim-marker" cx="300" cy="300" r="7" hidden/>
     </svg>`;
 
