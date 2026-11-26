@@ -92,7 +92,8 @@ def recommend_routes(request: Dict) -> List[Dict]:
         beams = next_beams[:BEAM_WIDTH]
 
     routes = []
-    for beam in beams[:TOP_N]:
+    # 시간 제약을 위반한 경로는 뒤로 보내고, 가능한 경로를 우선 반환한다(AGENTS.md 9.2).
+    for beam in beams[:TOP_N * 4]:
         route = {
             "nodes": beam["nodes"],
             "score": beam["score"],
@@ -106,4 +107,5 @@ def recommend_routes(request: Dict) -> List[Dict]:
         }
         route["schedule"] = validate_schedule(activities, route)
         routes.append(route)
-    return routes
+    routes.sort(key=lambda r: (len(r["schedule"]["conflicts"]), -r["score"]))
+    return routes[:TOP_N]

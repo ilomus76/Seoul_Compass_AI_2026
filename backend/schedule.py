@@ -31,7 +31,7 @@ def travel_minutes(distance_km: float, mode: str = "walking") -> int:
 
 
 def validate_schedule(activities: List[Dict], route: Dict,
-                      buffer_minutes: int = 10) -> Dict:
+                      buffer_minutes: int = 0) -> Dict:
     """고정시간 준수 여부와 충돌을 검사한다."""
     nodes = route.get("nodes", [])
     timeline, conflicts = [], []
@@ -50,7 +50,8 @@ def validate_schedule(activities: List[Dict], route: Dict,
         real_start = max(arrive, start) if start is not None else arrive
         end = real_start + duration
 
-        if start is not None and real_start > start + buffer_minutes:
+        # 고정 약속 시간만 엄격히 검증한다. 희망 시간은 늦어져도 충돌이 아니다.
+        if activity.get("fixed_time") and start is not None and real_start > start + buffer_minutes:
             conflicts.append({
                 "activity_id": activity.get("id"),
                 "reason": "고정 시간을 이동시간 때문에 초과했습니다.",
