@@ -73,6 +73,7 @@
           .map(p => ({ ...p, planMatched: ids.has(p.id) }));
       })(), scores: lastScores, route: state.selectedRoute, routes: state.routes,
       zoom: state.mapZoom, accuracy: state.gps.accuracy, theme: document.body.dataset.theme,
+      gps: state.gps,
       pathSegments: (state.routeGeometry && state.routeGeometry.segments) || [],
       scheduleTimeline: ((state.selectedRoute && state.selectedRoute.schedule || {}).timeline) || [],
       chunkLabels: (state.parsed && state.parsed.activities || []).reduce((acc, a) => {
@@ -781,9 +782,11 @@
     // 실제 경로(도로 좌표)가 있으면 직선이 아니라 그 선을 따라 이동한다.
     const segments = (state.routeGeometry && state.routeGeometry.segments) || [];
     if (segments.length) {
-      const pts = [];
-      segments.forEach(s => (s.path || []).forEach(c =>
-        pts.push(SeoulCompassMap.projectForSim({ lat: c[0], lng: c[1] }, start, cfg.radius))));
+      const pts = [], geo = [];
+      segments.forEach(s => (s.path || []).forEach(c => {
+        geo.push({ lat: c[0], lng: c[1] });
+        pts.push(SeoulCompassMap.projectForSim({ lat: c[0], lng: c[1] }, start, cfg.radius));
+      }));
       if (pts.length >= 2) {
         const cum = [0];
         for (let i = 1; i < pts.length; i++)
@@ -795,6 +798,8 @@
         const t = (target - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
         return { seg, frac, x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t,
                  y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t,
+                 lat: geo[i - 1].lat + (geo[i].lat - geo[i - 1].lat) * t,
+                 lng: geo[i - 1].lng + (geo[i].lng - geo[i - 1].lng) * t,
                  pathPoints: pts, pathIndex: i };
       }
     }
@@ -829,6 +834,8 @@
     const pos = simPosition();
     if (!marker || !pos) return;
     marker.hidden = false;
+    const live = document.querySelector('#compass #simLiveLabel');
+    if (live) live.hidden = false;
     marker.setAttribute('cx', pos.x.toFixed(1));
     marker.setAttribute('cy', pos.y.toFixed(1));
     if (trail) {
@@ -892,6 +899,14 @@
       speakGuide(`${from}에서 ${to}까지 ${modeWord} ${step ? step.duration_minutes + '분' : ''} 이동합니다. ${crowd ? `혼잡도 ${crowd}퍼센트입니다.` : ''}`);
     }
     applySimMarker();
+    if (pos.lat != null && pos.lng != null)
+      SeoulMapHelper.updateSimMarker(pos.lat, pos.lng, `${modeWord} · ${to} 방향`);
+    const live = document.querySelector('#compass #simLiveLabel');
+    if (live) {
+      live.setAttribute('x', (pos.x + 12).toFixed(1));
+      live.setAttribute('y', (pos.y - 12).toFixed(1));
+      live.textContent = `${modeWord} · ${to}`;
+    }
   }
 
   function simTick() {
@@ -928,6 +943,7 @@
   }
   function simReset() {
     simPause(); state.sim.progress = 0; state.sim.logged = -1;
+    SeoulMapHelper.clearSimMarker();
     $('simLog').innerHTML = '';
     updateSimUI();
   }
@@ -1099,7 +1115,8 @@
   function applyPosition(pos, fromWatch) {
     $('lat').value = Number(pos.latitude).toFixed(4);
     $('lng').value = Number(pos.longitude).toFixed(4);
-    state.gps = { used: true, source: pos.source, accuracy: pos.accuracy };
+    state.gps = { used: true, source: pos.source, accuracy: pos.accuracy,
+                  latitude: pos.latitude, longitude: pos.longitude };
     $('locationName').value = pos.city ? `${pos.city} (현재 위치)` : '현재 위치';
     const accuracy = pos.accuracy ? ` · 오차 약 ${pos.accuracy}m` : '';
     setGpsStatus(`${pos.source === 'gps' ? 'GPS' : 'IP 추정'} 위치 ${Number(pos.latitude).toFixed(4)}, ${Number(pos.longitude).toFixed(4)}${accuracy}`, pos.source === 'gps' ? 'ok' : 'warn');

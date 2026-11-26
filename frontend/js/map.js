@@ -75,6 +75,7 @@
   /* 카카오맵 JS SDK 연동 (키가 있을 때만 사용, 없으면 SVG 지도 폴백) */
   let kakaoMap = null;
   let kakaoOverlays = [];
+  let kakaoSimMarker = null, kakaoSimLabel = null;
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -107,10 +108,29 @@
         kakaoMap = new km.Map(mapEl, { center: pos, level: 3 });
         kakaoOverlays.forEach(o => o.setMap(null));
         kakaoOverlays = [];
+        clearSimMarker();
         // 검색 반경 원
         const circle = new km.Circle({ center: pos, radius: (Number(data.radius_km) || 5) * 1000,
           strokeColor:'#b8914e', strokeOpacity:.5, fillColor:'#b8914e', fillOpacity:.08 });
         circle.setMap(kakaoMap); kakaoOverlays.push(circle);
+        // 실시간 내 위치 마커(GPS 정확도 원 포함)
+        const gps = data.gps || {};
+        if (gps.latitude != null && gps.longitude != null) {
+          const mePos = new km.LatLng(gps.latitude, gps.longitude);
+          if (gps.accuracy) {
+            const acc = new km.Circle({ center: mePos, radius: gps.accuracy,
+              strokeColor: '#4a6fa5', strokeOpacity: .45,
+              fillColor: '#4a6fa5', fillOpacity: .12 });
+            acc.setMap(kakaoMap); kakaoOverlays.push(acc);
+          }
+          const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">'
+            + '<circle cx="14" cy="14" r="12" fill="#4a6fa5" fill-opacity=".22"/>'
+            + '<circle cx="14" cy="14" r="7" fill="#2f8f83" stroke="#fff" stroke-width="2.5"/></svg>';
+          const image = new km.MarkerImage('data:image/svg+xml;charset=utf-8,'
+            + encodeURIComponent(svg), new km.Size(28, 28), { offset: new km.Point(14, 14) });
+          const me = new km.Marker({ position: mePos, image, title: '내 위치 · 실시간' });
+          me.setMap(kakaoMap); kakaoOverlays.push(me);
+        }
         // 장소 마커
         (data.places || []).forEach(p => {
           const marker = new km.Marker({ position: new km.LatLng(p.lat, p.lng) });
@@ -157,6 +177,39 @@
     return true;
   }
 
+  // 시뮬레이션: 카카오맵 위 이동 마커 + 실시간 텍스트 라벨
+  function updateSimMarker(lat, lng, text) {
+    if (!kakaoMap || !window.kakao || !window.kakao.maps) return false;
+    const km = window.kakao.maps;
+    const pos = new km.LatLng(lat, lng);
+    if (!kakaoSimMarker) {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">'
+        + '<circle cx="15" cy="15" r="13" fill="#2f8f83" fill-opacity=".25"/>'
+        + '<circle cx="15" cy="15" r="8" fill="#b8914e" stroke="#fff" stroke-width="3"/></svg>';
+      const image = new km.MarkerImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg),
+        new km.Size(30, 30), { offset: new km.Point(15, 15) });
+      kakaoSimMarker = new km.Marker({ position: pos, image, title: text, zIndex: 100 });
+      kakaoSimMarker.setMap(kakaoMap);
+    } else kakaoSimMarker.setPosition(pos);
+
+    if (!kakaoSimLabel) {
+      const el = document.createElement('div');
+      el.className = 'kakao-sim-label';
+      kakaoSimLabel = new km.CustomOverlay({ position: pos, content: el, yAnchor: 1.6, zIndex: 101 });
+      kakaoSimLabel.setMap(kakaoMap);
+    }
+    kakaoSimLabel.setPosition(pos);
+    const content = kakaoSimLabel.getContent();
+    if (content) { content.className = 'kakao-sim-label'; content.textContent = text; }
+    else kakaoSimLabel.setContent(`<div class="kakao-sim-label">${text}</div>`);
+    return true;
+  }
+
+  function clearSimMarker() {
+    if (kakaoSimMarker) { kakaoSimMarker.setMap(null); kakaoSimMarker = null; }
+    if (kakaoSimLabel) { kakaoSimLabel.setMap(null); kakaoSimLabel = null; }
+  }
+
   global.SeoulMapHelper = { useCurrentLocation, watchPosition, stopWatch, screenToLatLng, ipFallback, useKakaoMap,
-    onPlaceClick: null };
+    onPlaceClick: null, updateSimMarker, clearSimMarker };
 })(window);

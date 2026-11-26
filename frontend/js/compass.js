@@ -292,8 +292,11 @@
       <path class="map-river" d="${riverPath}"/><text class="map-water-label" x="330" y="300">한강</text>
       ${labels}${dirs}${roadPath}${routePath}${routeNodes}${markers}
       <polyline id="simTrail" class="sim-trail" points=""/>
-      ${meMarker(300, 300, data.accuracy, data.theme === 'dark')}
+      ${(() => { const g = data.gps || {}; const p = g.latitude != null
+        ? geoProject(g.latitude, g.longitude, center, radius, extent) : { x: 300, y: 300 };
+        return meMarker(p.x, p.y, data.accuracy, data.theme === 'dark'); })()}
       <circle id="simMarker" class="sim-marker" cx="300" cy="300" r="7" hidden/>
+      <text id="simLiveLabel" class="sim-live-label" x="312" y="288" hidden></text>
     </svg>`;
 
     const legend = document.getElementById('compassLegend');

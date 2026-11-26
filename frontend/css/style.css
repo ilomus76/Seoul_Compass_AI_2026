@@ -670,3 +670,11 @@ body.mobile-mode .mobile-modules button.active {
   body.mobile-mode .scrubber { position:sticky; bottom:0; z-index:18; }
 }
 
+
+/* 시뮬레이션 실시간 마커 라벨 */
+.kakao-sim-label { background:#b8914e; color:#fff; border-radius:999px; padding:3px 9px;
+  font:800 10px ui-monospace,monospace; white-space:nowrap; box-shadow:0 3px 10px rgba(27,41,66,.28); }
+.sim-live-label { fill:#b8914e; font:800 9px ui-monospace,monospace;
+  paint-order:stroke; stroke:#fffdf9; stroke-width:3px; }
+body[data-theme="dark"] .sim-live-label { stroke:#141d30; }
+
