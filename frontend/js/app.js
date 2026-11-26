@@ -13,7 +13,7 @@
     density: null, transport: null, alarms: [], chat: [], weather: null,
     sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
     kakaoKey: null, kakaoFailed: false,
-    mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false
+    mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false
   };
   let lastPlaces = [], lastScores = [];
   let reportCache = {};
@@ -778,8 +778,15 @@
     setTimeout(() => { dragStart = null; state.mapDragged = false; }, 0);
   });
 
+  $('pickStartBtn').addEventListener('click', () => {
+    state.pickStart = !state.pickStart;
+    $('pickStartBtn').classList.toggle('active', state.pickStart);
+    toast(state.pickStart ? '지도를 클릭해 출발지를 선택하세요.' : '출발지 선택 모드를 종료했습니다.');
+  });
   $('compass').addEventListener('click', (e) => {
-    if (state.mapDragged) return;
+    if (state.mapDragged || !state.pickStart) return;
+    // 마커·반경원·방향 부채꼴·경로 요소는 출발지 선택 대상이 아니다.
+    if (e.target.closest && e.target.closest('.marker, .grid-ring, .sector, .route-line, .route-node, .start-pulse')) return;
     const svg = $('compass').querySelector('svg'); if (!svg) return;
     const rect = svg.getBoundingClientRect();
     const vb = state.viewBox || { x: 0, y: 0, w: 600, h: 600 };
@@ -788,6 +795,8 @@
     const cfg = inputs();
     const p = SeoulMapHelper.screenToLatLng(x, y, 600, cfg.lat, cfg.lng, cfg.radius);
     applyPosition(p, false);
+    state.pickStart = false;
+    $('pickStartBtn').classList.remove('active');
     toast('지도에서 출발지를 선택했습니다.');
   });
 

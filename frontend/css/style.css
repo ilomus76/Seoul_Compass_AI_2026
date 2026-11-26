@@ -60,6 +60,7 @@ body.sim3d .compass-legend { opacity:.6; }
 .map-controls button { width:26px; height:26px; border-radius:7px; border:1px solid var(--line); background:var(--solid); color:var(--ink); font-size:14px; line-height:1; }
 .map-controls button:hover { border-color:var(--gold); color:var(--gold); }
 #zoomLabel { font-family:ui-monospace,monospace; font-size:9px; color:var(--muted); min-width:34px; text-align:center; }
+#pickStartBtn.active { border-color:var(--gold); color:var(--gold); background:color-mix(in srgb,var(--gold) 15%,transparent); }
 #compass svg { transition:transform .18s ease; }
 .dot { width:6px; height:6px; border-radius:50%; background:var(--gold); box-shadow:0 0 8px var(--gold); }
 .compass-legend { position:absolute; bottom:10px; left:14px; display:flex; gap:4px; flex-wrap:wrap; max-width:70%; }
