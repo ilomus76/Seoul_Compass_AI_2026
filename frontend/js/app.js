@@ -361,20 +361,24 @@
     const sectors = (data && data.sectors) || [];
     if (!sectors.length) { box.innerHTML = '<p class="hint">분석 후 밀집도가 표시됩니다.</p>'; return; }
     box.innerHTML = sectors.map((s, i) => {
-      const top = (s.clusters || [])[0];
-      const width = top ? Math.min(100, top.count / Math.max(1, s.total_places) * 100) : 0;
+      const clusters = s.clusters || [];
+      const maxCount = Math.max(...clusters.map(c => c.count), 1);
       return `<article class="route-card" data-density="${i}" style="--card-accent:${['#b8914e','#2f8f83','#b45f54'][i%3]}">
-        <h3>${esc(s.time || '시간 미정')} · ${esc(s.category || '')}</h3>
-        <p>총 ${s.total_places}곳 · 최밀집 ${esc(top ? top.direction : '-')} ${top ? top.count : 0}곳 (평균 ${top ? top.avg_score : 0}점)</p>
-        <div class="bar-track"><div class="bar-fill" style="width:${width.toFixed(0)}%;--bar-color:#b8914e"></div></div>
-        <p>${(s.top_places || []).slice(0,3).map(p => esc(p.name)).join(' · ')}</p>
-        <button class="ghost select-density" type="button">이 구역 경로 분석</button>
+        <h3>${esc(s.time || '시간 미정')} · ${esc(s.category || '')} · 총 ${s.total_places}곳</h3>
+        ${clusters.map((c, j) => `<div class="density-row">
+          <span>${esc(c.direction)}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${(c.count / maxCount * 100).toFixed(0)}%;--bar-color:${['#b8914e','#2f8f83','#b45f54','#6f9b6a','#b45f54','#8a76ad','#5479b0','#9b6aa0'][j%8]}"></div></div>
+          <span>${c.count}곳 · ${c.avg_score}점</span>
+          <button class="ghost select-density" type="button" data-density="${i}" data-cluster="${j}">선택</button>
+        </div>`).join('') || '<p class="hint">구역 데이터 없음</p>'}
+        <p class="hint">${(s.top_places || []).slice(0,3).map(p => esc(p.name)).join(' · ')}</p>
       </article>`;
     }).join('');
     box.querySelectorAll('.select-density').forEach(btn => btn.addEventListener('click', async () => {
-      const i = Number(btn.closest('[data-density]').dataset.density);
+      const i = Number(btn.dataset.density);
+      const j = Number(btn.dataset.cluster);
       await analyzeTransport(sectors[i]);
-      toast('선택한 밀집 구역의 이동 경로를 분석했습니다.');
+      toast(`${sectors[i].clusters[j].direction} 방향 경로를 분석했습니다.`);
     }));
   }
 
