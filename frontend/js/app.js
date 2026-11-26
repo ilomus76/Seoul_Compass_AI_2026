@@ -778,6 +778,15 @@
     setTimeout(() => { dragStart = null; state.mapDragged = false; }, 0);
   });
 
+  // 반경 입력 동기화 (좌측 레일 ↔ 지도 컨트롤 패널)
+  function syncRadius(source, target) {
+    $(target).value = $(source).value;
+    renderCurrentMap();
+    if (state.parsed && $('question').value.trim()) analyze();
+  }
+  $('radius').addEventListener('change', () => syncRadius('radius', 'radiusMap'));
+  $('radiusMap').addEventListener('change', () => syncRadius('radiusMap', 'radius'));
+
   $('pickStartBtn').addEventListener('click', () => {
     state.pickStart = !state.pickStart;
     $('pickStartBtn').classList.toggle('active', state.pickStart);
