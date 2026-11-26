@@ -74,6 +74,8 @@
       <circle class="start-pulse" cx="${cx}" cy="${cy}" r="10"/>
       <circle cx="${cx}" cy="${cy}" r="9" fill="#b8914e" stroke="#f5f2eb" stroke-width="2"/>
       <text x="${cx + 14}" y="${cy + 4}" fill="#eef3ff" font-size="10">출발지</text>
+      <polyline id="simTrail" class="sim-trail" points=""/>
+      <circle id="simMarker" class="sim-marker" cx="${cx}" cy="${cy}" r="7" hidden/>
     </svg>`;
 
     const legend = document.getElementById('compassLegend');
@@ -179,6 +181,7 @@
       ${grid}${sectors}${rings}
       <path class="map-river" d="${riverPath}"/><text class="map-water-label" x="330" y="300">한강</text>
       ${labels}${dirs}${routePath}${routeNodes}${markers}
+      <polyline id="simTrail" class="sim-trail" points=""/>
       <circle class="start-pulse" cx="300" cy="300" r="10"/>
       <circle cx="300" cy="300" r="9" fill="#b8914e" stroke="#f5f2eb" stroke-width="2"/>
       <text class="map-label" x="314" y="304">출발지</text>

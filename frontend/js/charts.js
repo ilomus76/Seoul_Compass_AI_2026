@@ -252,5 +252,71 @@
       </svg><style>@keyframes spin{to{transform:rotate(360deg)}}</style>`;
   }
 
-  global.SeoulCharts = { COLORS, SECTOR_COLORS, NAMES_KO, kpis, donut, bars, heat, routeProfile, timelineRibbon, rose, gauge, routeRadar, flowRibbon, horizon, orbit };
+  /* 실제 데이터 기반 추가 시각화 */
+
+  // 가격대별 장소 분포
+  function priceDistribution(container, places) {
+    if (!container) return;
+    const buckets = [
+      { label:'무료', min:0, max:0, color:'#2f8f83' },
+      { label:'~5천원', min:1, max:5000, color:'#6f9b6a' },
+      { label:'~2만원', min:5001, max:20000, color:'#b8914e' },
+      { label:'2만원+', min:20001, max:Infinity, color:'#b45f54' }
+    ];
+    const counts = buckets.map(b => (places || []).filter(p => {
+      const v = Number(p.fee_krw || 0); return v >= b.min && v <= b.max;
+    }).length);
+    const max = Math.max(...counts, 1);
+    container.innerHTML = buckets.map((b, i) => `<div class="bar-row">
+      <span>${b.label}</span><div class="bar-track"><div class="bar-fill" style="width:${counts[i]/max*100}%;--bar-color:${b.color}"></div></div>
+      <span>${counts[i]}곳</span></div>`).join('');
+  }
+
+  // 평점 상위 장소
+  function ratingRanking(container, places) {
+    if (!container) return;
+    const top = (places || []).slice().sort((a,b) => Number(b.rating||0) - Number(a.rating||0)).slice(0,8);
+    container.innerHTML = top.map(p => `<div class="bar-row">
+      <span>${esc(p.name.length > 8 ? p.name.slice(0,8)+'…' : p.name)}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${(Number(p.rating)||0)*20}%;--bar-color:${COLORS[p.category]||'#b8914e'}"></div></div>
+      <span>★${p.rating}</span></div>`).join('') || '<p class="hint">데이터 없음</p>';
+  }
+
+  // 시간대별 평균 혼잡 곡선
+  function congestionCurve(container, places) {
+    if (!container) return;
+    const hours = Array.from({length:15}, (_,i) => i+8);
+    const values = hours.map(h => {
+      const vals = (places || []).map(p => Number((p.crowd_by_hour||{})[String(h)] || 0)).filter(Boolean);
+      return vals.length ? Math.round(vals.reduce((a,b)=>a+b,0)/vals.length) : 0;
+    });
+    const max = Math.max(...values, 1);
+    const pts = values.map((v,i) => [i*260/(hours.length-1), 70 - v/max*58]);
+    const line = pts.map((p,i)=>`${i?'L':'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    container.innerHTML = `<svg viewBox="0 0 260 76" style="width:100%;height:auto">
+      <line x1="0" y1="70" x2="260" y2="70" stroke="var(--line)"/>
+      <path d="${line} L260,70 L0,70 Z" fill="#b45f54" opacity=".16"/>
+      <path d="${line}" fill="none" stroke="#b45f54" stroke-width="2"/>
+      ${pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2" fill="#b8914e"><title>${hours[i]}시 ${values[i]}%</title></circle>`).join('')}
+      </svg><div class="legend"><span>08시</span><span>14시</span><span>22시</span><span>최고 ${max}%</span></div>`;
+  }
+
+  // 경로 구간별 이동/활동 시간 스택
+  function segmentTimeStack(container, route) {
+    if (!container) return;
+    const rows = ((route && route.schedule) || {}).timeline || [];
+    if (!rows.length) { container.innerHTML = '<p class="hint">경로 없음</p>'; return; }
+    container.innerHTML = rows.map((r,i) => {
+      const travel = (route.nodes[i] && route.nodes[i].travel_minutes) || 0;
+      const act = r.duration_minutes || 60;
+      const total = Math.max(1, travel + act);
+      return `<div class="bar-row"><span>${esc(r.category)}</span>
+        <div class="bar-track" style="display:flex">
+          <div style="width:${travel/total*100}%;background:#2f8f83"></div>
+          <div style="width:${act/total*100}%;background:#b8914e"></div>
+        </div><span>${travel}+${act}분</span></div>`;
+    }).join('') + '<div class="legend"><span><i style="background:#2f8f83"></i>이동</span><span><i style="background:#b8914e"></i>활동</span></div>';
+  }
+
+  global.SeoulCharts = { COLORS, SECTOR_COLORS, NAMES_KO, kpis, donut, bars, heat, routeProfile, timelineRibbon, rose, gauge, routeRadar, flowRibbon, horizon, orbit, priceDistribution, ratingRanking, congestionCurve, segmentTimeStack };
 })(window);

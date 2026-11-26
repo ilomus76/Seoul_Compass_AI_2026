@@ -215,6 +215,10 @@
     const routeScores = {}; state.routes.forEach((r,i)=>{ routeScores[`${i+1}위`] = r.score; });
     SeoulCharts.bars($('routeQuality'), routeScores);
     SeoulCharts.gauge($('scoreGauge'), state.selectedRoute && state.selectedRoute.score);
+    SeoulCharts.priceDistribution($('priceDistribution'), places);
+    SeoulCharts.ratingRanking($('ratingRanking'), places);
+    SeoulCharts.congestionCurve($('congestionCurve'), places);
+    SeoulCharts.segmentTimeStack($('segmentTimeStack'), state.selectedRoute);
   }
 
   function reportFor(route) {
@@ -540,11 +544,20 @@
 
   function applySimMarker() {
     const marker = document.querySelector('#compass #simMarker');
+    const trail = document.querySelector('#compass #simTrail');
     const pos = simPosition();
     if (!marker || !pos) return;
     marker.hidden = false;
     marker.setAttribute('cx', pos.x.toFixed(1));
     marker.setAttribute('cy', pos.y.toFixed(1));
+    if (trail) {
+      const nodes = simNodes();
+      const cfg = inputs();
+      const start = { latitude: cfg.lat, longitude: cfg.lng };
+      const pts = nodes.slice(0, pos.seg + 1).map(n => SeoulCompassMap.projectForSim(n.place, start, cfg.radius));
+      pts.push({ x: pos.x, y: pos.y });
+      trail.setAttribute('points', pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+    }
   }
 
   function updateSimUI() {
@@ -562,6 +575,20 @@
       남은 거리 ${remaining.toFixed(1)}km · 예상 ${mins}분 · 혼잡 ${crowd}% · ${esc(state.sim.mode)}`;
     $('simProgress').style.width = (state.sim.progress * 100).toFixed(1) + '%';
     $('simBadge').textContent = state.sim.playing ? '재생 중' : (state.sim.progress > 0 ? '일시정지' : '대기');
+    const hud = $('simHud');
+    if (hud) {
+      hud.hidden = false;
+      const timeline = (state.selectedRoute.schedule || {}).timeline || [];
+      const first = timeline[0] && toMinutes(timeline[0].estimated_start);
+      const last = timeline.length && toMinutes(timeline[timeline.length - 1].estimated_end);
+      const now = first != null && last != null
+        ? fromMinutes(first + (last - first) * state.sim.progress) : '--:--';
+      $('simHudTime').textContent = now;
+      $('simHudPlace').textContent = `${from} → ${to} · ${esc(state.sim.mode)} ${state.sim.speed}x`;
+      $('simHudBadge').textContent = state.sim.playing ? '이동 중' : '일시정지';
+      $('simHudBar').style.width = (state.sim.progress * 100).toFixed(1) + '%';
+    }
+    document.querySelectorAll('#compass .route-node').forEach((n, i) => n.classList.toggle('active', i === pos.seg));
     if (pos.seg !== state.sim.logged) {
       state.sim.logged = pos.seg;
       simLog(`도착 예정: ${from}`);
@@ -595,6 +622,11 @@
     $('simLog').innerHTML = '';
     updateSimUI();
   }
+  $('simLaunch').addEventListener('click', () => {
+    document.querySelector('.rail-nav [data-view="planner"]').click();
+    $('simulationPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!state.sim.playing) simPlay();
+  });
   $('simPlay').addEventListener('click', () => { state.sim.timer ? simPause() : simPlay(); });
   $('simReset').addEventListener('click', simReset);
   $('simPrev').addEventListener('click', () => {

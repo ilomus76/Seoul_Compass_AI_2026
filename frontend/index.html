@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=25" />
+  <link rel="stylesheet" href="/css/style.css?v=27" />
 </head>
 <body data-theme="light">
   <!-- 상단: 인라인 질문 -->
@@ -23,6 +23,7 @@
       <button id="mapModeGeo" class="ghost active" type="button">지도</button>
       <button id="mapModePolar" class="ghost" type="button">컴패스</button>
       <button id="sim3dBtn" class="ghost" type="button">3D 시뮬</button>
+      <button id="simLaunch" class="ghost" type="button">🎬 시뮬레이션</button>
       <button id="themeBtn" class="ghost" type="button">☀ 라이트</button>
     </div>
   </header>
@@ -72,6 +73,11 @@
     <!-- 중앙: 지도 -->
     <section id="map" class="map-stage">
       <div id="compass" class="compass"></div>
+      <div id="simHud" class="sim-hud" hidden>
+        <div class="sim-hud-top"><span id="simHudTime">09:00</span><span id="simHudBadge">이동 중</span></div>
+        <div id="simHudPlace" class="sim-hud-place">장소를 분석해 주세요</div>
+        <div class="sim-hud-bar"><i id="simHudBar"></i></div>
+      </div>
       <div class="map-controls">
         <button id="zoomIn" type="button" title="줌 인">＋</button>
         <button id="zoomOut" type="button" title="줌 아웃">－</button>
@@ -97,6 +103,10 @@
           <div class="chart-box"><div class="chart-title">경로 프로필</div><div id="routeProfile"></div></div>
           <div class="chart-box"><div class="chart-title">혼잡 호라이즌 · 히트맵</div><div id="crowdHorizon"></div><div id="crowdHeat" class="heat-grid"></div></div>
           <div class="chart-box"><div class="chart-title">경로 품질 추이</div><div id="routeQuality"></div><div id="scoreGauge" class="gauge-box"></div></div>
+          <div class="chart-box"><div class="chart-title">가격대 분포</div><div id="priceDistribution"></div></div>
+          <div class="chart-box"><div class="chart-title">평점 상위 장소</div><div id="ratingRanking"></div></div>
+          <div class="chart-box"><div class="chart-title">시간대 평균 혼잡 곡선</div><div id="congestionCurve"></div></div>
+          <div class="chart-box"><div class="chart-title">구간별 이동·활동 시간</div><div id="segmentTimeStack"></div></div>
         </div>
         <div class="view-panel" data-panel="planner" hidden>
           <section id="parseOutput" class="inner-section">
@@ -199,13 +209,13 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=25"></script>
-  <script src="/js/compass.js?v=25"></script>
-  <script src="/js/map.js?v=25"></script>
-  <script src="/js/schedule.js?v=25"></script>
-  <script src="/js/route.js?v=25"></script>
-  <script src="/js/history.js?v=25"></script>
-  <script src="/js/i18n.js?v=25"></script>
-  <script src="/js/app.js?v=25"></script>
+  <script src="/js/charts.js?v=27"></script>
+  <script src="/js/compass.js?v=27"></script>
+  <script src="/js/map.js?v=27"></script>
+  <script src="/js/schedule.js?v=27"></script>
+  <script src="/js/route.js?v=27"></script>
+  <script src="/js/history.js?v=27"></script>
+  <script src="/js/i18n.js?v=27"></script>
+  <script src="/js/app.js?v=27"></script>
 </body>
 </html>
