@@ -79,19 +79,27 @@
     });
   }
 
-  function renderMarkers(points, showLabels, colors, chunkLabels) {
+  function renderMarkers(points, showLabels, colors, chunkLabels, zoom) {
     // 점수가 높은 장소부터 라벨을 배치해 중요한 곳이 잘 보이게 한다.
     const labels = chunkLabels || {};
     const indexed = points.map((p, i) => ({
       ...p, _i: i,
       displayName: labels[p.name] ? `${labels[p.name]} · ${p.name}` : p.name
     })).sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
-    const arranged = showLabels ? layoutLabels(indexed) : indexed;
+    let arranged = indexed;
+    if (showLabels) {
+      const placed = new Map(layoutLabels(indexed.filter(p => p.planMatched || (Number(zoom) || 1) >= 2))
+        .map(p => [p._i, p]));
+      arranged = indexed.map(p => placed.get(p._i) || { ...p, lx: null });
+    }
     const ordered = new Array(points.length);
     arranged.forEach((p) => { ordered[p._i] = p; });
     return arranged.map((p) => {
       const color = colors[p.category] || '#a86a8f';
-      const circle = `<circle r="9" fill="${color}" opacity=".16"/><circle r="4.5" fill="${color}" stroke="#f5f2eb"/>`;
+      const matched = !!p.planMatched;
+      const circle = matched
+        ? `<circle r="11" fill="${color}" opacity=".22"/><circle r="5.5" fill="${color}" stroke="#f5f2eb" stroke-width="2"/>`
+        : `<circle r="4" fill="${color}" opacity=".45"/>`;
       const label = p.lx != null
         ? `${p.leader ? `<line class="leader" x1="0" y1="0" x2="${(p.lx - p.x).toFixed(1)}" y2="${(p.ly - p.y).toFixed(1)}"/>` : ''}
            <text class="place-label" x="${(p.lx - p.x).toFixed(1)}" y="${(p.ly - p.y).toFixed(1)}" text-anchor="${p.anchor}">${esc(p.displayName || p.name)}</text>`
@@ -134,7 +142,7 @@
       const [x, y] = point(cx, cy, r, p.bearing || 0);
       return { ...p, x, y };
     });
-    const markers = renderMarkers(markerPoints, showLabels, categoryColors, data.chunkLabels);
+    const markers = renderMarkers(markerPoints, showLabels, categoryColors, data.chunkLabels, data.zoom);
 
     const nodes = route && route.nodes ? route.nodes : [];
     const pts = nodes.map((n) => {
@@ -230,7 +238,7 @@
 
     const showLabels = (Number(data.zoom) || 1) >= 1.2;
     const markerPoints = places.map((p) => ({ ...p, ...geoProject(p.lat, p.lng, center, radius, extent) }));
-    const markers = renderMarkers(markerPoints, showLabels, C.COLORS || {}, data.chunkLabels);
+    const markers = renderMarkers(markerPoints, showLabels, C.COLORS || {}, data.chunkLabels, data.zoom);
 
     // TOP3 경로를 모두 지도에 겹쳐 표시한다(GyuHyeon.md 14번).
     const allRoutes = data.routes && data.routes.length ? data.routes : (route ? [route] : []);

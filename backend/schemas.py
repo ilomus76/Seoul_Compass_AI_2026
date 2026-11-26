@@ -46,6 +46,8 @@ class SearchRequest(BaseModel):
     radius_km: float = 5.0
     category: Optional[str] = None
     keyword: Optional[str] = None
+    categories: List[str] = Field(default_factory=list)
+    keywords: List[str] = Field(default_factory=list)
     limit: int = 5
 
 

@@ -80,6 +80,7 @@
     return new Promise((resolve, reject) => {
       const old = document.querySelector(`script[src="${src}"]`);
       if (old && window.kakao) { resolve(); return; }
+      if (old) old.remove(); // 이전 실패 응답이 남아 있으면 제거
       const s = document.createElement('script');
       s.src = src; s.onload = resolve; s.onerror = reject;
       document.head.appendChild(s);
@@ -90,20 +91,16 @@
     if (!key || !container) return false;
     const lat = Number(center.latitude) || 37.5665;
     const lng = Number(center.longitude) || 126.9780;
-    loadScript(`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false`)
+    loadScript(`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false&_=${Date.now()}`)
       .then(() => {
         if (!window.kakao || !window.kakao.maps) throw new Error('카카오맵 SDK 로드 실패');
-        window.kakao.maps.load(() => {
+        const draw = () => {
         const km = window.kakao.maps;
         const pos = new km.LatLng(lat, lng);
-        const node = kakaoMap && kakaoMap.getNode && kakaoMap.getNode();
-        const detached = !kakaoMap || !node || !container.contains(node);
-        if (detached) {
-          container.innerHTML = '';
-          kakaoMap = new km.Map(container, { center: pos, level: 3 });
-        } else {
-          kakaoMap.setCenter(pos);
-        }
+        // 항상 새 자식 컨테이너에 지도를 생성해 재전환 시 DOM 충돌을 피한다.
+        container.innerHTML = '<div class="kakao-map" style="width:100%;height:100%"></div>';
+        const mapEl = container.firstElementChild;
+        kakaoMap = new km.Map(mapEl, { center: pos, level: 3 });
         kakaoOverlays.forEach(o => o.setMap(null));
         kakaoOverlays = [];
         // 검색 반경 원
@@ -123,8 +120,12 @@
           const line = new km.Polyline({ path, strokeColor: colors[i % 3], strokeOpacity:.9, strokeWeight:4 });
           line.setMap(kakaoMap); kakaoOverlays.push(line);
         });
-      })})
-      .catch(() => { if (onFallback) onFallback('카카오맵 로드 실패 → SVG 지도로 전환합니다.'); });
+      };
+        // 이미 SDK가 초기화됐으면 load() 대신 바로 그린다.
+        if (window.kakao.maps.Map) draw();
+        else window.kakao.maps.load(draw);
+      })
+      .catch((err) => { if (onFallback) onFallback('카카오맵 로드 실패 → SVG 지도로 전환합니다. [' + ((err && err.message) || err) + ']'); });
     return true;
   }
 

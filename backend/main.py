@@ -38,8 +38,21 @@ def parse(req: ParseRequest) -> Dict:
 @app.post("/api/places/search")
 def place_search(req: SearchRequest) -> Dict:
     """반경 안의 장소를 검색한다."""
-    places = search_places(req.latitude, req.longitude, req.radius_km,
-                           req.category, req.keyword, req.limit)
+    if req.categories or req.keywords:
+        # 다양한 플랜 항목(업종/키워드)을 한 번에 검색해 중복 제거 후 정렬한다.
+        merged = {}
+        for cat in req.categories:
+            for p in search_places(req.latitude, req.longitude, req.radius_km,
+                                   category=cat, limit=req.limit):
+                merged[p["id"]] = p
+        for kw in req.keywords:
+            for p in search_places(req.latitude, req.longitude, req.radius_km,
+                                   keyword=kw, limit=req.limit):
+                merged[p["id"]] = p
+        places = sorted(merged.values(), key=lambda p: p["distance_km"])[:req.limit]
+    else:
+        places = search_places(req.latitude, req.longitude, req.radius_km,
+                               req.category, req.keyword, req.limit)
     for place in places:
         place["bearing"] = round(calculate_bearing(
             req.latitude, req.longitude, place["lat"], place["lng"]), 1)

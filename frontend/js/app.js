@@ -10,10 +10,10 @@
     parsed: null, routes: [], selectedRoute: null, startDate: null, tripId: null,
     mapMode: 'geo', gps: { used: false, source: null, accuracy: null },
     watchId: null, scrubTimer: null, voice: null, listening: false,
-    density: null, transport: null, alarms: [], chat: [], weather: null,
+    density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [],
     sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
     kakaoKey: null, kakaoFailed: false,
-    mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false
+    mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false, planOnly: false
   };
   let lastPlaces = [], lastScores = [];
   let reportCache = {};
@@ -65,7 +65,13 @@
     const payload = {
       start: { latitude: lat, longitude: lng },
       radius_km: Number($('radius').value) || 5,
-      places: lastPlaces, scores: lastScores, route: state.selectedRoute, routes: state.routes,
+      places: (() => {
+        const ids = new Set((state.planPlaces || []).map(p => p.id));
+        ((state.density && state.density.sectors) || []).forEach(s =>
+          (s.clusters || []).forEach(c => (c.places || []).forEach(p => ids.add(p.id))));
+        return lastPlaces.filter(p => !state.planOnly || ids.has(p.id))
+          .map(p => ({ ...p, planMatched: ids.has(p.id) }));
+      })(), scores: lastScores, route: state.selectedRoute, routes: state.routes,
       zoom: state.mapZoom, accuracy: state.gps.accuracy, theme: document.body.dataset.theme,
       chunkLabels: (state.parsed && state.parsed.activities || []).reduce((acc, a) => {
         const key = a.location || a.place || a.keyword;
@@ -226,6 +232,15 @@
     SeoulCharts.ratingRanking($('ratingRanking'), places);
     SeoulCharts.congestionCurve($('congestionCurve'), places);
     SeoulCharts.segmentTimeStack($('segmentTimeStack'), state.selectedRoute);
+    SeoulCharts.treemap($('treemap'), places);
+    SeoulCharts.sunburst($('sunburst'), places);
+    SeoulCharts.networkGraph($('networkGraph'), state.selectedRoute);
+    SeoulCharts.parallelCoords($('parallelCoords'), state.routes);
+    SeoulCharts.waterfall($('waterfall'), state.selectedRoute);
+    SeoulCharts.calendarHeat($('calendarHeat'), state.weather);
+    SeoulCharts.gantt($('gantt'), state.selectedRoute);
+    SeoulCharts.boxplot($('boxplot'), places);
+    SeoulCharts.slopegraph($('slopegraph'), state.routes);
   }
 
   function reportFor(route) {
@@ -811,6 +826,12 @@
   $('radius').addEventListener('change', () => syncRadius('radius', 'radiusMap'));
   $('radiusMap').addEventListener('change', () => syncRadius('radiusMap', 'radius'));
 
+  $('planOnlyBtn').addEventListener('click', () => {
+    state.planOnly = !state.planOnly;
+    $('planOnlyBtn').classList.toggle('active', state.planOnly);
+    renderCurrentMap();
+    toast(state.planOnly ? '플랜 관련 장소만 표시합니다.' : '반경 내 전체 장소를 표시합니다.');
+  });
   $('pickStartBtn').addEventListener('click', () => {
     state.pickStart = !state.pickStart;
     $('pickStartBtn').classList.toggle('active', state.pickStart);
@@ -911,7 +932,11 @@
 
   /* ---------- 이벤트 ---------- */
   $('quickForm').addEventListener('submit', (e) => { e.preventDefault(); analyze(); });
-  $('mapModeGeo').addEventListener('click', () => { state.mapMode = 'geo'; renderCurrentMap(); });
+  $('mapModeGeo').addEventListener('click', () => {
+    state.mapMode = 'geo';
+    state.kakaoFailed = false;  // 지도 모드 복귀 시 카카오맵 재시도
+    renderCurrentMap();
+  });
   $('mapModePolar').addEventListener('click', () => { state.mapMode = 'polar'; renderCurrentMap(); });
   $('sim3dBtn').addEventListener('click', () => {
     const on = document.body.classList.toggle('sim3d');
@@ -941,6 +966,8 @@
       const cfg = await request('/api/config');
       // 카카오 JavaScript 키는 허용 도메인 제한 하의 공개 키다.
       state.kakaoKey = cfg.kakao_javascript_key || null;
+      state.kakaoFailed = false;
+      renderCurrentMap();  // 설정 로드 후 지도 공급자 즉시 반영
       const h = await request('/api/health');
       $('apiStatus').innerHTML = `<span>서버 상태 <b>${esc(h.status)}</b></span>
         <span>샘플 장소 <b>${h.places}곳</b></span><span>포트 <b>${h.port}</b></span>

@@ -318,5 +318,129 @@
     }).join('') + '<div class="legend"><span><i style="background:#2f8f83"></i>이동</span><span><i style="background:#b8914e"></i>활동</span></div>';
   }
 
-  global.SeoulCharts = { COLORS, SECTOR_COLORS, NAMES_KO, kpis, donut, bars, heat, routeProfile, timelineRibbon, rose, gauge, routeRadar, flowRibbon, horizon, orbit, priceDistribution, ratingRanking, congestionCurve, segmentTimeStack };
+  /* 추가 시각화 9종 */
+
+  function arcPath(cx, cy, r0, r1, a0, a1) {
+    const p = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+    const [x0, y0] = p(r1, a0), [x1, y1] = p(r1, a1), [x2, y2] = p(r0, a1), [x3, y3] = p(r0, a0);
+    const large = a1 - a0 > Math.PI ? 1 : 0;
+    return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r1},${r1} 0 ${large} 1 ${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} A${r0},${r0} 0 ${large} 0 ${x3.toFixed(1)},${y3.toFixed(1)} Z`;
+  }
+
+  // 1. 트리맵: 업종 → 장소 면적
+  function treemap(container, places) {
+    if (!container) return;
+    const groups = {};
+    (places || []).forEach(p => { (groups[p.category] = groups[p.category] || []).push(p); });
+    const entries = Object.entries(groups).sort((a,b) => b[1].length - a[1].length);
+    const total = (places || []).length || 1;
+    container.innerHTML = `<div class="treemap">${entries.map(([cat, items]) => `
+      <div class="tm-group" style="flex:${items.length} 1 0px;border-color:${COLORS[cat]||'#b8914e'}">
+        <b>${esc(NAMES_KO[cat]||cat)} ${items.length}</b>
+        <div class="tm-items">${items.map(p=>`<span style="background:${COLORS[cat]||'#b8914e'};opacity:.75" title="${esc(p.name)}">${esc(p.name.slice(0,6))}</span>`).join('')}</div>
+      </div>`).join('')}</div>`;
+  }
+
+  // 2. 선버스트: 업종 내부 링 + 장소 외부 링
+  function sunburst(container, places) {
+    if (!container) return;
+    const groups = {};
+    (places || []).forEach(p => { (groups[p.category] = groups[p.category] || []).push(p); });
+    const entries = Object.entries(groups); const total = (places || []).length || 1;
+    let a = -Math.PI / 2;
+    const inner = entries.map(([cat, items]) => {
+      const a0 = a, a1 = a + items.length / total * Math.PI * 2; a = a1;
+      return `<path d="${arcPath(80,80,30,52,a0+.01,a1-.01)}" fill="${COLORS[cat]||'#b8914e'}" opacity=".85"><title>${esc(cat)} ${items.length}</title></path>`;
+    }).join('');
+    a = -Math.PI / 2;
+    const outer = entries.map(([cat, items]) => {
+      const share = items.length / total * Math.PI * 2;
+      return items.map(p => { const a0=a, a1=a+share/items.length; a=a1;
+        return `<path d="${arcPath(80,80,54,72,a0+.01,a1-.01)}" fill="${COLORS[cat]||'#b8914e'}" opacity=".45"><title>${esc(p.name)}</title></path>`;
+      }).join('');
+    }).join('');
+    container.innerHTML = `<svg viewBox="0 0 160 160" style="width:100%;max-width:180px">${inner}${outer}<text x="80" y="84" text-anchor="middle" font-size="12" fill="var(--ink)">${total}</text></svg>`;
+  }
+
+  // 3. 네트워크 그래프: 경로 장소 연결
+  function networkGraph(container, route) {
+    if (!container) return;
+    const nodes = (route && route.nodes) || [];
+    if (!nodes.length) { container.innerHTML = '<p class="hint">경로 없음</p>'; return; }
+    const pts = nodes.map((n,i)=>{ const a = -Math.PI/2 + i*2*Math.PI/nodes.length;
+      return { x:90+58*Math.cos(a), y:90+58*Math.sin(a), name:n.place.name }; });
+    const edges = pts.map((p,i)=>{ const q=pts[(i+1)%pts.length]; return `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}" stroke="#2f8f83" stroke-width="2" opacity=".6"/>`; }).join('');
+    container.innerHTML = `<svg viewBox="0 0 180 180" style="width:100%;max-width:200px">${edges}${pts.map(p=>`<g><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7" fill="#b8914e"/><text x="${p.x.toFixed(1)}" y="${(p.y-10).toFixed(1)}" font-size="7" text-anchor="middle" fill="var(--ink)">${esc(p.name.slice(0,6))}</text></g>`).join('')}</svg>`;
+  }
+
+  // 4. 패러렐 좌표: TOP 경로 다축 비교
+  function parallelCoords(container, routes) {
+    if (!container) return;
+    const rs=(routes||[]).slice(0,3); if(!rs.length){container.innerHTML='<p class="hint">경로 없음</p>';return;}
+    const axes=[['관심','score'],['시간','total_travel_minutes'],['비용','estimated_cost_krw'],['품질','data_confidence'],['혼잡','crowd']];
+    const xs=axes.map((_,i)=>20+i*55);
+    const val=(r,k)=> k==='crowd' ? 50 : k==='total_travel_minutes' ? Math.max(0,100-r[k]/6) : k==='estimated_cost_krw' ? Math.max(0,100-r[k]/500) : k==='data_confidence' ? (r[k]||0)*100 : (r[k]||0);
+    container.innerHTML=`<svg viewBox="0 0 260 130" style="width:100%">
+      ${axes.map((a,i)=>`<line x1="${xs[i]}" y1="10" x2="${xs[i]}" y2="110" stroke="var(--line)"/><text x="${xs[i]}" y="125" font-size="8" text-anchor="middle" fill="var(--muted)">${a[0]}</text>`).join('')}
+      ${rs.map((r,i)=>`<polyline points="${axes.map((a,j)=>`${xs[j]},${(110-val(r,a[1])).toFixed(1)}`).join(' ')}" fill="none" stroke="${['#b8914e','#2f8f83','#b45f54'][i]}" stroke-width="2"/>`).join('')}</svg>`;
+  }
+
+  // 5. 워터폴: 시간/비용 분해
+  function waterfall(container, route) {
+    if (!container) return;
+    const tl=((route&&route.schedule)||{}).timeline||[];
+    const travel=(route&&route.nodes||[]).reduce((s,n)=>s+(n.travel_minutes||0),0);
+    const act=tl.reduce((s,t)=>s+(t.duration_minutes||0),0);
+    const items=[['이동',travel],['활동',act],['총계',travel+act]];
+    const max=Math.max(1,travel+act);
+    container.innerHTML=items.map(([k,v],i)=>`<div class="bar-row"><span>${k}</span><div class="bar-track"><div class="bar-fill" style="width:${v/max*100}%;--bar-color:${['#2f8f83','#b8914e','#b45f54'][i]}"></div></div><span>${v}분</span></div>`).join('');
+  }
+
+  // 6. 캘린더 히트맵
+  function calendarHeat(container, weather) {
+    if (!container) return;
+    const today=new Date(); const cells=[];
+    for(let i=0;i<14;i++){ const d=new Date(today); d.setDate(today.getDate()-7+i);
+      const v=weather&&weather.rainy ? 45+(hash(String(i))%55) : 10+(hash(String(i))%50);
+      cells.push(`<div class="heat-cell" style="--v:${v};--heat-color:${v>60?'#b45f54':v>30?'#b8914e':'#4fe0c4'}" title="${d.getMonth()+1}/${d.getDate()} ${v}%">${d.getDate()}</div>`); }
+    container.innerHTML=`<div class="calendar-grid">${cells.join('')}</div>`;
+  }
+
+  // 7. 간트 차트
+  function gantt(container, route) {
+    if (!container) return;
+    const tl=((route&&route.schedule)||{}).timeline||[]; if(!tl.length){container.innerHTML='<p class="hint">일정 없음</p>';return;}
+    const mins=v=>{const p=String(v||'09:00').split(':');return +p[0]*60+(+p[1]||0);};
+    const lo=Math.min(...tl.map(t=>mins(t.estimated_start))), hi=Math.max(...tl.map(t=>mins(t.estimated_end)));
+    const span=Math.max(1,hi-lo);
+    container.innerHTML=tl.map(t=>`<div class="gantt-row"><span>${esc(t.category)}</span><div class="gantt-track"><i style="left:${(mins(t.estimated_start)-lo)/span*100}%;width:${(mins(t.estimated_end)-mins(t.estimated_start))/span*100}%;background:${COLORS[t.category]||'#b8914e'}"></i></div><span>${esc(t.estimated_start)}</span></div>`).join('');
+  }
+
+  // 8. 박스플롯(가격 분포)
+  function boxplot(container, places) {
+    if (!container) return;
+    const vals=(places||[]).map(p=>Number(p.fee_krw||0)).sort((a,b)=>a-b);
+    if(!vals.length){container.innerHTML='<p class="hint">데이터 없음</p>';return;}
+    const q=f=>vals[Math.floor((vals.length-1)*f)];
+    const min=q(0), q1=q(.25), med=q(.5), q3=q(.75), max=q(1), rng=Math.max(1,max-min);
+    const pos=v=>(v-min)/rng*100;
+    container.innerHTML=`<div class="boxplot"><div class="box-line" style="left:${pos(min)}%;right:${100-pos(max)}%"></div>
+      <div class="box-body" style="left:${pos(q1)}%;width:${pos(q3)-pos(q1)}%"></div>
+      <div class="box-med" style="left:${pos(med)}%"></div></div>
+      <div class="legend"><span>min ${min}</span><span>Q1 ${q1}</span><span>중앙 ${med}</span><span>Q3 ${q3}</span><span>max ${max}</span></div>`;
+  }
+
+  // 9. 슬로프그래프(경로 점수→비용)
+  function slopegraph(container, routes) {
+    if (!container) return;
+    const rs=(routes||[]).slice(0,3); if(!rs.length){container.innerHTML='<p class="hint">경로 없음</p>';return;}
+    const maxCost=Math.max(...rs.map(r=>r.estimated_cost_krw||0),1);
+    container.innerHTML=`<svg viewBox="0 0 260 130" style="width:100%">
+      <text x="30" y="14" font-size="8" fill="var(--muted)">점수</text><text x="210" y="14" font-size="8" fill="var(--muted)">비용</text>
+      ${rs.map((r,i)=>{const y1=25+i*35, y2=25+(1-(r.estimated_cost_krw||0)/maxCost)*80; const c=['#b8914e','#2f8f83','#b45f54'][i];
+        return `<line x1="40" y1="${y1}" x2="215" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="2"/><circle cx="40" cy="${y1}" r="4" fill="${c}"/><circle cx="215" cy="${y2.toFixed(1)}" r="4" fill="${c}"/>
+        <text x="8" y="${y1+3}" font-size="8" fill="${c}">${i+1}위 ${r.score}</text><text x="222" y="${y2+3}" font-size="8" fill="${c}">${r.estimated_cost_krw||0}원</text>`;}).join('')}</svg>`;
+  }
+
+  global.SeoulCharts = { COLORS, SECTOR_COLORS, NAMES_KO, kpis, donut, bars, heat, routeProfile, timelineRibbon, rose, gauge, routeRadar, flowRibbon, horizon, orbit, priceDistribution, ratingRanking, congestionCurve, segmentTimeStack, treemap, sunburst, networkGraph, parallelCoords, waterfall, calendarHeat, gantt, boxplot, slopegraph };
 })(window);
