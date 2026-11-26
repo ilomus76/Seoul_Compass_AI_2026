@@ -40,11 +40,15 @@
   }
 
   /* ---------- 지도 ---------- */
-  // 줌/팬 변환 (SVG 지도)
+  // 줌/팬: CSS 변환 대신 viewBox를 조정해 레이아웃이 깨지지 않게 한다.
   function applyMapTransform() {
     const svg = document.querySelector('#compass svg');
     if (!svg) return;
-    svg.style.transform = `translate(${state.mapPan.x}px, ${state.mapPan.y}px) scale(${state.mapZoom})`;
+    const size = 600 / state.mapZoom;
+    const vx = 300 - size / 2 + state.mapPan.x / state.mapZoom;
+    const vy = 300 - size / 2 + state.mapPan.y / state.mapZoom;
+    svg.setAttribute('viewBox', `${vx.toFixed(1)} ${vy.toFixed(1)} ${size.toFixed(1)} ${size.toFixed(1)}`);
+    state.viewBox = { x: vx, y: vy, w: size, h: size };
     const label = $('zoomLabel');
     if (label) label.textContent = Math.round(state.mapZoom * 100) + '%';
   }
@@ -726,8 +730,9 @@
     if (state.mapDragged) return;
     const svg = $('compass').querySelector('svg'); if (!svg) return;
     const rect = svg.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 600 / state.mapZoom;
-    const y = ((e.clientY - rect.top) / rect.height) * 600 / state.mapZoom;
+    const vb = state.viewBox || { x: 0, y: 0, w: 600, h: 600 };
+    const x = vb.x + ((e.clientX - rect.left) / rect.width) * vb.w;
+    const y = vb.y + ((e.clientY - rect.top) / rect.height) * vb.h;
     const cfg = inputs();
     const p = SeoulMapHelper.screenToLatLng(x, y, 600, cfg.lat, cfg.lng, cfg.radius);
     applyPosition(p, false);

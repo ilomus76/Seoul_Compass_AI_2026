@@ -175,7 +175,7 @@
       <defs><linearGradient id="routeGrad" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color="#b8914e"/><stop offset="0.5" stop-color="#2f8f83"/><stop offset="1" stop-color="#b45f54"/>
       </linearGradient></defs>
-      <rect x="0" y="0" width="600" height="600" rx="18" style="fill:var(--panel)" opacity=".9"/>
+      <rect x="-900" y="-900" width="2400" height="2400" rx="18" style="fill:var(--panel)" opacity=".9"/>
       ${grid}${sectors}${rings}
       <path class="map-river" d="${riverPath}"/><text class="map-water-label" x="330" y="300">한강</text>
       ${labels}${dirs}${routePath}${routeNodes}${markers}
