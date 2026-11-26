@@ -1200,15 +1200,43 @@
   function showPlacePopover(place) {
     const box = $('placePopover'); if (!box || !place) return;
     box.hidden = false;
+    const crowd = place.crowd_by_hour || {};
+    const hours = Object.values(crowd);
+    const avgCrowd = hours.length ? Math.round(hours.reduce((a, b) => a + b, 0) / hours.length) : null;
+    const nowCrowd = crowd[String(new Date().getHours())];
+    const products = place.products || [];
+    const field = (label, value) => `<div><b>${label}</b><span>${esc(value == null || value === '' ? '-' : value)}</span></div>`;
     box.innerHTML = `<button type="button" class="pop-close" aria-label="닫기">×</button>
       <b>${esc(place.name)}</b>
+      <div class="pop-sub">${esc(place.name_en || place.category)} · ${esc(place.district || '')}</div>
       <div class="detail-grid">
-        <div><b>업종</b>${esc(place.category)}</div>
-        <div><b>거리</b>${place.distance_km}km</div>
-        <div><b>점수</b>${place.score != null ? `${place.score}점` : '-'}</div>
-        <div><b>방향</b>${esc(place.direction || '-')}</div>
+        ${field('업종', place.category)}
+        ${field('방향 · 거리', `${place.direction || '-'} · ${place.distance_km ?? '-'}km`)}
+        ${field('추천 점수', place.score != null ? `${place.score}점` : '-')}
+        ${field('운영시간', place.hours)}
+        ${field('기본 요금', place.fee_krw != null ? `${place.fee_krw}원` : '-')}
+        ${field('평점', place.rating || '-')}
+        ${field('신뢰도', place.confidence != null ? `${Math.round(place.confidence * 100)}%` : '-')}
+        ${field('실내/실외', place.indoor ? '실내' : '실외')}
+        ${field('현재 혼잡', nowCrowd != null ? `${nowCrowd}%` : '-')}
+        ${field('평균 혼잡', avgCrowd != null ? `${avgCrowd}%` : '-')}
+        ${field('주소', place.address)}
+      </div>
+      ${products.length ? `<div class="pop-products"><b>판매 제품</b>${products.map(p =>
+        `<span>${esc(p.name)} · ${p.price_krw}원</span>`).join('')}</div>` : ''}
+      <p class="pop-desc">${esc(place.description || '')}</p>
+      <div class="detail-actions">
+        <button type="button" class="ghost pop-set-start">출발지로 설정</button>
+        <button type="button" class="ghost pop-close">닫기</button>
       </div>`;
-    box.querySelector('.pop-close').addEventListener('click', () => { box.hidden = true; });
+    const close = () => { box.hidden = true; };
+    box.querySelectorAll('.pop-close').forEach(b => b.addEventListener('click', close));
+    box.querySelector('.pop-set-start').addEventListener('click', () => {
+      applyPosition({ latitude: place.lat, longitude: place.lng, accuracy: 0,
+                      source: 'manual', city: place.name }, false);
+      close();
+      toast(`${place.name}을(를) 출발지로 설정했습니다.`);
+    });
   }
   SeoulMapHelper.onPlaceClick = showPlacePopover;
 
