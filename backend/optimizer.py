@@ -58,6 +58,9 @@ def recommend_routes(request: Dict) -> List[Dict]:
     lng = start.get("longitude") or 126.9780
     radius = float(request.get("radius_km") or 5.0)
     activities = request.get("activities", [])
+    # 활동이 없으면 경로를 만들지 않는다(빈 노드 접근으로 500이 나지 않게).
+    if not activities:
+        return []
     weights = normalize_weights(request.get("weights"))
     modes = request.get("transport_modes") or ["walking"]
     mode = modes[0]

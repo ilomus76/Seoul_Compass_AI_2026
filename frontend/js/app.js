@@ -732,6 +732,9 @@
       state.startDate = state.parsed.travel_date || cfg.date;
       $('parseWarnings').textContent = (state.parsed.warnings || []).join(' ');
       const activities = state.parsed.activities;
+      if (!activities.length) {
+        toast('활동을 인식하지 못했습니다. "9시 등산 후 2시 약속"처럼 시간과 활동을 적어 주세요.');
+      }
       const interests = [];
       activities.forEach(a => { (a.keywords || []).forEach(k => interests.push(k)); if (a.keyword) interests.push(a.keyword); });
       const startLocation = { type: state.gps.used ? 'current_location' : state.parsed.start_location.type,
@@ -770,7 +773,8 @@
         toast('경로를 선택했습니다.');
       });
       SeoulRouteView.renderReport($('reportBody'), reportFor(state.selectedRoute));
-      toast(`경로 ${state.routes.length}개를 추천했습니다.`);
+      toast(state.routes.length ? `경로 ${state.routes.length}개를 추천했습니다.`
+        : '활동을 인식하지 못했습니다. 시간과 활동을 적어 주세요.');
     } catch (err) { toast(err.message || '분석 중 오류가 발생했습니다.'); }
   }
 

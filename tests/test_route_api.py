@@ -7,6 +7,12 @@ from backend.schedule import validate_schedule
 
 
 class TestRouteProviders(unittest.TestCase):
+    def test_empty_activities_return_no_routes(self):
+        from backend.optimizer import recommend_routes
+        self.assertEqual(recommend_routes({
+            "start_location": {"latitude": 37.5, "longitude": 127.0},
+            "activities": [], "radius_km": 5}), [])
+
     def test_all_providers_are_selectable(self):
         ids = [p["id"] for p in route_api.PROVIDERS]
         for expected in ("auto", "osrm", "kakao", "external", "estimate"):
