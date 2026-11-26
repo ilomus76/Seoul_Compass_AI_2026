@@ -76,6 +76,7 @@
   let kakaoMap = null;
   let kakaoOverlays = [];
   let kakaoSimMarker = null, kakaoSimLabel = null;
+  let kakaoPlaceMarkers = [];
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -132,12 +133,36 @@
           me.setMap(kakaoMap); kakaoOverlays.push(me);
         }
         // 장소 마커
+        kakaoPlaceMarkers = [];
         (data.places || []).forEach(p => {
           const marker = new km.Marker({ position: new km.LatLng(p.lat, p.lng) });
           marker.setMap(kakaoMap); kakaoOverlays.push(marker);
-          if (km.event && km.event.addListener && global.SeoulMapHelper.onPlaceClick)
-            km.event.addListener(marker, 'click', () => global.SeoulMapHelper.onPlaceClick(p));
+          const open = (ev) => {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            if (global.SeoulMapHelper.onPlaceClick) global.SeoulMapHelper.onPlaceClick(p);
+          };
+          if (km.event && km.event.addListener) km.event.addListener(marker, 'click', open);
+          // 카카오 이벤트가 DOM 클릭으로 전달되지 않는 경우가 있어 노드에도 직접 붙인다.
+          kakaoPlaceMarkers.push({ marker, place: p });
         });
+        // 카카오 Marker는 DOM 노드를 노출하지 않으므로, 생성된 마커 이미지에
+        // 순서대로 장소를 매칭해 직접 클릭 이벤트를 붙인다.
+        const bindMarkerNodes = () => {
+          const imgs = Array.from(mapEl.querySelectorAll('img'))
+            .filter(i => i.src.indexOf('marker.png') >= 0);
+          imgs.forEach((img, i) => {
+            const p = (data.places || [])[i];
+            if (!p || img.dataset.placeBound) return;
+            img.dataset.placeBound = '1';
+            img.style.cursor = 'pointer';
+            img.addEventListener('click', (ev) => {
+              if (ev && ev.stopPropagation) ev.stopPropagation();
+              if (global.SeoulMapHelper.onPlaceClick) global.SeoulMapHelper.onPlaceClick(p);
+            });
+          });
+        };
+        setTimeout(bindMarkerNodes, 300);
+        if (km.event && km.event.addListener) km.event.addListener(kakaoMap, 'idle', bindMarkerNodes);
         // 시간/혼잡도는 앱의 정보 스트립에서 표시한다(카카오 CustomOverlay는
         // 지도 생성 직후 반영되지 않아 경로 색상만 여기서 처리한다).
         // 실제 경로 API 좌표가 있으면 도로를 따라 폴리라인을 그린다.
