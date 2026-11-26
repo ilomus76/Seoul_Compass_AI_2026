@@ -25,6 +25,32 @@ class TestRouteProviders(unittest.TestCase):
         self.assertFalse(result["verified"])
         self.assertEqual(len(result["segments"][0]["path"]), 2)
 
+    def test_osrm_picks_fastest_alternative(self):
+        import json
+        class FakeResponse:
+            def __init__(self, payload):
+                self.payload = payload
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self):
+                return json.dumps(self.payload).encode()
+
+        payload = {"routes": [
+            {"duration": 1200, "distance": 8000,
+             "geometry": {"coordinates": [[127.0, 37.5], [127.1, 37.6]]}},
+            {"duration": 600, "distance": 11000,
+             "geometry": {"coordinates": [[127.0, 37.5], [127.05, 37.55], [127.1, 37.6]]}},
+        ]}
+        route_api._osrm_segment_cached.cache_clear()
+        with patch.object(route_api.urllib.request, "urlopen",
+                          return_value=FakeResponse(payload)):
+            seg = route_api._osrm_segment((37.5, 127.0), (37.6, 127.1), "walking")
+        self.assertEqual(seg["duration_min"], 10)   # 600초 → 10분
+        self.assertEqual(seg["distance_km"], 11.0)  # 더 길어도 빠른 길 선택
+        self.assertEqual(len(seg["path"]), 3)
+
     def test_osrm_failure_falls_back_to_estimate(self):
         with patch.object(route_api, "_osrm_segment_cached",
                           side_effect=RuntimeError("API 장애")):

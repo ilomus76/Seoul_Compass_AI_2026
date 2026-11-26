@@ -65,11 +65,13 @@ def _estimate_segment(a, b, mode):
 def _osrm_segment_cached(a_lat, a_lng, b_lat, b_lng, mode):
     """OSRM 공개 서버에서 실제 도로 좌표를 가져온다(캐시 포함)."""
     coords = f"{a_lng},{a_lat};{b_lng},{b_lat}"
-    url = f"{OSRM_BASE}/{_profile(mode)}/{coords}?overview=full&geometries=geojson"
+    # 대안 경로를 함께 받아 소요시간이 가장 짧은 길(빠른길)을 고른다.
+    url = (f"{OSRM_BASE}/{_profile(mode)}/{coords}"
+           "?overview=full&geometries=geojson&alternatives=true")
     req = urllib.request.Request(url, headers={"User-Agent": "SeoulCompassAI/1.0"})
     with urllib.request.urlopen(req, timeout=8) as res:
         payload = json.load(res)
-    route = payload["routes"][0]
+    route = min(payload["routes"], key=lambda r: r["duration"])
     # GeoJSON은 [lng, lat] 순서이므로 앱에서 쓰는 [lat, lng]로 뒤집는다.
     path = [[float(c[1]), float(c[0])]
             for c in route["geometry"]["coordinates"]]
@@ -95,7 +97,7 @@ def _kakao_segment_cached(a_lat, a_lng, b_lat, b_lng):
     body = json.dumps({
         "origin": {"x": a_lng, "y": a_lat},
         "destination": {"x": b_lng, "y": b_lat},
-        "priority": "RECOMMEND",
+        "priority": "TIME",  # 빠른길(최단 소요시간) 기준
     }).encode("utf-8")
     req = urllib.request.Request(
         KAKAO_DIRECTIONS, data=body,

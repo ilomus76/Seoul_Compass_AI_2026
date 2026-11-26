@@ -711,7 +711,7 @@
       if (badge) {
         const g = state.routeGeometry;
         badge.textContent = g.verified
-          ? `실제 경로 · ${g.provider.toUpperCase()} · ${g.total_distance_km}km · ${g.total_duration_min}분`
+          ? `빠른길 · ${g.provider.toUpperCase()} · ${g.total_distance_km}km · ${g.total_duration_min}분`
           : `추정 경로 · ${g.total_distance_km}km`;
         badge.title = g.fallback_reason || '검증된 실제 도로 경로입니다.';
       }
