@@ -1443,6 +1443,14 @@
     ].map(([fn, desc]) => `<div class="pipeline-node"><div><b>${esc(fn)}</b><em>${esc(desc)}</em></div></div>`).join('');
   }
 
+  // 몰입형 HUD: 지도를 전체화면으로 두고 패널을 플로팅 오버레이로 전환한다.
+  $('hudBtn').addEventListener('click', () => {
+    const on = document.body.classList.toggle('hud-mode');
+    $('hudBtn').classList.toggle('active', on);
+    toast(on ? '몰입형 HUD로 전환했습니다.' : '표준 코크피트로 전환했습니다.');
+    setTimeout(() => renderCurrentMap(), 250);
+  });
+
   // 시각화 스튜디오: 차트 카드를 전체화면 그리드로 옮겨 구조를 재구성한다.
   function closeVizStudio() {
     const grid = $('vizStudioGrid'), origin = $('vizStudioOrigin');
