@@ -80,7 +80,7 @@
     });
   }
 
-  function renderMarkers(points, showLabels, colors, chunkLabels, zoom) {
+  function renderMarkers(points, showLabels, colors, chunkLabels, zoom, labelIds) {
     // 점수가 높은 장소부터 라벨을 배치해 중요한 곳이 잘 보이게 한다.
     const labels = chunkLabels || {};
     const indexed = points.map((p, i) => ({
@@ -89,8 +89,10 @@
     })).sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
     let arranged = indexed;
     if (showLabels) {
-      const placed = new Map(layoutLabels(indexed.filter(p => p.planMatched || (Number(zoom) || 1) >= 2))
-        .map(p => [p._i, p]));
+      const allowed = labelIds && labelIds.size
+        ? indexed.filter(p => labelIds.has(p.id))
+        : indexed.filter(p => p.planMatched || (Number(zoom) || 1) >= 2);
+      const placed = new Map(layoutLabels(allowed).map(p => [p._i, p]));
       arranged = indexed.map(p => placed.get(p._i) || { ...p, lx: null });
     }
     const ordered = new Array(points.length);
@@ -146,7 +148,11 @@
       const [x, y] = point(cx, cy, r, p.bearing || 0);
       return { ...p, x, y };
     });
-    const markers = renderMarkers(markerPoints, showLabels, categoryColors, data.chunkLabels, data.zoom);
+    // 라벨은 최근접 6곳 + 플랜 경로 장소만 남겨 겹침을 줄인다.
+    const labelIds = new Set([...markerPoints.slice(0, 6).map(p => p.id),
+      ...(route && route.nodes ? route.nodes.map(n => n.place.id) : [])]);
+    const markers = renderMarkers(markerPoints, showLabels, categoryColors,
+      data.chunkLabels, data.zoom, labelIds);
 
     const nodes = route && route.nodes ? route.nodes : [];
     const pts = nodes.map((n) => {
@@ -261,7 +267,10 @@
 
     const showLabels = (Number(data.zoom) || 1) >= 1.2;
     const markerPoints = places.map((p) => ({ ...p, ...geoProject(p.lat, p.lng, center, radius, extent) }));
-    const markers = renderMarkers(markerPoints, showLabels, C.COLORS || {}, data.chunkLabels, data.zoom);
+    const labelIds = new Set([...markerPoints.slice(0, 6).map(p => p.id),
+      ...(route && route.nodes ? route.nodes.map(n => n.place.id) : [])]);
+    const markers = renderMarkers(markerPoints, showLabels, C.COLORS || {},
+      data.chunkLabels, data.zoom, labelIds);
 
     // 실제 경로 API가 반환한 도로 좌표를 폴라인으로 그린다(AGENTS.md 13.6).
     // 검증되지 않은 추정 구간은 점선으로 구분해 실제 경로와 혼동하지 않게 한다.

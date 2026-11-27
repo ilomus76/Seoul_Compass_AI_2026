@@ -1222,6 +1222,15 @@
     renderCurrentMap();
     if (state.parsed && $('question').value.trim()) analyze();
   }
+  // 입력하는 즉시 지도 반경 원·라벨에 반영 (change는 분석 재실행)
+  let radiusLiveTimer = null;
+  function liveRadius(source, target) {
+    $(target).value = $(source).value;
+    clearTimeout(radiusLiveTimer);
+    radiusLiveTimer = setTimeout(() => renderCurrentMap(), 120);
+  }
+  $('radius').addEventListener('input', () => liveRadius('radius', 'radiusMap'));
+  $('radiusMap').addEventListener('input', () => liveRadius('radiusMap', 'radius'));
   $('radius').addEventListener('change', () => syncRadius('radius', 'radiusMap'));
   $('radiusMap').addEventListener('change', () => syncRadius('radiusMap', 'radius'));
   $('routeProvider').addEventListener('change', () => {
@@ -1304,7 +1313,31 @@
         <div><b>가장 가까운 곳</b><span>${near[0] ? `${esc(near[0].name)} · ${near[0].distance_km}km` : '-'}</span></div>
       </div>
       <p class="pop-desc">이 위치를 중심으로 8개 방향(북·북동·동·남동·남·남서·서·북서)을 스캔합니다. 마커를 클릭하면 장소별 상세를 볼 수 있습니다.</p>
+      <div class="emergency-box">
+        <b>위급 상황 · 내 위치 전송</b>
+        <p class="hint">위치가 담긴 문자/공유 링크를 엽니다. 자동 신고는 하지 않습니다.</p>
+        <div class="detail-actions">
+          <a class="danger" href="tel:119">119 전화</a>
+          <a class="danger" href="tel:112">112 전화</a>
+          <button type="button" class="ghost me-sms">문자 공유</button>
+          <button type="button" class="ghost me-copy">위치 복사</button>
+          <button type="button" class="ghost me-share">공유</button>
+        </div>
+      </div>
       <div class="detail-actions"><button type="button" class="ghost pop-close">닫기</button></div>`;
+    const message = `[긴급] 내 위치: ${place.name || '-'} (${lat.toFixed(5)}, ${lng.toFixed(5)}) ${new Date().toLocaleString('ko-KR')}`;
+    box.querySelector('.me-sms').addEventListener('click', () => {
+      window.location.href = `sms:?body=${encodeURIComponent(message)}`;
+    });
+    box.querySelector('.me-copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(message); toast('위치 정보를 복사했습니다.'); }
+      catch (err) { toast('복사할 수 없습니다. 주소를 직접 확인해 주세요.'); }
+    });
+    box.querySelector('.me-share').addEventListener('click', async () => {
+      if (!navigator.share) { toast('이 브라우저는 공유를 지원하지 않습니다.'); return; }
+      try { await navigator.share({ title: '내 위치', text: message }); }
+      catch (err) { /* 사용자가 취소한 경우 무시 */ }
+    });
     box.querySelectorAll('.pop-close').forEach(b => b.addEventListener('click', () => { box.hidden = true; }));
   }
   SeoulMapHelper.onMeClick = showMePopover;
@@ -1553,6 +1586,56 @@
       ['updateSimUI()','경로 시뮬레이션 · 음성 안내'],
     ].map(([fn, desc]) => `<div class="pipeline-node"><div><b>${esc(fn)}</b><em>${esc(desc)}</em></div></div>`).join('');
   }
+
+  // 지도 마커가 겹칠 때 쓰는 정렬 리스트 팝업
+  let sortMode = 'distance';
+  function openSortList() {
+    const popup = $('sortListPopup'), body = $('sortListBody');
+    if (!popup || !body) return;
+    const lat = Number($('lat').value) || 37.5665;
+    const lng = Number($('lng').value) || 126.9780;
+    const items = (lastPlaces || []).map(p => {
+      const d = geoDistance(lat, lng, p.lat, p.lng);
+      const b = geoBearing(lat, lng, p.lat, p.lng);
+      return { ...p, distance_km: Math.round(d * 100) / 100,
+               bearing: Math.round(b), direction: directionOf(b) };
+    });
+    const sorters = {
+      distance: (a, b) => a.distance_km - b.distance_km,
+      score: (a, b) => (b.score || 0) - (a.score || 0),
+      direction: (a, b) => a.bearing - b.bearing,
+      name: (a, b) => String(a.name).localeCompare(String(b.name))
+    };
+    const sorted = items.sort(sorters[sortMode] || sorters.distance);
+    body.innerHTML = sorted.length ? sorted.map((p, i) => `
+      <div class="sort-row" data-place="${esc(p.id)}">
+        <span class="idx">${i + 1}</span>
+        <div><b>${esc(p.name)}</b><small>${esc(p.category)} · ${esc(p.direction)} · ${p.score || 0}점</small></div>
+        <span class="dist">${p.distance_km}km</span>
+      </div>`).join('') : '<p class="hint">장소 데이터가 없습니다.</p>';
+    body.querySelectorAll('.sort-row').forEach(row => row.addEventListener('click', () => {
+      const place = sorted.find(p => p.id === row.dataset.place);
+      if (place) showPlacePopover(place);
+      body.querySelectorAll('.sort-row').forEach(r => r.classList.remove('spotlight'));
+      row.classList.add('spotlight');
+    }));
+    popup.hidden = false;
+    $('sortListBtn').classList.add('active');
+  }
+  $('sortListBtn').addEventListener('click', () => {
+    const popup = $('sortListPopup');
+    if (!popup.hidden) { popup.hidden = true; $('sortListBtn').classList.remove('active'); }
+    else openSortList();
+  });
+  $('sortListClose').addEventListener('click', () => {
+    $('sortListPopup').hidden = true; $('sortListBtn').classList.remove('active');
+  });
+  document.querySelectorAll('#sortTabs button').forEach(btn =>
+    btn.addEventListener('click', () => {
+      sortMode = btn.dataset.sort;
+      document.querySelectorAll('#sortTabs button').forEach(b => b.classList.toggle('active', b === btn));
+      openSortList();
+    }));
 
   // 몰입형 HUD: 지도를 전체화면으로 두고 패널을 플로팅 오버레이로 전환한다.
   $('hudBtn').addEventListener('click', () => {
