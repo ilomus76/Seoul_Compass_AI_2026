@@ -57,7 +57,7 @@
     map.addLayer({ id: 'navroute-line', type: 'line', source: 'navroute',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': '#2f8f83', 'line-width': 6, 'line-opacity': .95 }});
-    map.easeTo({ center: coords[0], zoom: 16, pitch: 62, bearing: 0, duration: 600 });
+    map.easeTo({ center: coords[0], zoom: 17.5, pitch: 74, bearing: 0, duration: 600 });
   }
 
   /* ---------- 로컬 Canvas 3D 폴백 ---------- */
@@ -165,7 +165,7 @@
     if (provider === 'maplibre' && map && coords.length > 1) {
       const idx = Math.min(coords.length - 2, Math.floor(view.t * (coords.length - 1)));
       map.easeTo({ center: coords[idx], bearing: bearing(coords[idx], coords[idx + 1]),
-                   pitch: 65, zoom: 16, duration: 120 });
+                   pitch: 76, zoom: 18, duration: 120 });
     } else if (provider === 'canvas') {
       cancelAnimationFrame(anim);
       const tick = () => { drawFallback(); if (container && container.isConnected) anim = requestAnimationFrame(tick); };

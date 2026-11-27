@@ -1100,6 +1100,19 @@
       const step = timeline[pos.seg];
       speakGuide(`${from}에서 ${to}까지 ${modeWord} ${step ? step.duration_minutes + '분' : ''} 이동합니다. ${crowd ? `혼잡도 ${crowd}퍼센트입니다.` : ''}`);
     }
+    const nav3d = $('nav3dHud');
+    if (nav3d && !nav3d.hidden && state.selectedRoute) {
+      const next = route.nodes[pos.seg + 1];
+      const remain = nodes.slice(pos.seg).reduce((s, n) => s + (n.distance_km || 0), 0) * (1 - pos.frac);
+      $('nav3dDist').textContent = remain >= 1 ? `${remain.toFixed(1)}km` : `${Math.round(remain * 1000)}m`;
+      $('nav3dRoad').textContent = next ? `${next.place.name} 방면` : '목적지';
+      $('nav3dTime').textContent = new Date().toLocaleTimeString('ko-KR', { hour:'2-digit', minute:'2-digit', hour12:false });
+      const totalRemain = nodes.slice(pos.seg).reduce((s, n) => s + (n.distance_km || 0), 0);
+      $('nav3dRemain').textContent = `${totalRemain.toFixed(1)}km 남음`;
+      const b0 = nodes[pos.seg].place.bearing || 0, b1 = next ? (next.place.bearing || 0) : b0;
+      let diff = ((b1 - b0 + 540) % 360) - 180;
+      $('nav3dArrow').textContent = Math.abs(diff) < 20 ? '↑' : (diff > 0 ? '↱' : '↰');
+    }
     applySimMarker();
     if (pos.lat != null && pos.lng != null)
       SeoulMapHelper.updateSimMarker(pos.lat, pos.lng, `${modeWord} · ${to} 방향`);
@@ -1854,11 +1867,13 @@
     const stage = $('map3d');
     if (!state.map3dOn) {
       SeoulMap3D.destroy(); stage.hidden = true;
+      $('nav3dHud').hidden = true;
       document.body.classList.remove('sim3d');
       toast('3D 시뮬레이션을 종료했습니다.');
       return;
     }
     stage.hidden = false;
+    $('nav3dHud').hidden = false;
     document.body.classList.add('sim3d');
     const provider = await SeoulMap3D.init(stage, {
       segments: (state.routeGeometry && state.routeGeometry.segments) || [] });

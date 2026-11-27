@@ -1403,3 +1403,27 @@ body[data-theme="dark"] .roadview-panel,body[data-theme="dark"] .map-chat-panel 
 #mapChatBtn.active,#roadviewBtn.active { border-color:#0d8f86; color:#0d8f86; }
 .route-line.selected { stroke-width:4 !important; opacity:1; }
 
+
+.nav3d-hud { position:absolute; inset:0; z-index:16; pointer-events:none; font-family:inherit; }
+.nav3d-hud > div { pointer-events:auto; }
+.nav3d-turn { position:absolute; right:12px; bottom:74px; width:180px; padding:10px 12px;
+  border-radius:12px; background:linear-gradient(145deg,rgba(12,27,42,.94),rgba(20,54,74,.94));
+  color:#fff; display:flex; gap:10px; align-items:center; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+.nav3d-turn > span { font-size:34px; color:#4fd8ca; line-height:1; }
+.nav3d-turn b { display:block; font-size:20px; font-family:ui-monospace,monospace; color:#4fd8ca; }
+.nav3d-turn small { font-size:9px; color:#cfe0ea; }
+.nav3d-lanes { position:absolute; left:50%; transform:translateX(-50%); bottom:52px;
+  display:flex; gap:2px; background:rgba(12,27,42,.8); padding:4px 6px; border-radius:6px; }
+.nav3d-lanes i { width:22px; text-align:center; font-style:normal; color:#fff; font-size:14px;
+  background:rgba(255,255,255,.08); border-radius:3px; }
+.nav3d-lanes i:last-child { color:#4fd8ca; }
+.nav3d-speed { position:absolute; right:14px; top:60px; width:62px; height:62px; border-radius:50%;
+  background:#fff; border:6px solid #1a1a1a; color:#1a1a1a; display:grid; place-items:center;
+  box-shadow:0 6px 18px rgba(0,0,0,.3); }
+.nav3d-speed b { font-size:24px; font-family:ui-monospace,monospace; }
+.nav3d-speed span { position:absolute; top:-24px; font-size:9px; color:#ff5a4d; font-weight:800; }
+.nav3d-bottom { position:absolute; left:0; right:0; bottom:0; height:46px; display:flex;
+  align-items:center; justify-content:space-between; padding:0 18px; color:#fff;
+  background:linear-gradient(90deg,rgba(12,27,42,.9),rgba(12,27,42,.6)); font-size:13px; }
+.nav3d-bottom span:last-child { font-family:ui-monospace,monospace; color:#4fd8ca; }
+
