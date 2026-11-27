@@ -1434,3 +1434,63 @@ body[data-theme="dark"] .roadview-panel,body[data-theme="dark"] .map-chat-panel 
   transform:translateX(-50%); font:800 8px ui-monospace,monospace; color:#fff;
   background:#0c1b2a; border-radius:999px; padding:2px 7px; white-space:nowrap; }
 
+/* 자연스러운 전신 3D 캐릭터 (기존 박스형 스타일 덮어쓰기) */
+#me3dCharacter { width:64px; height:118px; filter:drop-shadow(0 6px 10px rgba(12,27,42,.28)); }
+#me3dCharacter .me3d-head {
+  left:20px; top:2px; width:24px; height:26px; border-radius:48% 48% 45% 45%;
+  background:radial-gradient(circle at 35% 28%,#ffe2c2,#e8b287 60%,#c8895a);
+  border:1.5px solid rgba(255,255,255,.85);
+  box-shadow:inset -3px -3px 6px rgba(120,60,20,.25), 0 2px 4px rgba(0,0,0,.15);
+}
+#me3dCharacter .me3d-head::before {
+  content:''; position:absolute; left:2px; right:2px; top:-2px; height:11px;
+  border-radius:50% 50% 30% 30%; background:linear-gradient(145deg,#3b2a22,#1c1410);
+}
+#me3dCharacter .me3d-head.avatar::before { display:none; }
+#me3dCharacter .me3d-head .eye {
+  top:12px; width:3px; height:4px; border-radius:50%; background:#22303f;
+  box-shadow:inset 0 -1px 0 rgba(255,255,255,.5);
+}
+#me3dCharacter .me3d-head .eye.l { left:6px } #me3dCharacter .me3d-head .eye.r { right:6px }
+#me3dCharacter .me3d-head::after {
+  content:''; position:absolute; left:9px; bottom:5px; width:6px; height:3px;
+  border-bottom:1.5px solid #a5594a; border-radius:0 0 6px 6px;
+}
+#me3dCharacter .me3d-torso {
+  left:19px; top:27px; width:26px; height:42px;
+  border-radius:12px 12px 9px 9px;
+  background:linear-gradient(100deg,#3aa79a,#1c776e 55%,#0e554f);
+  clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);
+  box-shadow:inset -5px -3px 8px rgba(0,0,0,.2), inset 3px 2px 6px rgba(255,255,255,.18);
+}
+#me3dCharacter .me3d-arm {
+  top:30px; width:8px; height:38px; border-radius:6px;
+  background:linear-gradient(90deg,#2f9a8d,#116156);
+  box-shadow:inset -2px -1px 4px rgba(0,0,0,.18);
+}
+#me3dCharacter .me3d-arm.l { left:11px; transform:rotate(8deg); transform-origin:top center; }
+#me3dCharacter .me3d-arm.r { right:11px; transform:rotate(-8deg); transform-origin:top center; }
+#me3dCharacter .me3d-arm::after { content:''; position:absolute; bottom:-2px; left:1px; right:1px;
+  height:8px; border-radius:50%; background:#e8b287; }
+#me3dCharacter .me3d-leg {
+  top:66px; width:10px; height:36px; border-radius:5px 5px 4px 4px;
+  background:linear-gradient(90deg,#344e6d,#16283f);
+  transform-origin:top center;
+}
+#me3dCharacter .me3d-leg.l { left:21px; transform:rotate(2deg); }
+#me3dCharacter .me3d-leg.r { right:21px; transform:rotate(-2deg); }
+#me3dCharacter .me3d-leg::after { content:''; position:absolute; bottom:-1px; left:-2px;
+  width:14px; height:6px; border-radius:4px; background:#111a26; }
+#me3dCharacter .me3d-shadow { left:10px; bottom:2px; width:44px; height:9px;
+  background:radial-gradient(ellipse,rgba(12,27,42,.32),transparent 70%); filter:blur(1px); }
+@keyframes breathe { 50%{transform:scaleY(1.03) translateY(-1px)} }
+@keyframes stepL { 0%{transform:rotate(2deg)} 50%{transform:rotate(-22deg)} 100%{transform:rotate(2deg)} }
+@keyframes stepR { 0%{transform:rotate(-2deg)} 50%{transform:rotate(22deg)} 100%{transform:rotate(-2deg)} }
+@keyframes armL { 0%{transform:rotate(8deg)} 50%{transform:rotate(-18deg)} 100%{transform:rotate(8deg)} }
+@keyframes armR { 0%{transform:rotate(-8deg)} 50%{transform:rotate(18deg)} 100%{transform:rotate(-8deg)} }
+#me3dCharacter .me3d-torso { animation:breathe 2.8s ease-in-out infinite; transform-origin:bottom center; }
+#me3dCharacter.walking .me3d-leg.l { animation:stepL .72s ease-in-out infinite; }
+#me3dCharacter.walking .me3d-leg.r { animation:stepR .72s ease-in-out infinite; }
+#me3dCharacter.walking .me3d-arm.l { animation:armL .72s ease-in-out infinite; }
+#me3dCharacter.walking .me3d-arm.r { animation:armR .72s ease-in-out infinite; }
+
