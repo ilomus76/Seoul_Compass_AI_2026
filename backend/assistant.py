@@ -10,6 +10,7 @@ import urllib.request
 from typing import Dict
 
 from .config import DATA_DIR
+from . import emergency as emergency_api
 from . import events as events_api
 from . import experiences as experiences_api
 from . import movies as movies_api
@@ -80,6 +81,13 @@ def answer(question: str, context: Dict | None = None) -> Dict:
     places = _load("sample_places.json")
     events = events_api.load_events()["events"]
     ctx = context or {}
+
+    # 주변 응급의료기관 (실제 API 우선)
+    if any(w in q for w in ("응급실", "응급의료", "가까운 병원", "근처 병원", "응급 병원")):
+        lat = float(ctx.get("latitude") or 37.5665)
+        lng = float(ctx.get("longitude") or 126.9780)
+        return {"text": emergency_api.summary(lat, lng), "source": "emergency_official",
+                "data": emergency_api.nearby(lat, lng, 5.0)}
 
     # 사회 문제(안전·차별·접근성·응급·주거·환경·정치·일반) 인식
     social_result = social.response(q)

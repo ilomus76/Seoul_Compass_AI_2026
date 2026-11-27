@@ -2850,6 +2850,47 @@
     $('vizStudio').hidden = true;
     $('vizStudioBtn').classList.remove('active');
   }
+  // 주변 응급의료기관 (실제 API 데이터만)
+  function showEmergencyOnMap(f) {
+    const pseudo = { id: `em-${f.id}`, name: f.name, category: 'hospital',
+      lat: f.lat, lng: f.lng, fee_krw: 0, hours: '확인 필요', rating: 0,
+      description: `${f.type} · ${f.tel || '전화 정보 없음'}`, source: '국립중앙의료원',
+      tags: [f.type, '응급의료'] };
+    if (!lastPlaces.some(p => p.id === pseudo.id)) lastPlaces.push(pseudo);
+    renderCurrentMap();
+    SeoulMapHelper.focusPlace(f.lat, f.lng);
+    $('emergencyPanel').hidden = true;
+    mapGuideSay(`${f.name}을 지도에 표시했습니다. 응급 상황이면 119에 먼저 신고하세요.`);
+  }
+  $('emergencyBtn').addEventListener('click', async () => {
+    $('emergencyPanel').hidden = false;
+    $('emergencyBody').innerHTML = '<p class="hint">응급의료기관을 조회하는 중입니다…</p>';
+    try {
+      const lat = Number($('lat').value) || 37.5665, lng = Number($('lng').value) || 126.9780;
+      const r = await request(`/api/emergency/nearby?latitude=${lat}&longitude=${lng}&radius_km=5`);
+      if (!r.count) {
+        $('emergencyBody').innerHTML = `<p class="warn">${esc(r.note)}</p>
+          <p class="hint">응급 상황에서는 즉시 119(구급·재난), 범죄는 112에 신고하세요.
+          <a href="${esc(r.status.source_url)}" target="_blank" rel="noopener noreferrer">데이터 출처 ↗</a></p>`;
+        return;
+      }
+      $('emergencyBody').innerHTML = `<p class="hint">${esc(r.status.source)} · 반경 ${r.radius_km}km 내 ${r.count}곳</p>
+        <table><thead><tr><th>기관</th><th>분류</th><th>거리</th><th>전화</th><th>주소</th><th></th></tr></thead><tbody>
+        ${r.facilities.map(f => `<tr><td><b>${esc(f.name)}</b></td><td>${esc(f.type)}</td>
+          <td>${f.distance_km}km</td><td>${esc(f.tel || '-')}</td><td>${esc(f.address)}</td>
+          <td><button type="button" class="ec-map" data-emergency="${esc(f.id)}">지도 표시</button></td></tr>`).join('')}
+        </tbody></table><p class="hint">※ ${esc(r.note)}</p>`;
+      $('emergencyBody').querySelectorAll('[data-emergency]').forEach(b =>
+        b.addEventListener('click', () => {
+          const f = r.facilities.find(x => x.id === b.dataset.emergency);
+          if (f) showEmergencyOnMap(f);
+        }));
+    } catch (err) {
+      $('emergencyBody').innerHTML = `<p class="warn">불러오지 못했습니다: ${esc(err.message)}</p>`;
+    }
+  });
+  $('emergencyClose').addEventListener('click', () => { $('emergencyPanel').hidden = true; });
+
   // 서울관광재단(비짓서울) 공식 데이터셋
   function showOfficialOnMap(a) {
     const cats = { '고궁':'attraction', '랜드마크':'night_view', '역사적 장소':'culture', '미술관&박물관':'culture' };
