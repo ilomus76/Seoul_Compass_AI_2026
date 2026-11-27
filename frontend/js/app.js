@@ -12,7 +12,7 @@
     watchId: null, scrubTimer: null, voice: null, listening: false,
     density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [], planCandidates: [], budgetPlan: null, events: [],
     sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
-    deviation: { lastAlert: 0, nearest: 0 },
+    deviation: { lastAlert: 0, nearest: 0 }, routeWizard: null,
     kakaoKey: null, kakaoFailed: false, routeProvider: 'auto', routeGeometry: null, voiceGuide: false, map3dOn: false,
     mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false, planOnly: false
   };
@@ -825,6 +825,31 @@
     }
     return '';
   }
+  // AI 가이드가 상황을 설명하고 시각화를 함께 출력
+  function aiGuideSay(text, viz) {
+    state.chat.push({ role:'bot', text, viz: viz || '' });
+    renderChat();
+    const guide = document.querySelector('.chat-guide');
+    if (guide) {
+      guide.classList.add('speaking');
+      setTimeout(() => guide.classList.remove('speaking'), 900);
+    }
+  }
+  function eventViz(kind, data) {
+    if (kind === 'voice') return `<div class="chat-viz"><div class="viz-title">음성 명령 인식</div>
+      <div class="viz-chips"><span>${esc((data && data.command) || '명령')}</span>
+      <span>실행 완료</span></div></div>`;
+    if (kind === 'a11y') return `<div class="chat-viz"><div class="viz-title">접근성 안내</div>
+      <div class="viz-chips"><span>고대비</span><span>큰 글씨</span><span>화면 낭독</span>
+      <span>키보드 단축키</span></div></div>`;
+    if (kind === 'deviation') return `<div class="chat-viz"><div class="viz-title">이탈 거리</div>
+      <div class="viz-bars"><i style="height:${Math.min(100, ((data && data.meters) || 0) / 10)}%;opacity:.9;background:#c4665a"></i>
+      <i style="height:30%;opacity:.35"></i></div>
+      <div class="viz-chips"><span>${(data && data.meters) || 0}m 이탈</span>
+      <span>복귀 권장</span></div></div>`;
+    return '';
+  }
+
   function renderChat() {
     const log = $('chatLog'); if (!log) return;
     log.innerHTML = (state.chat.length ? state.chat : [{ role:'bot', text:'여행 플랜에 대해 무엇이든 물어보세요. 여러 언어를 지원합니다.' }])
@@ -832,8 +857,71 @@
         <div class="bubble">${esc(m.text)}${m.viz || ''}</div></div>`).join('');
     log.scrollTop = log.scrollHeight;
   }
+  // 질문-답변형 경로 만들기 (AI가 단계별로 묻고 답을 모아 경로 생성)
+  const WIZARD_STEPS = [
+    { key:'place', q:'어디에서 출발할까요?', chips:['현재 위치', '서울시청', '직접 입력'] },
+    { key:'time', q:'언제, 몇 시에 시작할까요?', chips:['오늘 오후 2시', '내일 오전 9시', '직접 입력'] },
+    { key:'activity', q:'하고 싶은 활동을 알려 주세요.', chips:['등산 후 카페', '쇼핑과 식사', '야경 투어', '직접 입력'] },
+    { key:'transport', q:'이동수단은 어떻게 할까요?', chips:['도보 중심', '대중교통', '택시 포함'] },
+    { key:'budget', q:'예산과 기분을 알려 주세요.', chips:['5만원 · 차분', '3만원 · 피곤', '10만원 · 기쁨'] },
+  ];
+  function wizardViz(step) {
+    return `<div class="chat-viz"><div class="viz-title">경로 만들기 ${step + 1}/${WIZARD_STEPS.length}</div>
+      <div class="viz-bars">${WIZARD_STEPS.map((_, i) =>
+        `<i style="height:${i <= step ? 100 : 25}%;opacity:${i <= step ? .9 : .3}"></i>`).join('')}</div>
+      <div class="viz-chips">${WIZARD_STEPS.map((s, i) =>
+        `<span${i === step ? ' style="font-weight:800;text-decoration:underline"' : ''}>${esc(s.key)}</span>`).join('')}</div>
+      <div class="viz-chips">${WIZARD_STEPS[step].chips.map(c =>
+        `<button type="button" class="wizard-chip" data-answer="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`;
+  }
+  function startWizard() {
+    state.routeWizard = { active:true, step:0, answers:{} };
+    aiGuideSay('좋아요! 다섯 가지 질문에 답하면 맞춤 경로를 만들게요. 먼저 ' + WIZARD_STEPS[0].q,
+      wizardViz(0));
+  }
+  function wizardAdvance(answer) {
+    const w = state.routeWizard;
+    if (!w || !w.active) return false;
+    const step = WIZARD_STEPS[w.step];
+    w.answers[step.key] = answer;
+    state.chat.push({ role:'user', text: answer });
+    w.step++;
+    if (w.step >= WIZARD_STEPS.length) {
+      w.active = false;
+      const a = w.answers;
+      const place = a.place === '현재 위치' ? '' : (a.place === '서울시청' ? '서울시청' : a.place);
+      if (place) $('locationName').value = place;
+      if (a.place === '현재 위치') $('geoBtn').click();
+      if (a.time === '오늘 오후 2시') { $('date').value = new Date().toISOString().slice(0,10); }
+      else if (a.time === '내일 오전 9시') {
+        const d = new Date(); d.setDate(d.getDate() + 1); $('date').value = d.toISOString().slice(0,10);
+      }
+      const activity = a.activity === '직접 입력' ? '하고 싶은 활동' : a.activity;
+      $('question').value = `${a.time === '직접 입력' ? '' : a.time + ' '}${activity}`;
+      const budgetMatch = String(a.budget).match(/(\d+)만원/);
+      if (budgetMatch) $('budget').value = String(Number(budgetMatch[1]) * 10000);
+      const moodMap = { '차분':'calm', '피곤':'tired', '기쁨':'happy' };
+      const moodKey = Object.keys(moodMap).find(k => String(a.budget).includes(k));
+      if (moodKey) { state.mood = { mood: moodMap[moodKey], energy:'mid' };
+        localStorage.setItem('sc-mood', JSON.stringify(state.mood)); renderMoodAdvice(); }
+      const modes = a.transport === '대중교통' ? ['bus','subway']
+        : a.transport === '택시 포함' ? ['taxi','subway','walking'] : ['walking'];
+      document.querySelectorAll('.mode').forEach(x => { x.checked = modes.includes(x.value); });
+      aiGuideSay('답변을 모두 반영했어요. 이제 경로를 만들게요!',
+        `<div class="chat-viz"><div class="viz-title">선택한 조건</div>
+          <div class="viz-chips">${Object.entries(a).map(([k,v]) =>
+            `<span>${esc(k)}: ${esc(v)}</span>`).join('')}</div></div>`);
+      analyze();
+      return true;
+    }
+    aiGuideSay(WIZARD_STEPS[w.step].q, wizardViz(w.step));
+    return true;
+  }
+
   async function sendChat(text) {
     text = (text || '').trim(); if (!text) return;
+    if (state.routeWizard && state.routeWizard.active) { wizardAdvance(text); return; }
+    if (/경로 만들기|질문으로/.test(text)) { startWizard(); return; }
     $('chatInput').value = '';
     state.chat.push({ role:'user', text });
     $('chatThinking').hidden = false;
@@ -852,6 +940,10 @@
   $('chatForm').addEventListener('submit', (e) => { e.preventDefault(); sendChat($('chatInput').value); });
   document.querySelectorAll('#chatSuggest button').forEach(b =>
     b.addEventListener('click', () => sendChat(b.dataset.q)));
+  $('chatLog').addEventListener('click', (e) => {
+    const chip = e.target.closest('.wizard-chip');
+    if (chip) sendChat(chip.dataset.answer);
+  });
 
   /* ---------- 경로 시뮬레이션 ---------- */
   function simNodes() { return (state.selectedRoute && state.selectedRoute.nodes) || []; }
@@ -1552,7 +1644,13 @@
     }
   }
   function runVoiceCommand(raw) {
+    const handled = execVoiceCommand(raw);
+    if (handled) aiGuideSay(`음성 명령을 실행했습니다: ${raw}`, eventViz('voice', { command: raw }));
+    return handled;
+  }
+  function execVoiceCommand(raw) {
     const t = String(raw || '').toLowerCase();
+    if (has('경로 만들기', '질문으로')) { startWizard(); return true; }
     const has = (...w) => w.some(x => t.includes(x));
     if (has('접근성', 'accessibility')) { $('a11yBtn').click(); announce('접근성 모드를 전환했습니다.', true); return true; }
     if (has('지도', 'map')) { document.querySelector('.rail-nav [data-view="console"]').click(); announce('지도 화면입니다.', true); return true; }
@@ -1904,6 +2002,24 @@
   });
 
   // 기분 설문 → 맞춤 안내 & 경로 조건
+  // 무료 AI 미디어 생성 (제공자 선택)
+  async function generateMedia(kind) {
+    const prompt = $('mediaPrompt').value.trim();
+    if (!prompt) { toast('생성할 장면을 입력해 주세요.'); return; }
+    const provider = $('mediaProvider').value;
+    const out = $('mediaResult');
+    out.innerHTML = '생성 요청 중…';
+    try {
+      const r = await post(`/api/media/${kind}`, { prompt, provider });
+      if (r.error) { out.innerHTML = `${esc(r.error)}${r.fallback ? ` · 폴백: ${esc(r.fallback)}` : ''}`; return; }
+      if (r.base64) out.innerHTML = `<img src="data:${esc(r.mime || 'image/png')};base64,${r.base64}" style="max-width:100%;border-radius:10px"/>`;
+      else if (kind === 'image') out.innerHTML = `<a href="${esc(r.url)}" target="_blank" rel="noopener">이미지 열기 ↗</a>`;
+      else out.innerHTML = `<a href="${esc(r.url)}" target="_blank" rel="noopener">영상 생성 링크 ↗</a>${r.requires_key ? ' · 키 필요' : ''}`;
+    } catch (err) { out.textContent = err.message; }
+  }
+  $('mediaGenImage').addEventListener('click', () => generateMedia('image'));
+  $('mediaGenVideo').addEventListener('click', () => generateMedia('video'));
+
   // 첫 화면 AI 가이드 인트로 (자동 진행 후 기분 설문으로 전환)
   const INTRO_KEY = 'sc-intro';
   const introSteps = [
@@ -1923,11 +2039,47 @@
     $('introBar').style.width = `${((introIndex + 1) / introSteps.length) * 100}%`;
     $('introNext').textContent = introIndex === introSteps.length - 1 ? '시작하기' : '다음';
   }
+  const SEOUL_VIDEO_KEY = 'sc-seoul-video';
+  const seoulScenes = [
+    ['🧭', '서울을 360도로 스캔합니다', '출발지 주변의 관심 시설을 8개 방향으로 분석합니다.'],
+    ['grid', '관심 장소를 모읍니다', '업종·키워드·혼잡도로 후보 장소를 선별하고 거리순으로 정렬합니다.'],
+    ['route', '실제 도로 경로를 안내합니다', '빠른길 기준 도로 좌표와 이동수단 조합으로 코스를 만듭니다.'],
+    ['3D', '몰입형 3D 내비게이션', '지도·3D·텍스트 안내와 음성 가이드로 끝까지 동행합니다.'],
+  ];
+  let svIndex = 0, svTimer = null;
+  function showSeoulScene() {
+    const s = seoulScenes[svIndex];
+    const scene = $('svScene');
+    scene.innerHTML = s[0] === 'grid'
+      ? `<div class="sv-grid">${'<i></i>'.repeat(8)}</div>`
+      : s[0] === 'route' ? '<div class="sv-route"></div>'
+      : `<div class="sv-compass">${s[0]}</div>`;
+    $('svTitle').textContent = s[1]; $('svText').textContent = s[2];
+    $('svBar').style.width = `${((svIndex + 1) / seoulScenes.length) * 100}%`;
+    $('svNext').textContent = svIndex === seoulScenes.length - 1 ? '시작하기' : '다음';
+  }
+  function closeSeoulVideo() {
+    clearInterval(svTimer);
+    $('seoulVideo').hidden = true;
+    localStorage.setItem(SEOUL_VIDEO_KEY, '1');
+    if (!state.mood) $('moodSurvey').hidden = false;
+  }
+  $('svNext').addEventListener('click', () => {
+    if (svIndex >= seoulScenes.length - 1) { closeSeoulVideo(); return; }
+    svIndex++; showSeoulScene();
+  });
+  $('svSkip').addEventListener('click', closeSeoulVideo);
   function closeIntro() {
     clearInterval(introTimer);
     $('introScreen').hidden = true;
     localStorage.setItem(INTRO_KEY, '1');
-    if (!state.mood) $('moodSurvey').hidden = false;
+    if (!localStorage.getItem(SEOUL_VIDEO_KEY)) {
+      $('seoulVideo').hidden = false; svIndex = 0; showSeoulScene();
+      svTimer = setInterval(() => {
+        if (svIndex >= seoulScenes.length - 1) { closeSeoulVideo(); return; }
+        svIndex++; showSeoulScene();
+      }, 3800);
+    } else if (!state.mood) $('moodSurvey').hidden = false;
   }
   $('introNext').addEventListener('click', () => {
     if (introIndex >= introSteps.length - 1) { closeIntro(); return; }

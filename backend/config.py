@@ -26,6 +26,11 @@ HOST = os.getenv("HOST", "127.0.0.1")
 KAKAO_REST_API_KEY = os.getenv("KAKAO_REST_API_KEY", "")
 KAKAO_JAVASCRIPT_KEY = os.getenv("KAKAO_JAVASCRIPT_KEY", "")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "")
+GOOGLE_AI_API_KEY = os.getenv("GOOGLE_AI_API_KEY", "")
+HF_TOKEN = os.getenv("HF_TOKEN", "")
+TOGETHER_API_KEY = os.getenv("TOGETHER_API_KEY", "")
+FIREWORKS_API_KEY = os.getenv("FIREWORKS_API_KEY", "")
 
 # 검색 기본값 (AGENTS.md 5.2)
 DEFAULT_RADIUS_KM = 5.0

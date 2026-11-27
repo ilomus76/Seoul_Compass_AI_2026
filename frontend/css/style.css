@@ -1272,3 +1272,31 @@ body[data-theme="dark"].accessible-mode small { color:#d6e4f2 !important; }
 .deviation-popup p { margin:0 0 10px; color:var(--muted); }
 body[data-theme="dark"] .deviation-popup { background:linear-gradient(145deg,#2a1b23,#1b1520); }
 
+
+.seoul-video { position:fixed; inset:0; z-index:95; display:grid; place-items:center;
+  background:linear-gradient(135deg,#07121f,#14364a 55%,#07121f); }
+.seoul-video[hidden] { display:none; }
+.sv-stage { width:min(560px,92vw); text-align:center; color:#fff; padding:20px; }
+.sv-scene { position:relative; height:220px; margin-bottom:14px; border-radius:20px; overflow:hidden;
+  background:radial-gradient(circle at 50% 50%,rgba(79,216,202,.18),transparent 60%),#0c1b2a;
+  box-shadow:0 18px 50px rgba(0,0,0,.35); display:grid; place-items:center; }
+.sv-scene::before { content:''; position:absolute; width:170px; height:170px; border-radius:50%;
+  border:1px dashed rgba(79,216,202,.55); animation:markSpin 12s linear infinite; }
+.sv-scene::after { content:''; position:absolute; width:110px; height:110px; border-radius:50%;
+  border:2px solid rgba(184,145,78,.5); animation:livePulse 2.2s infinite; }
+.sv-compass { position:relative; z-index:2; font-size:42px; animation:floatY 2.6s ease-in-out infinite; }
+.sv-route { position:relative; z-index:2; width:80%; height:3px; background:linear-gradient(90deg,#4fd8ca,#b8914e);
+  border-radius:3px; animation:topSweep 2.6s linear infinite; }
+.sv-grid { position:relative; z-index:2; display:grid; grid-template-columns:repeat(4,26px); gap:12px; }
+.sv-grid i { width:26px; height:26px; border-radius:50%; background:rgba(79,216,202,.35);
+  border:2px solid #4fd8ca; animation:floatY 2s ease-in-out infinite; }
+.sv-grid i:nth-child(2n){animation-delay:.2s} .sv-grid i:nth-child(3n){animation-delay:.4s}
+.sv-stage .eyebrow { color:#4fd8ca; }
+.sv-stage h2 { font-size:19px; margin:0 0 8px; }
+.sv-stage p { font-size:11px; color:#bcd2df; min-height:36px; }
+.sv-progress { height:4px; border-radius:4px; background:rgba(255,255,255,.14); margin:14px 0; overflow:hidden; }
+.sv-progress i { display:block; height:100%; background:linear-gradient(90deg,#4fd8ca,#b8914e); transition:width .3s; }
+.sv-actions { display:flex; gap:6px; justify-content:center; }
+.wizard-chip { font-size:8px !important; padding:3px 7px !important; border-radius:999px !important;
+  border:1px solid #0d8f86 !important; background:rgba(13,143,134,.12) !important; color:#0d8f86 !important; }
+

@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, budget, density, events, geocode, history, itinerary, llm, optimizer, report, route_api, safety, schedule, weather
+from . import ai_parser, budget, density, events, geocode, history, itinerary, llm, media_api, optimizer, report, route_api, safety, schedule, weather
 from .config import FRONTEND_DIR, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
@@ -232,6 +232,28 @@ def get_weather(latitude: float = 37.5665, longitude: float = 126.9780, date: st
 def reverse_geocode(latitude: float = 37.5665, longitude: float = 126.9780) -> Dict:
     """현재 좌표의 장소명·주소를 조회한다(출처 명시)."""
     return geocode.reverse(round(latitude, 4), round(longitude, 4))
+
+
+@app.get("/api/media/providers")
+def media_providers() -> Dict:
+    """무료 이미지·영상 생성 제공자와 키 보유 상태."""
+    return media_api.status()
+
+
+@app.post("/api/media/image")
+def media_image(payload: Dict) -> Dict:
+    return media_api.image_url(payload.get("prompt", ""),
+                               payload.get("provider", "pollinations"),
+                               int(payload.get("width", 768)),
+                               int(payload.get("height", 768)))
+
+
+@app.post("/api/media/video")
+def media_video(payload: Dict) -> Dict:
+    return media_api.video_url(payload.get("prompt", ""),
+                               payload.get("provider", "pollinations"),
+                               int(payload.get("duration", 6)),
+                               payload.get("aspect", "16:9"))
 
 
 @app.get("/api/events")
