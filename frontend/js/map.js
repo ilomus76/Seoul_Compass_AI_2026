@@ -185,10 +185,30 @@
               if (ev && ev.stopPropagation) ev.stopPropagation();
               if (global.SeoulMapHelper.onPlaceClick) global.SeoulMapHelper.onPlaceClick(p);
             });
+            // 카카오 기본 라벨 대신 클릭 가능한 앱 라벨을 마커 노드에 붙인다.
+            const holder = img.parentElement;
+            if (holder && !holder.querySelector('.kakao-place-label')) {
+              const lab = document.createElement('button');
+              lab.type = 'button'; lab.className = 'kakao-place-label';
+              lab.textContent = p.name; lab.dataset.place = p.id;
+              lab.addEventListener('click', (ev) => {
+                if (ev && ev.stopPropagation) ev.stopPropagation();
+                if (global.SeoulMapHelper.onPlaceLabelClick)
+                  global.SeoulMapHelper.onPlaceLabelClick(p);
+              });
+              holder.appendChild(lab);
+            }
           });
         };
         setTimeout(bindMarkerNodes, 300);
         if (km.event && km.event.addListener) km.event.addListener(kakaoMap, 'idle', bindMarkerNodes);
+        // 지도(기본 라벨 포함) 클릭 시 좌표를 앱으로 전달해 가장 가까운 장소 상세를 연다.
+        if (km.event && km.event.addListener) km.event.addListener(kakaoMap, 'click', (mouseEvent) => {
+          const ll = mouseEvent && mouseEvent.getLatLng && mouseEvent.getLatLng();
+          if (!ll || !global.SeoulMapHelper.onMapClick) return;
+          global.SeoulMapHelper.onMapClick(ll.getLat ? ll.getLat() : ll.lat(),
+                                          ll.getLng ? ll.getLng() : ll.lng());
+        });
         // 행사 마커 (빨간 별) — 클릭 시 상세 팝업
         (data.events || []).forEach(ev => {
           const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">'

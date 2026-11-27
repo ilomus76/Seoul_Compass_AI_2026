@@ -142,7 +142,8 @@
       return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" fill="${sectorColors[i % 8]}" font-size="11" font-weight="700">${name}</text>`;
     }).join('');
 
-    const showLabels = (Number(data.zoom) || 1) >= 1.2;
+    // 기본 배율에서도 라벨을 보여 클릭으로 상세 정보를 열 수 있게 한다.
+    const showLabels = (Number(data.zoom) || 1) >= 1;
     const markerPoints = places.map((p) => {
       const r = Math.min(maxR, (p.distance_km / radius) * maxR);
       const [x, y] = point(cx, cy, r, p.bearing || 0);
@@ -285,7 +286,8 @@
       return `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" text-anchor="middle" fill="${sectorColors[i % 8]}" font-size="10" font-weight="700">${name} ${score}점</text>`;
     }).join('');
 
-    const showLabels = (Number(data.zoom) || 1) >= 1.2;
+    // 기본 배율에서도 라벨을 보여 클릭으로 상세 정보를 열 수 있게 한다.
+    const showLabels = (Number(data.zoom) || 1) >= 1;
     const markerPoints = places.map((p) => ({ ...p, ...geoProject(p.lat, p.lng, center, radius, extent) }));
     const labelIds = new Set([...markerPoints.slice(0, 6).map(p => p.id),
       ...(route && route.nodes ? route.nodes.map(n => n.place.id) : [])]);

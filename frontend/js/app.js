@@ -2526,6 +2526,22 @@
   }
   // 지도가 다시 그려지며 캐릭터 노드가 제거돼도 항상 다시 만들어 위치를 되돌린다.
   SeoulMapHelper.onMapMove = () => updateMe3D();
+  // 커스텀 라벨 오버레이 클릭 → 해당 장소 상세
+  SeoulMapHelper.onPlaceLabelClick = (p) => showPlacePopover(p);
+  // 카카오맵 기본 라벨을 클릭해도 가장 가까운 데이터 장소의 상세를 출력한다.
+  SeoulMapHelper.onMapClick = (lat, lng) => {
+    if (state.pickStart) {
+      applyPosition({ latitude: lat, longitude: lng, source: 'map' }, false);
+      state.pickStart = false;
+      $('pickStartBtn').classList.remove('active');
+      return;
+    }
+    const near = (state.currentPlaces || [])
+      .map(p => ({ p, d: geoDistance(lat, lng, p.lat, p.lng) }))
+      .filter(x => x.d <= 0.35)
+      .sort((a, b) => a.d - b.d)[0];
+    if (near) showPlacePopover(near.p);
+  };
 
   // 첫 화면용 큐레이션 데이터: 서울 관광 홍보영상·통계·하이라이트
   async function loadIntroContent() {
