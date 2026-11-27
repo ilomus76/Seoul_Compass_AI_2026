@@ -1443,6 +1443,43 @@
     ].map(([fn, desc]) => `<div class="pipeline-node"><div><b>${esc(fn)}</b><em>${esc(desc)}</em></div></div>`).join('');
   }
 
+  // 시각화 스튜디오: 차트 카드를 전체화면 그리드로 옮겨 구조를 재구성한다.
+  function closeVizStudio() {
+    const grid = $('vizStudioGrid'), origin = $('vizStudioOrigin');
+    if (!grid || !origin) return;
+    Array.from(grid.children).forEach(box => origin.appendChild(box));
+    $('vizStudio').hidden = true;
+    $('vizStudioBtn').classList.remove('active');
+  }
+  $('vizStudioBtn').addEventListener('click', () => {
+    const studio = $('vizStudio'), grid = $('vizStudioGrid'), origin = $('vizStudioOrigin');
+    if (!studio || !grid || !origin) return;
+    if (!studio.hidden) { closeVizStudio(); return; }
+    const panel = document.querySelector('.view-panel[data-panel="console"]');
+    if (!panel) return;
+    Array.from(panel.querySelectorAll('.chart-box')).forEach(box => grid.appendChild(box));
+    studio.hidden = false;
+    $('vizStudioBtn').classList.add('active');
+    grid.querySelectorAll('.chart-box').forEach(box => {
+      box.hidden = false;
+      const title = box.querySelector('.chart-title');
+      if (title && !title.dataset.bound) {
+        title.dataset.bound = '1'; title.title = '클릭하여 확대/축소';
+        title.addEventListener('click', () => box.classList.toggle('expanded'));
+      }
+    });
+  });
+  $('vizStudioClose').addEventListener('click', closeVizStudio);
+  document.querySelectorAll('#vizStudioNav button').forEach(btn =>
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#vizStudioNav button').forEach(b =>
+        b.classList.toggle('active', b === btn));
+      const cat = btn.dataset.cat;
+      document.querySelectorAll('#vizStudioGrid .chart-box').forEach(box => {
+        box.hidden = cat !== 'all' && box.dataset.cat !== cat;
+      });
+    }));
+
   // 스튜디오 레이아웃: 입력을 플로팅 패널로, 지도를 확장한다.
   $('layoutBtn').addEventListener('click', () => {
     const on = document.body.classList.toggle('layout-studio');
