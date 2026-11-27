@@ -246,20 +246,41 @@
     document.querySelectorAll('#compass .route-node').forEach((n, i) => n.classList.toggle('active', i === active));
   }
 
-  $('scrubSlider').addEventListener('input', () => updateScrub(Number($('scrubSlider').value)));
+  $('simHelpBtn').addEventListener('click', () => {
+    const pop = $('simHelpPop'); pop.hidden = !pop.hidden;
+    $('simHelpBtn').classList.toggle('active', !pop.hidden);
+  });
+  // 타임라인 시간을 경로 진행률로 바꿔 지도 마커·캐릭터를 실제로 움직인다.
+  function applyScrubToSim(minute) {
+    const lo = Number($('scrubSlider').min), hi = Number($('scrubSlider').max);
+    if (hi > lo) state.sim.progress = Math.max(0, Math.min(1, (minute - lo) / (hi - lo)));
+    state.sim.playing = true;
+    updateSimUI();
+  }
+  $('scrubSlider').addEventListener('input', () => {
+    const v = Number($('scrubSlider').value);
+    updateScrub(v);
+    applyScrubToSim(v);
+  });
   $('scrubPlay').addEventListener('click', () => {
     if (state.scrubTimer) {
       clearInterval(state.scrubTimer); state.scrubTimer = null;
-      $('scrubPlay').textContent = '▶ 재생'; return;
+      state.sim.playing = false;
+      $('scrubPlay').textContent = '▶ 재생';
+      updateSimUI();
+      return;
     }
     const lo = Number($('scrubSlider').min), hi = Number($('scrubSlider').max);
     if (lo >= hi) { toast('재생할 일정이 없습니다.'); return; }
+    simPause();  // 독립 시뮬레이션 타이머와 충돌하지 않게 정지
     $('scrubPlay').textContent = '❚❚ 정지';
+    state.sim.playing = true;
     state.scrubTimer = setInterval(() => {
       let v = Number($('scrubSlider').value) + 5;
       if (v > hi) v = lo;
       $('scrubSlider').value = v;
       updateScrub(v);
+      applyScrubToSim(v);
     }, 120);
   });
 
@@ -1042,10 +1063,12 @@
       }
     }
 
-    const a = SeoulCompassMap.projectForSim(nodes[seg].place, start, cfg.radius);
-    const b = nodes[seg + 1]
-      ? SeoulCompassMap.projectForSim(nodes[seg + 1].place, start, cfg.radius) : a;
-    return { seg, frac, x: a.x + (b.x - a.x) * frac, y: a.y + (b.y - a.y) * frac };
+    const pa = nodes[seg].place, pb = nodes[seg + 1] ? nodes[seg + 1].place : pa;
+    const a = SeoulCompassMap.projectForSim(pa, start, cfg.radius);
+    const b = nodes[seg + 1] ? SeoulCompassMap.projectForSim(pb, start, cfg.radius) : a;
+    return { seg, frac, x: a.x + (b.x - a.x) * frac, y: a.y + (b.y - a.y) * frac,
+      lat: (pa.lat || 0) + ((pb.lat || pa.lat || 0) - (pa.lat || 0)) * frac,
+      lng: (pa.lng || 0) + ((pb.lng || pa.lng || 0) - (pa.lng || 0)) * frac };
   }
 
   function simLog(message) {
@@ -1161,8 +1184,15 @@
     }
     applySimMarker();
     updateMe3D();
-    if (pos.lat != null && pos.lng != null)
+    if (pos.lat != null && pos.lng != null) {
       SeoulMapHelper.updateSimMarker(pos.lat, pos.lng, `${modeWord} · ${to} 방향`);
+      // 시뮬레이션 중에는 지도 중심을 이동 위치로 따라가 캐릭터가 화면에 남게 한다.
+      if (state.sim.playing && state.mapMode === 'geo' && !state.map3dOn) {
+        const c = SeoulMapHelper.getCenter && SeoulMapHelper.getCenter();
+        if (!c || Math.abs(c.lat - pos.lat) > 0.004 || Math.abs(c.lng - pos.lng) > 0.004)
+          SeoulMapHelper.focusPlace(pos.lat, pos.lng);
+      }
+    }
     const live = document.querySelector('#compass #simLiveLabel');
     if (live) {
       live.setAttribute('x', (pos.x + 12).toFixed(1));

@@ -313,6 +313,11 @@
     focusPlace: (lat, lng) => { if (kakaoMap) kakaoMap.setCenter(new window.kakao.maps.LatLng(lat, lng)); },
     isKakao: () => !!kakaoMap,
     getMap: () => kakaoMap,
+    getCenter: () => {
+      if (!kakaoMap || !kakaoMap.getCenter) return null;
+      const c = kakaoMap.getCenter();
+      return { lat: c.getLat ? c.getLat() : c.lat(), lng: c.getLng ? c.getLng() : c.lng() };
+    },
     onMapMove: null,
     fitRadius: (km) => {
       if (!kakaoMap || !window.kakao) return;

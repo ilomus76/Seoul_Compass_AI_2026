@@ -1840,3 +1840,14 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
 #me3dCharacter.walking .me3d-arm.l { transform-origin:50% 0; animation:armL .7s ease-in-out infinite; }
 #me3dCharacter.walking .me3d-arm.r { transform-origin:50% 0; animation:armR .7s ease-in-out infinite; }
 
+
+.sim-help-pop { position:fixed; left:14px; bottom:92px; z-index:70; width:min(360px,90vw);
+  padding:14px 16px; border:1px solid rgba(79,216,202,.35); border-radius:14px;
+  background:rgba(8,22,34,.97); color:#e8f4f7; box-shadow:0 14px 40px rgba(0,0,0,.5); }
+.sim-help-pop[hidden] { display:none !important; }
+.sim-help-pop b { color:#6ee7d6; }
+.sim-help-pop p { font-size:11px; line-height:1.6; color:#cfe0ea; margin:8px 0; }
+.sim-help-pop ul { margin:0; padding-left:18px; font-size:11px; line-height:1.7; color:#bcd2df; }
+.sim-help-pop .hint { color:#8ea8b5; font-size:10px; }
+#simHelpBtn.active { border-color:#4fd8ca !important; color:#6ee7d6 !important; }
+
