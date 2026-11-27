@@ -1279,6 +1279,36 @@
   }
   SeoulMapHelper.onEventClick = showEventPopover;
 
+  // 내 위치 마커 안내 팝업 (GPS 출처·정확도·주변 장소)
+  async function showMePopover() {
+    const box = $('mePopover'); if (!box) return;
+    box.hidden = false;
+    const g = state.gps || {};
+    const lat = Number($('lat').value) || 37.5665;
+    const lng = Number($('lng').value) || 126.9780;
+    const radius = Number($('radius').value) || 5;
+    const near = (lastPlaces || []).slice().sort((a, b) => a.distance_km - b.distance_km);
+    const source = ({ gps: 'GPS 위성', ip: 'IP 추정', manual: '수동 지정' })[g.source] || '수동 지정';
+    let place = { name: '조회 중…', source: '-' };
+    try { place = await request(`/api/reverse-geocode?latitude=${lat}&longitude=${lng}`); }
+    catch (err) { place = { name: '주소 조회 실패', source: '-' }; }
+    box.innerHTML = `<button type="button" class="pop-close" aria-label="닫기">×</button>
+      <b>내 위치</b><div class="pop-sub">${source} · ${new Date().toLocaleTimeString('ko-KR', { hour12: false })}</div>
+      <div class="detail-grid">
+        <div style="grid-column:1/-1"><b>현재 장소</b><span>${esc(place.name || '-')} <small>(${esc(place.source || '-')})</small></span></div>
+        <div><b>위도</b><span>${lat.toFixed(4)}</span></div>
+        <div><b>경도</b><span>${lng.toFixed(4)}</span></div>
+        <div><b>측정 오차</b><span>${g.accuracy ? `${g.accuracy}m` : '정보 없음'}</span></div>
+        <div><b>검색 반경</b><span>${radius}km</span></div>
+        <div><b>주변 장소</b><span>${near.length}곳</span></div>
+        <div><b>가장 가까운 곳</b><span>${near[0] ? `${esc(near[0].name)} · ${near[0].distance_km}km` : '-'}</span></div>
+      </div>
+      <p class="pop-desc">이 위치를 중심으로 8개 방향(북·북동·동·남동·남·남서·서·북서)을 스캔합니다. 마커를 클릭하면 장소별 상세를 볼 수 있습니다.</p>
+      <div class="detail-actions"><button type="button" class="ghost pop-close">닫기</button></div>`;
+    box.querySelectorAll('.pop-close').forEach(b => b.addEventListener('click', () => { box.hidden = true; }));
+  }
+  SeoulMapHelper.onMeClick = showMePopover;
+
   // 지도 마커를 클릭하면 장소 상세를 띄운다(출발지 선택 모드에서는 제외).
   function showPlacePopover(place) {
     const box = $('placePopover'); if (!box || !place) return;
@@ -1324,6 +1354,8 @@
   SeoulMapHelper.onPlaceClick = showPlacePopover;
 
   $('compass').addEventListener('click', (e) => {
+    const meMarkerEl = e.target.closest && e.target.closest('.me-marker');
+    if (meMarkerEl && !state.pickStart) { showMePopover(); return; }
     const eventMarker = e.target.closest && e.target.closest('.event-marker');
     if (eventMarker && !state.pickStart) {
       const ev = state.events.find(x => x.id === eventMarker.dataset.event);

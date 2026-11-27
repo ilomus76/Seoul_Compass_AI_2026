@@ -39,7 +39,8 @@
     const stroke = dark ? '#4a5368' : '#b8914e';
     const ink = dark ? '#eef3ff' : '#16233c';
     const subInk = dark ? '#96a3b9' : '#7a8496';
-    return `<g class="me-marker">
+    return `<g class="me-marker" data-me="1">
+      <circle cx="${cx}" cy="${cy}" r="18" fill="transparent" class="me-hit"/>
       <circle class="start-pulse" cx="${cx}" cy="${cy}" r="10"/>
       <circle cx="${cx}" cy="${cy}" r="11" fill="#b8914e" opacity=".18"/>
       <circle cx="${cx}" cy="${cy}" r="6" fill="#b8914e" stroke="var(--panel-solid)" stroke-width="2"/>

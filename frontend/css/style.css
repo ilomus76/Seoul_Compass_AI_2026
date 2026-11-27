@@ -931,3 +931,45 @@ body.hud-mode .rail-right { z-index:31; }
 .event-popover b { color:#f0665a; }
 .event-marker { cursor:pointer; }
 
+
+/* 플랜 워크플로 — 단계형 카드 구조 */
+.view-panel[data-panel="planner"] { counter-reset:planstep; }
+.planner-hero { border-radius:16px; padding:12px 14px; margin-bottom:12px;
+  background:linear-gradient(135deg,#0c1b2a,#14364a); color:#fff; box-shadow:var(--shadow); }
+.planner-hero .eyebrow { color:#4fd8ca; margin:0 0 4px; }
+.planner-hero h3 { margin:0 0 10px; font-size:15px; }
+.planner-steps { display:flex; gap:5px; flex-wrap:wrap; }
+.planner-steps span { font-size:8px; font-weight:700; color:#bcd2df;
+  background:rgba(255,255,255,.10); border-radius:999px; padding:3px 8px; }
+.planner-steps span::before { content:'◆'; color:#4fd8ca; margin-right:5px; font-size:6px; }
+.view-panel[data-panel="planner"] .inner-section {
+  position:relative; counter-increment:planstep;
+  border:1px solid var(--line); border-radius:16px; padding:12px 12px 12px 44px;
+  margin-bottom:11px; background:linear-gradient(155deg,#fff,#fbfcfd);
+  box-shadow:0 5px 18px rgba(12,27,42,.05);
+}
+body[data-theme="dark"] .view-panel[data-panel="planner"] .inner-section {
+  background:linear-gradient(155deg,#122035,#0e1a2b);
+}
+.view-panel[data-panel="planner"] .inner-section::before {
+  content:counter(planstep); position:absolute; left:12px; top:14px;
+  width:24px; height:24px; border-radius:8px; display:grid; place-items:center;
+  background:linear-gradient(135deg,#0d8f86,#0c1b2a); color:#fff;
+  font:800 10px ui-monospace,monospace;
+}
+.view-panel[data-panel="planner"] .inner-section::after {
+  content:''; position:absolute; left:23px; top:44px; bottom:-12px; width:1px;
+  background:linear-gradient(180deg,rgba(13,143,134,.4),transparent);
+}
+.view-panel[data-panel="planner"] .inner-section:last-child::after { display:none; }
+.view-panel[data-panel="planner"] .section-head {
+  border-bottom:1px solid var(--line); padding-bottom:7px; margin-bottom:8px;
+}
+.view-panel[data-panel="planner"] .section-head h2 { font-size:13px; }
+.view-panel[data-panel="planner"] .section-head .badge {
+  background:rgba(13,143,134,.12); color:#0d8f86; border-radius:999px;
+  padding:3px 8px; font-size:9px; font-weight:700;
+}
+.view-panel[data-panel="planner"] .detail-panel,
+.view-panel[data-panel="planner"] .itinerary-summary { box-shadow:none; }
+

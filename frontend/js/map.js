@@ -131,6 +131,19 @@
             + encodeURIComponent(svg), new km.Size(28, 28), { offset: new km.Point(14, 14) });
           const me = new km.Marker({ position: mePos, image, title: '내 위치 · 실시간' });
           me.setMap(kakaoMap); kakaoOverlays.push(me);
+          const openMe = (ev) => {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            if (global.SeoulMapHelper.onMeClick) global.SeoulMapHelper.onMeClick();
+          };
+          if (km.event && km.event.addListener) km.event.addListener(me, 'click', openMe);
+          setTimeout(() => {
+            const icons = Array.from(mapEl.querySelectorAll('img'))
+              .filter(i => i.src.indexOf('data:image/svg') >= 0 && i.width === 28);
+            icons.forEach(img => { if (!img.dataset.meBound) {
+              img.dataset.meBound = '1'; img.style.cursor = 'pointer';
+              img.addEventListener('click', openMe);
+            }});
+          }, 350);
         }
         // 장소 마커
         kakaoPlaceMarkers = [];
@@ -261,5 +274,5 @@
   }
 
   global.SeoulMapHelper = { useCurrentLocation, watchPosition, stopWatch, screenToLatLng, ipFallback, useKakaoMap,
-    onPlaceClick: null, onEventClick: null, updateSimMarker, clearSimMarker };
+    onPlaceClick: null, onEventClick: null, onMeClick: null, updateSimMarker, clearSimMarker };
 })(window);
