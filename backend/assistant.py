@@ -10,6 +10,7 @@ import urllib.request
 from typing import Dict
 
 from .config import DATA_DIR
+from . import bus_transit as bus_api
 from . import emergency as emergency_api
 from . import events as events_api
 from . import experiences as experiences_api
@@ -217,6 +218,13 @@ def answer(question: str, context: Dict | None = None) -> Dict:
             f"{p['name']} " + "/".join(f"{x['name']} {x['price_krw']}원" for x in p["products"][:2])
             for p in priced)
         return {"text": text, "source": "sample_places"}
+
+    # 실제 버스 정류소·노선
+    if any(w in q for w in ("버스정류장", "정류장", "근처 버스", "버스 노선", "실제 버스")):
+        lat = float(ctx.get("latitude") or 37.5665)
+        lng = float(ctx.get("longitude") or 126.9780)
+        return {"text": bus_api.summary(lat, lng), "source": "seoul_bus_api",
+                "data": bus_api.nearby_stops(lat, lng, 1.0)}
 
     # 이동수단
     if any(w in q for w in ("지하철", "버스", "택시", "이동", "교통")):

@@ -1330,8 +1330,15 @@
         renderEvents(ev);
       } catch (err) { state.events = []; renderEvents(null); }
       try {
-        const t = await request(`/api/transit?latitude=${cfg.lat}&longitude=${cfg.lng}&radius_km=${cfg.radius}`);
-        state.transitStops = t.stops || [];
+        // 실제 버스 정류소를 우선 사용하고,키가 없을 때만 샘플로 표시한다.
+        const b = await request(`/api/bus/stops?latitude=${cfg.lat}&longitude=${cfg.lng}&radius_km=${Math.min(cfg.radius, 1)}`);
+        if (b.count) {
+          state.transitStops = b.stops.map(s => ({ ...s, type: 'bus',
+            lines: s.lines || [], interval_min: s.interval || null, source: '실제 버스정보시스템' }));
+        } else {
+          const t = await request(`/api/transit?latitude=${cfg.lat}&longitude=${cfg.lng}&radius_km=${cfg.radius}`);
+          state.transitStops = (t.stops || []).map(s => ({ ...s, source: '샘플 대중교통 데이터' }));
+        }
       } catch (err) { state.transitStops = []; }
       const activities = state.parsed.activities;
       if (!activities.length) {
@@ -2850,6 +2857,61 @@
     $('vizStudio').hidden = true;
     $('vizStudioBtn').classList.remove('active');
   }
+  // 실제 버스 정류소·노선 (서울시 버스정보시스템)
+  let busStopsData = [];
+  function showBusStopOnMap(s) {
+    const pseudo = { ...s, id: s.id || s.arsId, category: 'bus',
+      type: 'bus', lines: s.lines || [], distance_km: s.distance_km };
+    if (!state.transitStops.some(x => x.id === pseudo.id)) state.transitStops.push(pseudo);
+    renderCurrentMap();
+    SeoulMapHelper.focusPlace(s.lat, s.lng);
+    $('busDataPanel').hidden = true;
+    mapGuideSay(`${s.name} 정류소를 지도에 표시했습니다.`);
+  }
+  async function showBusRoutes(arsId) {
+    const box = $('busRoutesDetail');
+    if (!box) return;
+    box.innerHTML = '<p class="hint">경유 노선을 조회하는 중입니다…</p>';
+    try {
+      const r = await request(`/api/bus/routes?arsId=${encodeURIComponent(arsId)}`);
+      box.innerHTML = r.count
+        ? `<h3>경유 노선 ${r.count}개</h3><table><thead><tr><th>노선</th><th>유형</th><th>첫차</th><th>막차</th><th>배차</th><th>방향</th></tr></thead><tbody>
+          ${r.routes.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.type)}</td><td>${esc(x.first)}</td>
+            <td>${esc(x.last)}</td><td>${esc(x.interval)}</td><td>${esc(x.direction)}</td></tr>`).join('')}
+          </tbody></table><p class="hint">※ ${esc(r.note)}</p>`
+        : `<p class="warn">${esc(r.note)}</p>`;
+    } catch (err) { box.innerHTML = `<p class="warn">조회 실패: ${esc(err.message)}</p>`; }
+  }
+  $('busDataBtn').addEventListener('click', async () => {
+    $('busDataPanel').hidden = false;
+    $('busDataBody').innerHTML = '<p class="hint">실제 정류소를 조회하는 중입니다…</p><div id="busRoutesDetail"></div>';
+    try {
+      const lat = Number($('lat').value) || 37.5665, lng = Number($('lng').value) || 126.9780;
+      const r = await request(`/api/bus/stops?latitude=${lat}&longitude=${lng}&radius_km=1`);
+      busStopsData = r.stops || [];
+      $('busDataBody').innerHTML = `<p class="hint">${esc(r.note)}
+        <a href="${esc(r.status.source_urls.station)}" target="_blank" rel="noopener noreferrer">데이터 출처 ↗</a></p>
+        ${r.count ? `<table><thead><tr><th>정류소</th><th>번호</th><th>거리</th><th>첫차</th><th>막차</th><th></th></tr></thead><tbody>
+        ${r.stops.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.arsId)}</td>
+          <td>${s.distance_km}km</td><td>${esc(s.first || '-')}</td><td>${esc(s.last || '-')}</td>
+          <td><button type="button" class="ec-map" data-stop-map="${esc(s.id)}">지도</button>
+          <button type="button" class="ec-map" data-stop-routes="${esc(s.arsId)}">노선</button></td></tr>`).join('')}
+        </tbody></table>` : '<p class="warn">실제 정류소 데이터가 없습니다. SEOUL_BUS_API_KEY를 확인하세요.</p>'}
+        <div id="busRoutesDetail"></div>`;
+      $('busDataBody').querySelectorAll('[data-stop-map]').forEach(b =>
+        b.addEventListener('click', () => {
+          const s = busStopsData.find(x => x.id === b.dataset.stopMap);
+          if (s) showBusStopOnMap(s);
+        }));
+      $('busDataBody').querySelectorAll('[data-stop-routes]').forEach(b =>
+        b.addEventListener('click', () => showBusRoutes(b.dataset.stopRoutes)));
+      mapGuideSay('서울시 실제 버스 정류소 데이터를 조회했습니다.');
+    } catch (err) {
+      $('busDataBody').innerHTML = `<p class="warn">불러오지 못했습니다: ${esc(err.message)}</p>`;
+    }
+  });
+  $('busDataClose').addEventListener('click', () => { $('busDataPanel').hidden = true; });
+
   // 서울 열린데이터광장 (일반 키 / 지하철 키)
   async function runSeoulOpenQuery(service, start, end, extra) {
     const out = $('seoulOpenResult'); if (!out) return;
