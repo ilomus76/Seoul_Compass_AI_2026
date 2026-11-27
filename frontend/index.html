@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=132" />
+  <link rel="stylesheet" href="/css/style.css?v=133" />
 </head>
 <body data-theme="light">
   <!-- 첫 화면: AI 여행가이드 인트로 -->
@@ -175,11 +175,36 @@
           <button class="primary" type="submit">보내기</button></form>
       </div>
       <div id="me3dTemplate" class="me3d-character" hidden>
-        <div class="me3d-head"><i class="eye l"></i><i class="eye r"></i></div>
-        <div class="me3d-torso"></div><div class="me3d-arm l"></div><div class="me3d-arm r"></div>
-        <div class="me3d-leg l"></div><div class="me3d-leg r"></div>
-        <div class="me3d-vehicle"><span id="me3dVehicleLabel">도보</span></div>
-        <div class="me3d-shadow"></div>
+        <svg class="me3d-svg" viewBox="0 0 64 112" aria-hidden="true">
+          <ellipse class="me3d-shadow" cx="32" cy="105" rx="17" ry="4" />
+          <g class="me3d-vehicle">
+            <rect x="6" y="40" width="52" height="34" rx="11" />
+            <circle cx="18" cy="76" r="5" /><circle cx="46" cy="76" r="5" />
+            <text class="me3d-vehicle-label" x="32" y="61" text-anchor="middle">도보</text>
+          </g>
+          <g class="me3d-body">
+            <g class="me3d-leg l"><path d="M26 66 Q24 84 23 98 Q23 103 28 103 Q32 103 32 98 L33 66 Z" /></g>
+            <g class="me3d-leg r"><path d="M32 66 L35 98 Q35 103 40 103 Q45 103 44 98 Q43 84 38 66 Z" /></g>
+            <g class="me3d-arm l"><path d="M20 40 Q13 50 14 64 Q14 69 18 68 Q22 66 22 61 L27 43 Z" /></g>
+            <g class="me3d-arm r"><path d="M44 40 Q51 50 50 64 Q50 69 46 68 Q42 66 42 61 L37 43 Z" /></g>
+            <g class="me3d-torso">
+              <path class="me3d-jacket" d="M22 34 Q32 30 42 34 L46 62 Q46 70 38 71 L26 71 Q18 70 18 62 Z" />
+              <path class="me3d-shirt" d="M28 33 L32 42 L36 33 Q32 30 28 33 Z" />
+              <path class="me3d-belt" d="M19 62 Q32 67 45 62 L45 66 Q32 71 19 66 Z" />
+            </g>
+            <g class="me3d-head">
+              <path class="me3d-neck" d="M28 30 L36 30 L36 36 L28 36 Z" />
+              <ellipse class="me3d-face" cx="32" cy="20" rx="11" ry="12" />
+              <path class="me3d-hair" d="M21 19 Q20 6 32 6 Q44 6 43 19 Q39 13 32 13 Q25 13 21 19 Z" />
+              <g class="me3d-face-detail">
+                <circle cx="28" cy="21" r="1.4" /><circle cx="36" cy="21" r="1.4" />
+                <path d="M29 26 Q32 29 35 26" />
+              </g>
+              <image class="me3d-avatar-img" x="21" y="8" width="22" height="24"
+                preserveAspectRatio="xMidYMid slice" href="" />
+            </g>
+          </g>
+        </svg>
       </div>
       <div id="mapAiGuide" class="map-ai-guide" title="AI 가이드 안내 열기">
         <div class="mag-orb"><i class="mag-eye l"></i><i class="mag-eye r"></i><span class="mag-ring"></span></div>
@@ -625,16 +650,16 @@
       <button class="primary" type="submit">보내기</button></form>
   </section>
 
-  <script src="/js/charts.js?v=132"></script>
-  <script src="/js/compass.js?v=132"></script>
-  <script src="/js/map.js?v=132"></script>
-  <script src="/js/roadview.js?v=132"></script>
-  <script src="/js/real3d.js?v=132"></script>
-  <script src="/js/map3d.js?v=132"></script>
-  <script src="/js/schedule.js?v=132"></script>
-  <script src="/js/route.js?v=132"></script>
-  <script src="/js/history.js?v=132"></script>
-  <script src="/js/i18n.js?v=132"></script>
-  <script src="/js/app.js?v=132"></script>
+  <script src="/js/charts.js?v=133"></script>
+  <script src="/js/compass.js?v=133"></script>
+  <script src="/js/map.js?v=133"></script>
+  <script src="/js/roadview.js?v=133"></script>
+  <script src="/js/real3d.js?v=133"></script>
+  <script src="/js/map3d.js?v=133"></script>
+  <script src="/js/schedule.js?v=133"></script>
+  <script src="/js/route.js?v=133"></script>
+  <script src="/js/history.js?v=133"></script>
+  <script src="/js/i18n.js?v=133"></script>
+  <script src="/js/app.js?v=133"></script>
 </body>
 </html>

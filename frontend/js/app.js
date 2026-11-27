@@ -1109,7 +1109,7 @@
       ['walking','bus','subway','taxi','ktx'].forEach(m => meEl.classList.remove('mode-' + m));
       meEl.classList.add('mode-' + simMode);
       meEl.classList.toggle('walking', !!state.sim.playing);
-      const lbl = meEl.querySelector('.me3d-vehicle span');
+      const lbl = meEl.querySelector('.me3d-vehicle-label') || meEl.querySelector('.me3d-vehicle span');
       if (lbl) lbl.textContent = modeWord;
     }
     const remaining = nodes.slice(pos.seg).reduce((s, n) => s + (n.distance_km || 0), 0) * (1 - pos.frac);
@@ -2483,7 +2483,12 @@
     }
     const avatar = localStorage.getItem('sc-avatar');
     const head = el.querySelector('.me3d-head');
-    if (avatar) { head.style.setProperty('--me-avatar', `url(${avatar})`); head.classList.add('avatar'); }
+    if (avatar) {
+      head.style.setProperty('--me-avatar', `url(${avatar})`);
+      head.classList.add('avatar');
+      const img = el.querySelector('.me3d-avatar-img');
+      if (img) img.setAttribute('href', avatar);
+    }
     // GPS 좌표를 지도 화면 픽셀로 투영해 캐릭터를 고정한다.
     const g = state.gps || {};
     const simPos = state.sim && state.sim.playing ? state.simPos : null;

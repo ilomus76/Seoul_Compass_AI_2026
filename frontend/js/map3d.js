@@ -151,7 +151,7 @@
     ['walking', 'bus', 'subway', 'taxi', 'ktx'].forEach(m => userEl.classList.remove('mode-' + m));
     if (mode) userEl.classList.add('mode-' + mode);
     userEl.classList.toggle('walking', !!mode);
-    const label = userEl.querySelector('.me3d-vehicle span');
+    const label = userEl.querySelector('.me3d-vehicle-label') || userEl.querySelector('.me3d-vehicle span');
     if (label) label.textContent = ({ walking:'도보', bus:'버스', subway:'전철',
       taxi:'택시', ktx:'KTX' })[mode] || mode || '도보';
     if (provider === 'maplibre' && map) {

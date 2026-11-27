@@ -1793,3 +1793,47 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
   padding:3px 7px; cursor:pointer; white-space:nowrap; box-shadow:0 2px 6px rgba(0,0,0,.18); }
 .kakao-place-label:hover { background:#4fd8ca; border-color:#1c776e; color:#04141d; }
 
+
+/* 인물 실루엣 SVG 캐릭터 (이전 div 조합 스타일 덮어쓰기) */
+#me3dCharacter { width:46px !important; height:80px !important; overflow:visible; }
+#me3dCharacter .me3d-svg { width:100%; height:100%; display:block; overflow:visible; }
+#me3dCharacter .me3d-head, #me3dCharacter .me3d-torso,
+#me3dCharacter .me3d-arm, #me3dCharacter .me3d-leg,
+#me3dCharacter .me3d-vehicle, #me3dCharacter .me3d-shadow {
+  position:static !important; left:auto !important; top:auto !important; right:auto !important;
+  width:auto !important; height:auto !important; min-width:0 !important; min-height:0 !important;
+  border:0 !important; border-radius:0 !important; background:none !important;
+  background-image:none !important; box-shadow:none !important; padding:0 !important; margin:0 !important;
+  display:block; transform-box:fill-box;
+}
+#me3dCharacter .me3d-shadow { fill:rgba(12,27,42,.26); }
+#me3dCharacter .me3d-head .me3d-neck { fill:#d9a77e; }
+#me3dCharacter .me3d-head .me3d-face { fill:#f0c49c; stroke:rgba(120,70,40,.25); stroke-width:1; }
+#me3dCharacter .me3d-head .me3d-hair { fill:#33251f; }
+#me3dCharacter .me3d-face-detail circle { fill:#2c3b4a; }
+#me3dCharacter .me3d-face-detail path { fill:none; stroke:#a5584a; stroke-width:1.4; stroke-linecap:round; }
+#me3dCharacter .me3d-jacket { fill:#2f9d90; stroke:#14645c; stroke-width:1.2; }
+#me3dCharacter .me3d-shirt { fill:#f4f7f8; }
+#me3dCharacter .me3d-belt { fill:#173b4a; }
+#me3dCharacter .me3d-leg path { fill:#2b405d; stroke:#17283c; stroke-width:1; }
+#me3dCharacter .me3d-arm path { fill:#2f9d90; stroke:#14645c; stroke-width:1; }
+#me3dCharacter .me3d-avatar-img { opacity:0; }
+#me3dCharacter .me3d-head.avatar .me3d-avatar-img { opacity:1; }
+#me3dCharacter .me3d-head.avatar .me3d-hair,
+#me3dCharacter .me3d-head.avatar .me3d-face-detail { opacity:0; }
+#me3dCharacter .me3d-vehicle { display:none; }
+#me3dCharacter .me3d-vehicle rect { fill:#5b718f; stroke:#29405c; stroke-width:1.5; }
+#me3dCharacter .me3d-vehicle circle { fill:#1b2942; }
+#me3dCharacter .me3d-vehicle-label { fill:#fff; font:800 9px ui-monospace,monospace; }
+#me3dCharacter.mode-bus .me3d-vehicle rect { fill:#3f9b78; }
+#me3dCharacter.mode-subway .me3d-vehicle rect { fill:#4b74ae; }
+#me3dCharacter.mode-taxi .me3d-vehicle rect { fill:#d7a93f; }
+#me3dCharacter.mode-ktx .me3d-vehicle rect { fill:#1f5f8f; }
+#me3dCharacter[class*="mode-"]:not(.mode-walking) .me3d-body { display:none; }
+#me3dCharacter[class*="mode-"]:not(.mode-walking) .me3d-vehicle { display:block; }
+#me3dCharacter .me3d-torso { transform-origin:50% 100%; animation:breathe 3s ease-in-out infinite; }
+#me3dCharacter.walking .me3d-leg.l { transform-origin:50% 0; animation:stepL .7s ease-in-out infinite; }
+#me3dCharacter.walking .me3d-leg.r { transform-origin:50% 0; animation:stepR .7s ease-in-out infinite; }
+#me3dCharacter.walking .me3d-arm.l { transform-origin:50% 0; animation:armL .7s ease-in-out infinite; }
+#me3dCharacter.walking .me3d-arm.r { transform-origin:50% 0; animation:armR .7s ease-in-out infinite; }
+
