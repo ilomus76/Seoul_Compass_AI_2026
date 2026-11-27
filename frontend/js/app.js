@@ -1103,6 +1103,7 @@
     const simMode = planStep.mode || state.sim.mode;
     const modeWord = planStep.label || ({ walking:'도보', bus:'버스', subway:'전철',
       taxi:'택시', ktx:'KTX' })[simMode] || simMode;
+    state.sim.currentMode = simMode;
     const meEl = $('me3dCharacter');
     if (meEl) {
       ['walking','bus','subway','taxi','ktx'].forEach(m => meEl.classList.remove('mode-' + m));
@@ -1147,7 +1148,7 @@
     }
     const nav3d = $('nav3dHud');
     if (nav3d && !nav3d.hidden && state.selectedRoute) {
-      const next = route.nodes[pos.seg + 1];
+      const next = nodes[pos.seg + 1];
       const remain = nodes.slice(pos.seg).reduce((s, n) => s + (n.distance_km || 0), 0) * (1 - pos.frac);
       $('nav3dDist').textContent = remain >= 1 ? `${remain.toFixed(1)}km` : `${Math.round(remain * 1000)}m`;
       $('nav3dRoad').textContent = next ? `${next.place.name} 방면` : '목적지';
@@ -1958,14 +1959,17 @@
       SeoulMap3D.destroy(); stage.hidden = true;
       $('nav3dHud').hidden = true;
       document.body.classList.remove('sim3d');
+      updateMe3D();
       toast('3D 시뮬레이션을 종료했습니다.');
       return;
     }
     stage.hidden = false;
     $('nav3dHud').hidden = false;
     document.body.classList.add('sim3d');
+    sync3DUser();
     const provider = await SeoulMap3D.init(stage, {
       segments: (state.routeGeometry && state.routeGeometry.segments) || [] });
+    sync3DUser();
     $('map3dBadge').textContent = provider === 'maplibre'
       ? '3D 내비게이션 · OpenFreeMap' : '3D 내비게이션 · Canvas 폴백';
     toast(provider === 'maplibre'
@@ -2442,6 +2446,24 @@
     SeoulRoadview.close();
   });
 
+  // 3D 뷰 안에서 GPS/시뮬레이션 좌표에 캐릭터를 고정한다.
+  let nav3dUserEl = null;
+  function sync3DUser() {
+    if (!state.map3dOn || !window.SeoulMap3D || !SeoulMap3D.setUserPosition) return;
+    if (!nav3dUserEl) {
+      const tpl = $('me3dTemplate'); if (!tpl) return;
+      nav3dUserEl = tpl.cloneNode(true);
+      nav3dUserEl.id = 'me3dCharacter3d'; nav3dUserEl.hidden = false;
+    }
+    const g = state.gps || {};
+    const simPos = state.sim && state.sim.playing ? state.simPos : null;
+    const lat = simPos && simPos.lat != null ? simPos.lat
+      : (g.used && g.latitude != null ? g.latitude : Number($('lat').value) || 37.5665);
+    const lng = simPos && simPos.lng != null ? simPos.lng
+      : (g.used && g.longitude != null ? g.longitude : Number($('lng').value) || 126.9780);
+    SeoulMap3D.setUserPosition(lat, lng, nav3dUserEl, state.sim.currentMode || 'walking');
+  }
+
   // 실시간 내 위치 전신 3D 캐릭터
   function updateMe3D() {
     const tpl = $('me3dTemplate'), stage = $('map');
@@ -2453,6 +2475,12 @@
     }
     el.hidden = false;
     el.classList.toggle('walking', !!state.sim.playing);
+    if (state.map3dOn) {
+      // 3D 모드에서는 지도 안의 마커가 캐릭터 역할을 한다.
+      el.hidden = true;
+      sync3DUser();
+      return;
+    }
     const avatar = localStorage.getItem('sc-avatar');
     const head = el.querySelector('.me3d-head');
     if (avatar) { head.style.setProperty('--me-avatar', `url(${avatar})`); head.classList.add('avatar'); }

@@ -13,6 +13,7 @@
   let container = null, map = null, ready = false, provider = null;
   let loadPromise = null, coords = [], canvas = null, ctx = null;
   let anim = null, view = { x: 0, y: 0, t: 0, dir: 0 };
+  let userMarker = null, userEl = null, userPos = null, userMode = 'walking';
 
   function injectScript(src) {
     return new Promise((resolve, reject) => {
@@ -94,12 +95,14 @@
       const y = h * 0.62 * (i / 8);
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
-    if (coords.length < 2) return;
-    const idx = Math.min(coords.length - 2, Math.floor(view.t * (coords.length - 1)));
-    const cam = { x: coords[idx][0], y: coords[idx][1],
-                  dir: Math.atan2(coords[idx + 1][0] - coords[idx][0],
-                                  coords[idx + 1][1] - coords[idx][1]) };
-    const pts = coords.slice(idx, Math.min(coords.length, idx + 140));
+    const hasRoute = coords.length >= 2;
+    if (!hasRoute && !userPos) return;
+    const idx = hasRoute ? Math.min(coords.length - 2, Math.floor(view.t * (coords.length - 1))) : 0;
+    const cam = hasRoute
+      ? { x: coords[idx][0], y: coords[idx][1],
+          dir: Math.atan2(coords[idx + 1][0] - coords[idx][0], coords[idx + 1][1] - coords[idx][1]) }
+      : { x: userPos[0], y: userPos[1], dir: 0 };
+    const pts = hasRoute ? coords.slice(idx, Math.min(coords.length, idx + 140)) : [];
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (let pass = 0; pass < 2; pass++) {
       ctx.strokeStyle = pass ? '#2f8f83' : '#ffffff';
@@ -120,8 +123,47 @@
       if (!q) return;
       ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(2, 5 / q.z * 0.01), 0, Math.PI * 2); ctx.fill();
     });
+    if (userPos) {
+      const u = project(userPos, cam, w, h);
+      if (u) {
+        ctx.fillStyle = '#2f8f83';
+        ctx.beginPath(); ctx.arc(u.x, u.y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(u.x, u.y, 9, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = '700 10px ui-monospace,monospace';
+        ctx.fillText('내 위치', u.x + 12, u.y + 4);
+      }
+    }
     ctx.fillStyle = '#1b2942'; ctx.font = '700 11px ui-monospace,monospace';
     ctx.fillText('3D NAVIGATION · Canvas fallback', 12, 20);
+  }
+
+  /* ---------- 내 위치 마커 (지도 카메라와 무관하게 좌표에 고정) ---------- */
+  function setUserPosition(lat, lng, el, mode) {
+    userPos = [Number(lng) || 126.978, Number(lat) || 37.5665];
+    if (mode) userMode = mode;
+    if (el && el !== userEl) userEl = el;
+    if (!userEl) {
+      userEl = document.createElement('div');
+      userEl.className = 'nav3d-user-marker';
+      userEl.innerHTML = '<span>내 위치</span>';
+    }
+    ['walking', 'bus', 'subway', 'taxi', 'ktx'].forEach(m => userEl.classList.remove('mode-' + m));
+    if (mode) userEl.classList.add('mode-' + mode);
+    userEl.classList.toggle('walking', !!mode);
+    const label = userEl.querySelector('.me3d-vehicle span');
+    if (label) label.textContent = ({ walking:'도보', bus:'버스', subway:'전철',
+      taxi:'택시', ktx:'KTX' })[mode] || mode || '도보';
+    if (provider === 'maplibre' && map) {
+      if (!userMarker) {
+        userMarker = new global.maplibregl.Marker({ element: userEl, anchor: 'bottom' })
+          .setLngLat(userPos).addTo(map);
+      } else {
+        userMarker.setLngLat(userPos);
+      }
+    } else if (provider === 'canvas') {
+      drawFallback();
+    }
   }
 
   /* ---------- 공개 API ---------- */
@@ -145,7 +187,10 @@
         zoom: 16, pitch: 62, bearing: 0,
         antialias: true
       });
-      map.on('load', () => { ready = true; addRouteToMap(); });
+      map.on('load', () => {
+        ready = true; addRouteToMap();
+        if (userPos) setUserPosition(userPos[1], userPos[0], userEl, userMode);
+      });
       map.on('error', (e) => {
         if (!ready) { try { map.remove(); } catch (_) {} map = null; initFallback(); }
       });
@@ -177,6 +222,7 @@
 
   function destroy() {
     stopFollow();
+    if (userMarker) { try { userMarker.remove(); } catch (_) {} userMarker = null; }
     if (map) { try { map.remove(); } catch (_) {} map = null; }
     ready = false; provider = null; canvas = null; ctx = null;
     if (container) container.innerHTML = '';
@@ -184,5 +230,5 @@
 
   function status() { return { provider, ready, points: coords.length }; }
 
-  global.SeoulMap3D = { init, setRoute, follow, stopFollow, destroy, status };
+  global.SeoulMap3D = { init, setRoute, follow, stopFollow, destroy, status, setUserPosition };
 })(window);

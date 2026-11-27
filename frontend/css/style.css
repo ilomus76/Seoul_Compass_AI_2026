@@ -1774,3 +1774,13 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
   background:rgba(0,0,0,.35); color:#bcd2df; font:11px/1.5 ui-monospace,monospace;
   white-space:pre-wrap; word-break:break-all; }
 
+
+/* 3D 지도 안의 내 위치 캐릭터 */
+#me3dCharacter3d { position:relative !important; left:0 !important; top:0 !important;
+  transform:none !important; z-index:2; }
+.nav3d-user-marker { width:20px; height:20px; border-radius:50%; background:#2f8f83;
+  border:3px solid #fff; box-shadow:0 0 0 6px rgba(47,143,131,.25); position:relative; }
+.nav3d-user-marker span { position:absolute; top:-22px; left:50%; transform:translateX(-50%);
+  font:800 9px ui-monospace,monospace; color:#fff; background:#0c1b2a; border-radius:999px;
+  padding:2px 7px; white-space:nowrap; }
+
