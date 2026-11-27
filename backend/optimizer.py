@@ -54,6 +54,34 @@ def reachable_km_for_activity(activities: List[Dict], index: int,
     return round(speed * gap / 60 * 0.75, 2)
 
 
+def mood_adjust(place: Dict, score: float, mood: str | None,
+                energy: str | None) -> float:
+    """기분·에너지 조건으로 장소 점수를 보정한다(실제 데이터에만 적용)."""
+    if not mood:
+        return score
+    crowd = place.get("crowd_by_hour") or {}
+    avg = sum(crowd.values()) / len(crowd) if crowd else 50
+    distance = float(place.get("distance_km") or 0)
+    category = place.get("category", "")
+    adj = 0.0
+    if mood in ("calm", "stressed"):
+        adj -= max(0, avg - 40) * 0.15
+        if place.get("indoor") or category in ("cafe", "park", "culture"):
+            adj += 6
+    elif mood == "tired":
+        adj -= distance * 3
+        if category in ("cafe", "restaurant"):
+            adj += 5
+    elif mood == "happy":
+        if category in ("attraction", "bar", "night_view"):
+            adj += 6
+    if energy == "low":
+        adj -= distance * 2
+    elif energy == "high":
+        adj += 2
+    return round(max(0, min(100, score + adj)), 1)
+
+
 def recommend_routes(request: Dict) -> List[Dict]:
     """활동 순서를 유지하며 상위 3개 경로를 반환한다."""
     start = request.get("start_location", {})
@@ -68,6 +96,8 @@ def recommend_routes(request: Dict) -> List[Dict]:
     budget = request.get("time_budget_minutes")
     modes = request.get("transport_modes") or ["walking"]
     mode = modes[0]
+    mood = request.get("mood")
+    energy = request.get("energy")
     interests = []
     for act in activities:
         interests += act.get("keywords", [])
@@ -112,11 +142,12 @@ def recommend_routes(request: Dict) -> List[Dict]:
             row = dict(place)
             row["direction"] = get_direction(bearing)
             row["bearing"] = round(bearing, 1)
-            row["score"] = score_place(row, interests, radius, weights)
+            row["score"] = mood_adjust(row, score_place(row, interests, radius, weights),
+                                       mood, energy)
             row["reachable_km"] = max_km
             row["time_limited"] = time_limited
             scored.append(row)
-        candidates_per_activity.append(scored)
+        candidates_per_activity.append(sorted(scored, key=lambda p: -p["score"]))
 
     # Beam Search: 앞 활동의 후보와 거리·점수를 조합해 상위 후보만 유지
     beams: List[Dict] = [{"nodes": [], "score": 0.0, "last": {"lat": lat, "lng": lng}}]

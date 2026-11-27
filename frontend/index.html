@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=83" />
+  <link rel="stylesheet" href="/css/style.css?v=84" />
 </head>
 <body data-theme="light">
   <!-- 상단: 인라인 질문 -->
@@ -12,6 +12,7 @@
     <span class="brand-mark" aria-hidden="true"><i></i></span>
     <span class="live-pill"><i></i>LIVE</span>
     <div class="brand">SEOUL <b>COMPASS</b> AI <span>v1.0 · OBSERVATORY</span></div>
+    <button id="moodBtn" class="ghost" type="button" title="기분 설문 다시 보기">♡ 기분</button>
     <form id="quickForm" class="quick-form">
       <select id="uiLang" aria-label="화면 언어" title="화면 언어">
         <option value="ko">한국어</option><option value="en">English</option>
@@ -25,6 +26,7 @@
       <button id="mapModeGeo" class="ghost active" type="button">지도</button>
       <button id="mapModePolar" class="ghost" type="button">컴패스</button>
       <button id="sim3dBtn" class="ghost" type="button">3D 시뮬</button>
+      <button id="splitBtn" class="ghost" type="button" title="분할 내비게이션 전환">⇄ 분할</button>
       <button id="routeManagerBtn" class="ghost" type="button" title="저장 경로 실행">💾 경로</button>
       <button id="hudBtn" class="ghost" type="button" title="몰입형 HUD 전환">◎ 몰입형</button>
       <button id="vizStudioBtn" class="ghost" type="button" title="시각화 스튜디오 열기">▦ 시각화</button>
@@ -126,6 +128,33 @@
       <div id="placePopover" class="place-popover" hidden></div>
       <div id="eventPopover" class="place-popover event-popover" hidden></div>
       <div id="mePopover" class="place-popover me-popover" hidden></div>
+      <div id="moodSurvey" class="mood-survey" hidden>
+        <div class="mood-card">
+          <p class="eyebrow">DAILY CHECK-IN</p>
+          <h2>오늘의 기분은 어떤가요?</h2>
+          <p class="hint">선택한 기분에 맞춰 여행 안내를 추천해 드립니다. (3초 설문)</p>
+          <div class="mood-q" data-q="mood"><b>지금 기분</b>
+            <div class="mood-options">
+              <button type="button" data-v="calm">😌 차분해요</button>
+              <button type="button" data-v="happy">😊 기뻐요</button>
+              <button type="button" data-v="tired">😴 피곤해요</button>
+              <button type="button" data-v="stressed">😣 스트레스</button>
+            </div>
+          </div>
+          <div class="mood-q" data-q="energy"><b>활동 에너지</b>
+            <div class="mood-options">
+              <button type="button" data-v="low">낮아요</button>
+              <button type="button" data-v="mid">보통이에요</button>
+              <button type="button" data-v="high">높아요</button>
+            </div>
+          </div>
+          <div class="mood-result" id="moodResult" hidden></div>
+          <div class="detail-actions">
+            <button id="moodStart" class="primary" type="button">안내 추천 받기</button>
+            <button id="moodSkip" class="ghost" type="button">건너뛰기</button>
+          </div>
+        </div>
+      </div>
       <div id="routeManager" class="route-manager" hidden>
         <header><b>저장 경로 · 안내 환경</b><button id="routeManagerClose" class="ghost" type="button">✕</button></header>
         <div class="rm-modes">
@@ -158,6 +187,7 @@
       <div class="insight-head"><p class="eyebrow">INSIGHT PANEL</p><h2 id="insightTitle">시각화</h2></div>
       <div class="insight-scroll">
         <div class="view-panel" data-panel="console">
+          <div id="moodAdvice" class="mood-advice" hidden></div>
           <div id="kpiGrid" class="kpi-grid"></div>
           <div class="viz-hero">
             <div class="viz-hero-head"><p class="eyebrow">VISUAL INTELLIGENCE</p><h3>통합 인사이트 맵</h3>
@@ -339,14 +369,14 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=83"></script>
-  <script src="/js/compass.js?v=83"></script>
-  <script src="/js/map.js?v=83"></script>
-  <script src="/js/map3d.js?v=83"></script>
-  <script src="/js/schedule.js?v=83"></script>
-  <script src="/js/route.js?v=83"></script>
-  <script src="/js/history.js?v=83"></script>
-  <script src="/js/i18n.js?v=83"></script>
-  <script src="/js/app.js?v=83"></script>
+  <script src="/js/charts.js?v=84"></script>
+  <script src="/js/compass.js?v=84"></script>
+  <script src="/js/map.js?v=84"></script>
+  <script src="/js/map3d.js?v=84"></script>
+  <script src="/js/schedule.js?v=84"></script>
+  <script src="/js/route.js?v=84"></script>
+  <script src="/js/history.js?v=84"></script>
+  <script src="/js/i18n.js?v=84"></script>
+  <script src="/js/app.js?v=84"></script>
 </body>
 </html>

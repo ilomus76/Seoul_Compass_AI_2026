@@ -1127,3 +1127,57 @@ body[data-theme="dark"] .rm-modes button { background:#14243a; }
 .me-marker:active { cursor:grabbing; }
 .me-hit { pointer-events:fill; }
 
+
+/* 분할 내비게이션: 지도 + 안내 패널 2분할 */
+#splitBtn.active { background:#0d8f86 !important; color:#fff !important; border-color:#0d8f86 !important; }
+body.split-mode .observatory { grid-template-columns:minmax(0,1.15fr) minmax(360px,.85fr); }
+body.split-mode .rail-left { display:none; }
+body.split-mode .map-stage { grid-column:1; margin:8px 0 8px 8px; border:1px solid var(--line);
+  border-radius:20px; box-shadow:var(--shadow-lift); }
+body.split-mode .rail-right { grid-column:2; margin:8px 8px 8px 0; border:1px solid var(--line);
+  border-radius:20px; box-shadow:var(--shadow-lift); }
+body.split-mode .map-caption,
+body.split-mode .route-info-strip { left:14px; }
+body.split-mode .compass-legend { left:14px; }
+body.split-mode .insight-head { background:linear-gradient(135deg,#0c1b2a,#14364a); color:#fff; }
+body.split-mode .insight-head .eyebrow { color:#4fd8ca; }
+body.split-mode .insight-head h2 { color:#fff; }
+body.split-mode .view-panel[data-panel="plan"] .route-card { border-radius:14px; padding:12px;
+  box-shadow:0 6px 20px rgba(12,27,42,.08); }
+body.split-mode .view-panel[data-panel="plan"] .route-card h3 { font-size:12px; }
+body.split-mode .scrubber { height:74px; }
+
+
+.mood-survey { position:fixed; inset:0; z-index:90; display:grid; place-items:center;
+  background:rgba(12,27,42,.55); backdrop-filter:blur(6px); }
+.mood-survey[hidden] { display:none; }
+.mood-card { width:min(420px,90vw); border-radius:20px; padding:22px;
+  background:linear-gradient(155deg,#ffffff,#f5f9fa); box-shadow:0 24px 60px rgba(12,27,42,.35); }
+body[data-theme="dark"] .mood-card { background:linear-gradient(155deg,#14243a,#0e1a2b); }
+.mood-card h2 { font-size:18px; margin:0 0 6px; }
+.mood-card .eyebrow { color:#0d8f86; }
+.mood-q { margin:14px 0; }
+.mood-q > b { display:block; font-size:10px; margin-bottom:7px; }
+.mood-options { display:flex; flex-wrap:wrap; gap:6px; }
+.mood-options button { border:1px solid var(--line); border-radius:999px; padding:7px 12px;
+  font-size:10px; background:#fff; color:var(--ink); }
+body[data-theme="dark"] .mood-options button { background:#14243a; }
+.mood-options button.active { border-color:#0d8f86; color:#0d8f86;
+  background:rgba(13,143,134,.14); font-weight:800; }
+.mood-result { margin:12px 0; padding:11px 12px; border-radius:12px; font-size:10px;
+  background:linear-gradient(135deg,rgba(13,143,134,.12),rgba(184,145,78,.10));
+  border:1px solid rgba(13,143,134,.22); }
+.mood-result b { color:#0d8f86; }
+.mood-result ul { margin:6px 0 0; padding-left:16px; }
+#moodStart { background:#0d8f86; color:#fff; border:0; }
+
+
+.mood-advice { border-radius:14px; padding:10px 12px; margin-bottom:9px; font-size:9px;
+  border:1px solid rgba(13,143,134,.25);
+  background:linear-gradient(135deg,rgba(13,143,134,.12),rgba(184,145,78,.08)); }
+.mood-advice[hidden] { display:none; }
+.mood-advice-title { display:flex; align-items:center; gap:6px; font-weight:800; color:#0d8f86; font-size:10px; }
+.mood-advice-title button { margin-left:auto; font-size:8px; padding:2px 7px; }
+.mood-advice ul { margin:6px 0 0; padding-left:15px; color:var(--muted); }
+body[data-theme="dark"] .mood-advice-title { color:#4fd8ca; }
+

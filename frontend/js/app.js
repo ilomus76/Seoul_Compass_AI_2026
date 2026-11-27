@@ -1088,7 +1088,9 @@
       const result = await post('/api/routes/recommend', {
         start_location: startLocation, activities, radius_km: cfg.radius,
         transport_modes: cfg.modes, weights: cfg.weights,
-        time_budget_minutes: cfg.timeBudget });
+        time_budget_minutes: cfg.timeBudget,
+        mood: state.mood ? state.mood.mood : null,
+        energy: state.mood ? state.mood.energy : null });
       state.routes = result.routes || [];
       state.selectedRoute = state.routes[0] || null;
       await analyzeTransport(null);  // 이동수단·혼잡도를 먼저 계산해 경로 색상에 반영
@@ -1760,6 +1762,68 @@
     toast(on ? '몰입형 HUD로 전환했습니다.' : '표준 코크피트로 전환했습니다.');
     setTimeout(() => renderCurrentMap(), 250);
   });
+
+  // 기분 설문 → 맞춤 안내 & 경로 조건
+  const MOOD_KEY = 'sc-mood';
+  const moodAnswer = { mood: null, energy: null };
+  const MOOD_RECOMMEND = {
+    calm: ['한강·공원 등 조용한 개방 공간', '혼잡도 낮은 시간대 선택', '느린 도보 코스와 카페 휴식'],
+    happy: ['사람이 많은 관광명소·시장', '버스킹·전시 등 활발한 행사', '야경 코스로 일정 연장'],
+    tired: ['가까운 카페·휴식시설 우선', '짧은 도보 구간 구성', '실내 중심 일정과 조기 귀가'],
+    stressed: ['혼잡도 낮은 실내 공간', '짧은 이동거리와 여유시간 확보', '명상·산책 등 진정 활동'],
+  };
+  function moodAdviceText() {
+    const m = (state.mood && state.mood.mood) || 'calm';
+    const energy = (state.mood && state.mood.energy) || 'mid';
+    const tips = (MOOD_RECOMMEND[m] || MOOD_RECOMMEND.calm).slice();
+    if (energy === 'low') tips.unshift('에너지 절약: 도보 대신 대중교통·택시 조합');
+    if (energy === 'high') tips.unshift('에너지 활용: 도보·등산 코스 확대');
+    return tips;
+  }
+  function renderMoodAdvice() {
+    const box = $('moodAdvice'); if (!box) return;
+    if (!state.mood) { box.hidden = true; return; }
+    box.hidden = false;
+    const label = { calm:'차분', happy:'기쁨', tired:'피곤', stressed:'스트레스' }[state.mood.mood] || state.mood.mood;
+    box.innerHTML = `<div class="mood-advice-title">♡ 오늘의 기분: ${esc(label)} · ${esc(state.mood.energy || '보통')} 에너지
+      <button id="moodEdit" class="ghost" type="button">변경</button></div>
+      <ul>${moodAdviceText().map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+    box.querySelector('#moodEdit').addEventListener('click', () => { $('moodSurvey').hidden = false; });
+  }
+  function finishMood(close) {
+    const mood = moodAnswer.mood || 'calm';
+    state.mood = { mood, energy: moodAnswer.energy || 'mid' };
+    localStorage.setItem(MOOD_KEY, JSON.stringify(state.mood));
+    const tips = moodAdviceText();
+    const result = $('moodResult');
+    if (result) {
+      result.hidden = false;
+      result.innerHTML = `<b>추천 안내</b><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+        <p class="hint">이 조건이 경로 추천 점수에 반영됩니다.</p>`;
+    }
+    renderMoodAdvice();
+    if (close) {
+      $('moodSurvey').hidden = true;
+      toast('기분에 맞춘 안내를 적용했습니다.');
+      if (state.parsed) analyze();
+    }
+  }
+  try { state.mood = JSON.parse(localStorage.getItem(MOOD_KEY) || 'null'); }
+  catch (err) { state.mood = null; }
+  document.querySelectorAll('.mood-q').forEach(q => q.querySelectorAll('button').forEach(b =>
+    b.addEventListener('click', () => {
+      const key = q.dataset.q;
+      moodAnswer[key] = b.dataset.v;
+      q.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+    })));
+  $('moodStart').addEventListener('click', () => {
+    if (!moodAnswer.mood && !$('moodResult').hidden) finishMood(true);
+    else finishMood(false);
+  });
+  $('moodSkip').addEventListener('click', () => { $('moodSurvey').hidden = true; });
+  $('moodBtn').addEventListener('click', () => { $('moodSurvey').hidden = false; });
+  if (!state.mood) $('moodSurvey').hidden = false;
+  renderMoodAdvice();
 
   // 시각화 스튜디오: 차트 카드를 전체화면 그리드로 옮겨 구조를 재구성한다.
   function closeVizStudio() {
