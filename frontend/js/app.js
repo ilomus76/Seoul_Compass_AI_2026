@@ -52,6 +52,8 @@
     state.viewBox = { x: vx, y: vy, w: size, h: size };
     const label = $('zoomLabel');
     if (label) label.textContent = Math.round(state.mapZoom * 100) + '%';
+    if (state.map3dOn) SeoulMap3D.follow(state.sim.progress);
+    if ($('me3dCharacter')) updateMe3D();
   }
   function setZoom(next) {
     state.mapZoom = Math.min(3, Math.max(0.5, Number(next.toFixed(2))));
@@ -1655,6 +1657,28 @@
   $('compass').addEventListener('click', (e) => {
     const routeLine = e.target.closest && e.target.closest('.route-line[data-route]');
     if (routeLine && !state.pickStart) { selectRoute(Number(routeLine.dataset.route)); return; }
+    const transitMarker = e.target.closest && e.target.closest('.transit-marker');
+    if (transitMarker && !state.pickStart) {
+      const stop = (state.transitStops || []).find(x => x.id === transitMarker.dataset.transit);
+      if (stop) {
+        const box = $('transitPopover'); box.hidden = false;
+        const lines = stop.lines || stop.routes || [];
+        box.innerHTML = `<button type="button" class="pop-close" aria-label="닫기">×</button>
+          <b>${esc(stop.name)}</b><div class="pop-sub">${stop.type === 'subway' ? '지하철 출구' : '버스 정류장'} · ${stop.distance_km}km</div>
+          <div class="detail-grid">
+            <div style="grid-column:1/-1"><b>노선</b><span>${lines.length ? lines.map(l => esc(l)).join(' · ') : '-'}</span></div>
+            <div><b>첫차</b><span>${esc(stop.first || '-')}</span></div>
+            <div><b>막차</b><span>${esc(stop.last || '-')}</span></div>
+            <div><b>배차간격</b><span>${stop.interval_min ? `약 ${stop.interval_min}분` : '정보 없음'}</span></div>
+            <div><b>방향</b><span>${esc(stop.direction || '-')}</span></div>
+          </div>
+          <p class="hint">${esc(stop.detail || '')} · 샘플 배차정보입니다.</p>
+          <div class="detail-actions"><button type="button" class="ghost pop-close">닫기</button></div>`;
+        box.querySelectorAll('.pop-close').forEach(b => b.addEventListener('click', () => { box.hidden = true; }));
+        mapGuideSay(`${stop.name}의 노선과 배차시간을 확인했습니다.`);
+      }
+      return;
+    }
     const meMarkerEl = e.target.closest && e.target.closest('.me-marker');
     if (meMarkerEl && !state.pickStart) { showMePopover(); return; }
     const eventMarker = e.target.closest && e.target.closest('.event-marker');
@@ -2106,6 +2130,34 @@
   });
 
   // 기분 설문 → 맞춤 안내 & 경로 조건
+  // 실사 3D 엔진 전환
+  $('real3dOpen').addEventListener('click', async () => {
+    const p = $('real3dProvider').value, out = $('real3dStatus');
+    const cfg = await request('/api/config');
+    const center = { lat: Number($('lat').value) || 37.5665,
+                     lng: Number($('lng').value) || 126.9780 };
+    try {
+      if (p === 'osm') {
+        SeoulReal3D.close(); $('map3d').hidden = true; $('nav3dHud').hidden = true;
+        out.textContent = 'OSM 3D 지도로 돌아갔습니다.'; return;
+      }
+      const stage = $('map3d');
+      stage.hidden = false;
+      let msg = '';
+      if (p === 'google') {
+        if (!cfg.real3d.google_key) throw new Error('GOOGLE_MAPS_API_KEY가 없습니다.');
+        msg = await SeoulReal3D.openGoogle(stage, cfg.real3d.google_key, center);
+      } else if (p === 'vworld') {
+        if (!cfg.real3d.vworld_key) throw new Error('VWORLD_API_KEY가 없습니다.');
+        msg = await SeoulReal3D.openVWorld(stage, cfg.real3d.vworld_key, center);
+      } else {
+        msg = await SeoulReal3D.openSplat(stage, $('real3dFile').files[0]);
+      }
+      out.textContent = msg;
+      mapGuideSay(msg);
+    } catch (err) { out.textContent = err.message; }
+  });
+
   // 무료 AI 미디어 생성 (제공자 선택)
   async function generateMedia(kind) {
     const prompt = $('mediaPrompt').value.trim();
@@ -2153,6 +2205,11 @@
       if (p) { showPlacePopover(p); SeoulMapHelper.focusPlace(p.lat, p.lng); }
     }));
   }
+
+  $('nav3dLocate').addEventListener('click', () => {
+    $('geoBtn').click();
+    mapGuideSay('현재 위치로 지도를 이동했습니다.');
+  });
 
   // 경로 실행 중 편집·추가·재계산
   $('simEdit').addEventListener('click', () => {
@@ -2266,6 +2323,18 @@
     const avatar = localStorage.getItem('sc-avatar');
     const head = el.querySelector('.me3d-head');
     if (avatar) { head.style.setProperty('--me-avatar', `url(${avatar})`); head.classList.add('avatar'); }
+    // GPS 좌표를 지도 화면 픽셀로 투영해 캐릭터를 고정한다.
+    const g = state.gps || {};
+    const lat = g.used && g.latitude != null ? g.latitude : Number($('lat').value) || 37.5665;
+    const lng = g.used && g.longitude != null ? g.longitude : Number($('lng').value) || 126.9780;
+    const radius = Number($('radius').value) || 5;
+    const latSpan = radius / 111, lngSpan = radius / (111 * Math.cos(lat * Math.PI / 180));
+    const svgX = 300 + (lng - Number($('lng').value || 126.9780)) / lngSpan * 275;
+    const svgY = 300 - (lat - Number($('lat').value || 37.5665)) / latSpan * 275;
+    const vb = state.viewBox || { x: 0, y: 0, w: 600, h: 600 };
+    const rect = stage.getBoundingClientRect();
+    el.style.left = `${((svgX - vb.x) / vb.w) * rect.width}px`;
+    el.style.top = `${((svgY - vb.y) / vb.h) * rect.height}px`;
   }
 
   // 첫 화면 AI 가이드 인트로 (자동 진행 후 기분 설문으로 전환)

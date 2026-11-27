@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import ai_parser, assistant, budget, density, events, geocode, history, itinerary, llm, media_api, optimizer, report, route_api, safety, schedule, transit, weather
-from .config import FRONTEND_DIR, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT
+from .config import FRONTEND_DIR, GOOGLE_MAPS_API_KEY, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT, VWORLD_API_KEY
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
 from .scoring import score_directions, score_place
@@ -364,7 +364,11 @@ def frontend_config() -> Dict:
     # JavaScript 키는 도메인 제한 하에 브라우저에 노출되는 공개 키다.
     return {"kakao_javascript_key_configured": bool(KAKAO_JAVASCRIPT_KEY),
             "kakao_javascript_key": KAKAO_JAVASCRIPT_KEY,
-            "map_mode": "kakao" if KAKAO_JAVASCRIPT_KEY else "svg"}
+            "map_mode": "kakao" if KAKAO_JAVASCRIPT_KEY else "svg",
+            "real3d": {"google_configured": bool(GOOGLE_MAPS_API_KEY),
+                       "vworld_configured": bool(VWORLD_API_KEY),
+                       "google_key": GOOGLE_MAPS_API_KEY,
+                       "vworld_key": VWORLD_API_KEY}}
 
 
 @app.exception_handler(Exception)

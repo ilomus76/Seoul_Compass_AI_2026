@@ -31,6 +31,8 @@ GOOGLE_AI_API_KEY = os.getenv("GOOGLE_AI_API_KEY", "")
 HF_TOKEN = os.getenv("HF_TOKEN", "")
 TOGETHER_API_KEY = os.getenv("TOGETHER_API_KEY", "")
 FIREWORKS_API_KEY = os.getenv("FIREWORKS_API_KEY", "")
+GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY", "")
+VWORLD_API_KEY = os.getenv("VWORLD_API_KEY", "")
 
 # 검색 기본값 (AGENTS.md 5.2)
 DEFAULT_RADIUS_KM = 5.0
