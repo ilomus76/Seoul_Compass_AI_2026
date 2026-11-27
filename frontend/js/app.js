@@ -2517,6 +2517,15 @@
     ['3D', '몰입형 3D 내비게이션', '지도·3D·텍스트 안내와 음성 가이드로 끝까지 동행합니다.'],
   ];
   let svIndex = 0, svTimer = null;
+  function startSeoulSceneTimer() {
+    clearInterval(svTimer);
+    svTimer = setInterval(() => {
+      // 홍보영상이 열려 있으면 장면을 넘기지 않는다.
+      if (!$('svPromo').hidden || $('seoulVideo').hidden) return;
+      if (svIndex >= seoulScenes.length - 1) { closeSeoulVideo(); return; }
+      svIndex++; showSeoulScene();
+    }, 3800);
+  }
   function showSeoulScene() {
     const s = seoulScenes[svIndex];
     const scene = $('svScene');
@@ -2627,6 +2636,8 @@
       playPromoVideo(first || (introContent && introContent.featuredVideo) || {});
     } else {
       if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
+      // 영상을 닫으면 모션 안내 장면을 이어서 진행한다.
+      if (!$('seoulVideo').hidden && $('moodSurvey').hidden) startSeoulSceneTimer();
     }
   }
   $('svPromoBtn').addEventListener('click', () => openSeoulPromo($('svPromo').hidden));
@@ -2648,10 +2659,7 @@
       $('seoulVideo').hidden = false; svIndex = 0; showSeoulScene();
       promoAutoStart = true;   // 안내영상 단계에서 공식 홍보영상을 바로 재생
       if (introContent) { promoAutoStart = false; openSeoulPromo(true); }
-      svTimer = setInterval(() => {
-        if (svIndex >= seoulScenes.length - 1) { closeSeoulVideo(); return; }
-        svIndex++; showSeoulScene();
-      }, 3800);
+      startSeoulSceneTimer();
     } else if (repeatIntro() || !state.mood) $('moodSurvey').hidden = false;
   }
   $('introNext').addEventListener('click', () => {
