@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "version": "1.0",
+    "note": "첫 화면(인트로)용 큐레이션 데이터입니다. 홍보영상 링크는 실제 공식 채널·기관 페이지이며, 통계 수치는 참고용 예시입니다.",
+    "updated": "2026-11-27"
+  },
+  "hero": {
+    "eyebrow": "SEOUL COMPASS AI · GUIDE",
+    "title": "안녕하세요! AI 여행가이드입니다",
+    "subtitle": "서울의 360도 방향을 스캔하고, 당신의 시간에 맞는 코스를 찾아 드립니다."
+  },
+  "stats": [
+    { "label": "샘플 장소", "value": "28", "unit": "곳", "source": "sample_places.json" },
+    { "label": "서울 행사", "value": "12", "unit": "건", "source": "sample_events.json" },
+    { "label": "대중교통 지점", "value": "15", "unit": "곳", "source": "sample_transit.json" },
+    { "label": "분석 방향", "value": "8", "unit": "구역", "source": "360도 분석" }
+  ],
+  "scenes": [
+    { "id": "gyeongbok", "title": "경복궁", "caption": "조선의 왕궁, 서울의 역사가 시작되는 곳", "category": "문화재" },
+    { "id": "hangang", "title": "한강", "caption": "도시의 중심을 가로지르는 물길과 공원", "category": "자연 · 공원" },
+    { "id": "namsan", "title": "N서울타워", "caption": "서울 전경을 한눈에 담는 전망대", "category": "관광명소" },
+    { "id": "dongdaemun", "title": "동대문", "caption": "패션과 야시장이 살아있는 상권", "category": "쇼핑" }
+  ],
+  "promoVideos": [
+    {
+      "id": "visitseoul-tv",
+      "title": "비짓서울 TV (VisitSeoul TV)",
+      "provider": "서울관광재단 공식 채널",
+      "url": "https://www.youtube.com/@VisitSeoulTV",
+      "kind": "channel",
+      "note": "서울관광 공식 영상 1,500여 편 · 다국어 자막 제공"
+    },
+    {
+      "id": "stotv",
+      "title": "서울관광재단 공식 채널",
+      "provider": "서울관광재단 (STO)",
+      "url": "https://www.youtube.com/@STOTV",
+      "kind": "channel",
+      "note": "서울관광재단이 운영하는 공식 유튜브 채널"
+    },
+    {
+      "id": "seoul-city-film",
+      "title": "서울시 공식 홍보영상 모음",
+      "provider": "서울특별시",
+      "url": "https://www.seoul.go.kr/seoul/movie.do",
+      "kind": "page",
+      "note": "4K 드론 영상 · 서울 비전 2030 등 공식 홍보 필름"
+    },
+    {
+      "id": "feel-soul-good",
+      "title": "Feel Soul Good 캠페인",
+      "provider": "서울시 · 서울관광재단",
+      "url": "https://sto.or.kr/press/14950_/14950",
+      "kind": "page",
+      "note": "2024 서울 관광 글로벌 캠페인 (LOVE · INSPIRE · FUN)"
+    }
+  ],
+  "quickPrompts": [
+    "오늘 서울 날씨 어때?",
+    "내위치 주변 화장실 검색해줘",
+    "이 근처 행사 알려줘",
+    "경로 만들기"
+  ]
+}

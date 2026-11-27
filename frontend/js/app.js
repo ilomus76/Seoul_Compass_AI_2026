@@ -2422,6 +2422,22 @@
   // 지도가 다시 그려지며 캐릭터 노드가 제거돼도 항상 다시 만들어 위치를 되돌린다.
   SeoulMapHelper.onMapMove = () => updateMe3D();
 
+  // 첫 화면용 큐레이션 데이터: 서울 관광 홍보영상·통계·하이라이트
+  async function loadIntroContent() {
+    try {
+      const c = await request('/api/intro/content');
+      const box = $('introPromo');
+      if (!box || !c || !c.promoVideos) return;
+      const stats = (c.stats || []).map(s =>
+        `<span><b>${esc(s.value)}${esc(s.unit)}</b><small>${esc(s.label)}</small></span>`).join('');
+      const links = c.promoVideos.map(v =>
+        `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" title="${esc(v.note || '')}">${esc(v.title)}</a>`).join('');
+      box.innerHTML = `<div class="intro-stats">${stats}</div>
+        <div class="intro-video-links"><small>서울 관광 홍보영상 · 공식 채널</small>${links}</div>`;
+    } catch (err) { /* 데이터 로드 실패 시 기본 인트로 유지 */ }
+  }
+  loadIntroContent();
+
   // 첫 화면 AI 가이드 인트로 (자동 진행 후 기분 설문으로 전환)
   const INTRO_KEY = 'sc-intro';
   const introSteps = [

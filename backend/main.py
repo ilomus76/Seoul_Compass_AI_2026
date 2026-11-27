@@ -2,7 +2,9 @@
 
 실행: python -m uvicorn backend.main:app --host 127.0.0.1 --port 9200
 """
+import json
 import uuid
+from pathlib import Path
 from typing import Dict, List
 
 from fastapi import FastAPI, HTTPException
@@ -10,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import ai_parser, assistant, budget, density, events, geocode, history, itinerary, llm, media_api, optimizer, report, route_api, safety, schedule, transit, weather
-from .config import FRONTEND_DIR, GOOGLE_MAPS_API_KEY, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT, VWORLD_API_KEY
+from .config import DATA_DIR, FRONTEND_DIR, GOOGLE_MAPS_API_KEY, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT, VWORLD_API_KEY
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
 from .scoring import score_directions, score_place
@@ -273,6 +275,15 @@ def get_transit(latitude: float = 37.5665, longitude: float = 126.9780,
 def get_events(date: str | None = None) -> Dict:
     """계획 날짜 기준 서울 행사 목록(샘플 데이터)."""
     return events.response(date)
+
+
+@app.get("/api/intro/content")
+def intro_content() -> Dict:
+    """첫 화면(인트로)용 큐레이션 데이터·서울 관광 홍보영상 링크."""
+    path: Path = DATA_DIR / "intro_content.json"
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 @app.post("/api/density/analyze")

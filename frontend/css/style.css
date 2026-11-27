@@ -1580,3 +1580,19 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
   .global-chat-panel { right:10px; left:10px; bottom:116px; width:auto; max-height:56vh; }
 }
 
+
+/* 첫 화면 큐레이션 데이터: 통계 + 서울 관광 홍보영상 링크 */
+.intro-promo { margin:10px 0 4px; }
+.intro-stats { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+.intro-stats span { display:flex; flex-direction:column; align-items:center; min-width:68px;
+  padding:6px 8px; border:1px solid rgba(79,216,202,.22); border-radius:9px;
+  background:rgba(255,255,255,.04); }
+.intro-stats b { font-size:14px; color:#6ee7d6; font-family:ui-monospace,monospace; }
+.intro-stats small { font-size:9px; color:#9fb8c2; }
+.intro-video-links { display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
+  gap:6px; margin-top:9px; }
+.intro-video-links small { width:100%; text-align:center; font-size:9px; color:#8ea8b5; }
+.intro-video-links a { font-size:10px; text-decoration:none; padding:4px 8px; border-radius:999px;
+  color:#d8ecef; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.05); }
+.intro-video-links a:hover { border-color:#4fd8ca; color:#6ee7d6; }
+
