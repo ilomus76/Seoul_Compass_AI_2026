@@ -2857,6 +2857,31 @@
     $('vizStudio').hidden = true;
     $('vizStudioBtn').classList.remove('active');
   }
+  // API 키 진단 (입력 키를 저장하지 않고 후보 서비스에 시험 호출)
+  function renderKeyProbe(r) {
+    const rows = (r.results || []).map(x => `<tr>
+      <td>${x.ok ? '✅' : '❌'}</td><td>${esc(x.label)}</td>
+      <td>${esc(x.status == null ? '-' : x.status)}</td>
+      <td>${esc(x.detail || '')}</td><td>${esc(x.sample || '')}</td></tr>`).join('');
+    $('keyProbeResult').innerHTML = `<p class="hint">${esc(r.conclusion || '')} · 확인 키: ${esc(r.key || '설정값')}</p>
+      <table><thead><tr><th>결과</th><th>서비스</th><th>상태</th><th>상세</th><th>샘플</th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
+  }
+  async function runKeyProbe(body) {
+    $('keyProbeResult').innerHTML = '<p class="hint">키를 확인하는 중입니다…</p>';
+    try { renderKeyProbe(await post('/api/key/probe', body)); }
+    catch (err) { $('keyProbeResult').innerHTML = `<p class="warn">진단 실패: ${esc(err.message)}</p>`; }
+  }
+  $('keyProbeBtn').addEventListener('click', () => { $('keyProbePanel').hidden = false; });
+  $('keyProbeClose').addEventListener('click', () => { $('keyProbePanel').hidden = true; });
+  $('keyProbeRun').addEventListener('click', () => {
+    const key = $('keyProbeInput').value.trim();
+    if (!key) { toast('확인할 키를 입력하세요.'); return; }
+    runKeyProbe({ key });
+    $('keyProbeInput').value = '';
+  });
+  $('keyProbeConfigured').addEventListener('click', () => runKeyProbe({ check_configured: true }));
+
   // 실제 버스 정류소·노선 (서울시 버스정보시스템)
   let busStopsData = [];
   function showBusStopOnMap(s) {
