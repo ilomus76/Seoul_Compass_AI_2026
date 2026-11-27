@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=120" />
+  <link rel="stylesheet" href="/css/style.css?v=121" />
 </head>
 <body data-theme="light">
   <!-- 첫 화면: AI 여행가이드 인트로 -->
@@ -81,6 +81,7 @@
       <button id="splitBtn" class="ghost" type="button" title="분할 내비게이션 전환">⇄ 분할</button>
       <button id="routeManagerBtn" class="ghost" type="button" title="저장 경로 실행">💾 경로</button>
       <button id="hudBtn" class="ghost" type="button" title="몰입형 HUD 전환">◎ 몰입형</button>
+      <button id="todayCourseBtn" class="ghost" type="button" title="오늘의 추천 코스">☀ 오늘의 코스</button>
       <button id="assistantRestore" class="ghost assistant-restore" type="button" title="AI 비서 다시 보기" hidden>✦ AI 비서</button>
       <button id="themeBtn" class="ghost" type="button" title="K-CULTURE·TRAVEL·ART 체험 장소">🎭 체험 테마</button>
       <button id="eventReportBtn" class="ghost" type="button" title="서울시 행사 안내 리포트">📅 행사 리포트</button>
@@ -509,6 +510,13 @@
     <div id="vizStudioGrid" class="viz-studio-grid"></div>
   </div>
 
+  <!-- 오늘의 추천 코스 -->
+  <section id="todayCoursePanel" class="event-report-panel" hidden aria-label="오늘의 추천 코스">
+    <header><div><p class="eyebrow">TODAY'S COURSE</p><h2 id="todayCourseTitle">오늘의 추천 코스</h2></div>
+      <button id="todayCourseClose" class="ghost" type="button">✕ 닫기</button></header>
+    <div id="todayCourseBody" class="today-course-body"></div>
+  </section>
+
   <!-- 체험 테마 장소 안내 -->
   <section id="experiencePanel" class="event-report-panel" hidden aria-label="체험 테마 안내">
     <header><div><p class="eyebrow">EXPERIENCE THEMES</p><h2 id="experienceTitle">K-CULTURE · TRAVEL · ART 체험 장소</h2></div>
@@ -565,16 +573,16 @@
       <button class="primary" type="submit">보내기</button></form>
   </section>
 
-  <script src="/js/charts.js?v=120"></script>
-  <script src="/js/compass.js?v=120"></script>
-  <script src="/js/map.js?v=120"></script>
-  <script src="/js/roadview.js?v=120"></script>
-  <script src="/js/real3d.js?v=120"></script>
-  <script src="/js/map3d.js?v=120"></script>
-  <script src="/js/schedule.js?v=120"></script>
-  <script src="/js/route.js?v=120"></script>
-  <script src="/js/history.js?v=120"></script>
-  <script src="/js/i18n.js?v=120"></script>
-  <script src="/js/app.js?v=120"></script>
+  <script src="/js/charts.js?v=121"></script>
+  <script src="/js/compass.js?v=121"></script>
+  <script src="/js/map.js?v=121"></script>
+  <script src="/js/roadview.js?v=121"></script>
+  <script src="/js/real3d.js?v=121"></script>
+  <script src="/js/map3d.js?v=121"></script>
+  <script src="/js/schedule.js?v=121"></script>
+  <script src="/js/route.js?v=121"></script>
+  <script src="/js/history.js?v=121"></script>
+  <script src="/js/i18n.js?v=121"></script>
+  <script src="/js/app.js?v=121"></script>
 </body>
 </html>

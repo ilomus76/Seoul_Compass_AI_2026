@@ -2842,6 +2842,54 @@
     $('vizStudio').hidden = true;
     $('vizStudioBtn').classList.remove('active');
   }
+  // 오늘의 추천 코스 (날짜·위치·샘플 행사/상영 기반)
+  let todayCourseData = null;
+  function showCourseOnMap(item) {
+    const pseudo = { id: `today-${item.name}`, name: item.name, category: item.category || 'culture',
+      lat: item.lat, lng: item.lng, fee_krw: item.fee_krw || 0, hours: item.hours || '',
+      rating: 0, description: item.why || item.note || '', tags: ['오늘의 코스'] };
+    if (!lastPlaces.some(p => p.id === pseudo.id)) lastPlaces.push(pseudo);
+    renderCurrentMap();
+    SeoulMapHelper.focusPlace(item.lat, item.lng);
+    $('todayCoursePanel').hidden = true;
+    mapGuideSay(`${item.name}을 지도에 표시했습니다.`);
+  }
+  function renderTodayCourse(r) {
+    todayCourseData = r;
+    $('todayCourseTitle').textContent = `${r.date} 오늘의 추천 코스`;
+    const stops = (r.stops || []).map((s, i) => `<div class="tc-stop">
+      <span class="tc-time">${esc(s.time)}</span>
+      <div><b>${esc(s.name)}</b><small>${esc(s.slot)} · ${esc(s.why)} · ${s.distance_km}km · ${s.fee_krw ? s.fee_krw + '원' : '무료'}</small></div>
+      <button type="button" class="ec-map" data-course="${i}">지도 표시</button></div>`).join('');
+    const evs = (r.events || []).map(e => `<li>${esc(e.start)} ${esc(e.name)} @ ${esc(e.venue)}</li>`).join('');
+    const movies = (r.movies || []).map(m => `<li>${esc(m.time)} ${esc(m.title)} @ ${esc(m.cinema)}</li>`).join('');
+    $('todayCourseBody').innerHTML = `<div class="tc-stops">${stops || '<p class="hint">후보 장소가 없습니다.</p>'}</div>
+      <div class="tc-extra">${evs ? `<h3>오늘의 행사</h3><ul>${evs}</ul>` : ''}
+      ${movies ? `<h3>오늘의 영화(샘플)</h3><ul>${movies}</ul>` : ''}</div>
+      <div class="detail-actions"><button id="tcAnalyze" class="primary" type="button">이 코스로 경로 분석</button></div>
+      <p class="hint">※ ${esc(r.note)} · 출처: ${esc(r.source)}</p>`;
+    $('todayCourseBody').querySelectorAll('[data-course]').forEach(b =>
+      b.addEventListener('click', () => showCourseOnMap(r.stops[Number(b.dataset.course)])));
+    $('tcAnalyze').addEventListener('click', () => {
+      const names = (r.stops || []).map(s => s.name).join(' 후 ');
+      $('question').value = `${names} 코스로 경로 만들어줘`;
+      $('todayCoursePanel').hidden = true;
+      $('quickForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+  }
+  $('todayCourseBtn').addEventListener('click', async () => {
+    $('todayCoursePanel').hidden = false;
+    $('todayCourseBody').innerHTML = '<p class="hint">오늘의 코스를 만드는 중입니다…</p>';
+    try {
+      const lat = Number($('lat').value) || 37.5665, lng = Number($('lng').value) || 126.9780;
+      renderTodayCourse(await request(`/api/today/course?latitude=${lat}&longitude=${lng}`));
+      mapGuideSay('오늘의 추천 코스를 날짜·위치 기준으로 출력했습니다.');
+    } catch (err) {
+      $('todayCourseBody').innerHTML = `<p class="warn">불러오지 못했습니다: ${esc(err.message)}</p>`;
+    }
+  });
+  $('todayCourseClose').addEventListener('click', () => { $('todayCoursePanel').hidden = true; });
+
   // 체험 테마(K-CULTURE·TRAVEL·ART 등) 장소 안내 + 지도 표시
   let activeTheme = 'kculture', experienceData = null;
   function showThemeOnMap(p) {

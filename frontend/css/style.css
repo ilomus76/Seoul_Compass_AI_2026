@@ -1725,3 +1725,16 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
 .experience-list th { font-size:9px; color:#8ea8b5; text-transform:uppercase; }
 .experience-list small { color:#8ea8b5; font-size:9px; }
 
+
+.today-course-body { margin-top:12px; }
+.tc-stops { display:flex; flex-direction:column; gap:8px; }
+.tc-stop { display:flex; align-items:center; gap:12px; padding:10px 12px;
+  border:1px solid rgba(79,216,202,.25); border-radius:11px; background:rgba(79,216,202,.06); }
+.tc-time { font:800 13px ui-monospace,monospace; color:#6ee7d6; min-width:44px; }
+.tc-stop div { flex:1; }
+.tc-stop b { font-size:13px; color:#fff; display:block; }
+.tc-stop small { font-size:10px; color:#9fb8c2; }
+.tc-extra { margin-top:14px; }
+.tc-extra h3 { font-size:12px; margin:10px 0 4px; color:#cfe0ea; }
+.tc-extra ul { margin:0; padding-left:18px; font-size:11px; color:#bcd2df; line-height:1.7; }
+
