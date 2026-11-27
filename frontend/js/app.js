@@ -1113,6 +1113,7 @@
       }
       const msg = `경로를 이탈했습니다. 현재 위치가 경로에서 ${Math.round(best)}미터 벗어났습니다. 경로로 복귀해 주세요.`;
       announce(msg, true);
+      mapGuideSay(msg, 'alert');
       toast(msg);
     }
   }
@@ -1461,6 +1462,7 @@
       <p class="hint">샘플 행사 데이터입니다.</p>
       <div class="detail-actions"><button type="button" class="ghost pop-close">닫기</button></div>`;
     box.querySelectorAll('.pop-close').forEach(b => b.addEventListener('click', () => { box.hidden = true; }));
+    mapGuideSay(`${ev.name}은 ${ev.venue}에서 ${ev.start}~${ev.end}에 열립니다. 지도 마커를 눌러 상세를 확인하세요.`);
   }
   SeoulMapHelper.onEventClick = showEventPopover;
 
@@ -1559,6 +1561,7 @@
       close();
       toast(`${place.name}을(를) 출발지로 설정했습니다.`);
     });
+    mapGuideSay(`${place.name}은 ${place.direction || '-'} 방향 ${place.distance_km}km 지점입니다. 운영시간과 제품 가격을 확인해 보세요.`);
   }
   SeoulMapHelper.onPlaceClick = showPlacePopover;
 
@@ -1631,6 +1634,53 @@
   });
 
   /* ---------- 음성 입력 ---------- */
+  // 인물 사진 업로드 → 3D 틸트 아바타
+  function applyAvatar(dataUrl) {
+    const orb = document.querySelector('#mapAiGuide .mag-orb'); if (!orb) return;
+    orb.style.setProperty('--avatar-url', `url(${dataUrl})`);
+    orb.classList.add('has-avatar', 'avatar3d');
+    localStorage.setItem('sc-avatar', dataUrl);
+    mapGuideSay('인물 사진이 적용되었습니다. 마우스를 올리면 3D처럼 기울어집니다.');
+  }
+  $('avatarUpload').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => applyAvatar(String(reader.result));
+    reader.readAsDataURL(file);
+  });
+  try { const saved = localStorage.getItem('sc-avatar'); if (saved) applyAvatar(saved); }
+  catch (err) { /* 저장된 아바타 없음 */ }
+  document.addEventListener('mousemove', (e) => {
+    const orb = document.querySelector('#mapAiGuide .mag-orb');
+    if (!orb || !orb.classList.contains('avatar3d')) return;
+    const r = orb.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+    const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    orb.style.transform = `perspective(500px) rotateY(${Math.max(-18, Math.min(18, dx * 18))}deg) rotateX(${Math.max(-18, Math.min(18, -dy * 18))}deg)`;
+  });
+
+  // 지도 위 AI 가이드 캐릭터 안내
+  function mapGuideSay(text, kind) {
+    const orb = document.querySelector('#mapAiGuide .mag-orb');
+    const bubble = $('mapAiBubble');
+    if (!orb || !bubble) return;
+    bubble.hidden = false;
+    bubble.innerHTML = `<b>${kind === 'alert' ? '⚠ 주의 안내' : '✦ AI 가이드'}</b>${esc(text)}`;
+    orb.classList.toggle('alert', kind === 'alert');
+    orb.classList.remove('talking'); void orb.offsetWidth; orb.classList.add('talking');
+    clearTimeout(mapGuideSay.timer);
+    mapGuideSay.timer = setTimeout(() => { bubble.hidden = true; orb.classList.remove('alert'); }, 6000);
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('#mapAiGuide .mag-orb')) {
+      const b = $('mapAiBubble');
+      if (b) b.hidden = !b.hidden;
+      document.querySelector('.rail-nav [data-view="planner"]').click();
+      const chat = document.getElementById('chatPanel');
+      if (chat) chat.scrollIntoView({ behavior:'smooth', block:'center' });
+    }
+  });
+
   // 화면 낭독 & 접근성 알림
   function announce(text, speakToo) {
     const live = $('a11yLive');

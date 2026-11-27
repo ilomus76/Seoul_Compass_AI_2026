@@ -1300,3 +1300,40 @@ body[data-theme="dark"] .deviation-popup { background:linear-gradient(145deg,#2a
 .wizard-chip { font-size:8px !important; padding:3px 7px !important; border-radius:999px !important;
   border:1px solid #0d8f86 !important; background:rgba(13,143,134,.12) !important; color:#0d8f86 !important; }
 
+
+.map-ai-guide { position:absolute; right:16px; bottom:64px; z-index:24; display:flex;
+  align-items:flex-end; gap:8px; flex-direction:row-reverse; pointer-events:auto; }
+.mag-orb { position:relative; width:54px; height:54px; flex:0 0 auto; border-radius:50%; cursor:pointer;
+  background:conic-gradient(from 0deg,#4fd8ca,#0d8f86,#b8914e,#4fd8ca);
+  box-shadow:0 8px 24px rgba(12,27,42,.32), inset 0 0 0 4px rgba(255,255,255,.22);
+  display:grid; place-items:center; animation:floatY 2.8s ease-in-out infinite; }
+.mag-orb::before { content:''; position:absolute; inset:6px; border-radius:50%;
+  background:linear-gradient(145deg,#0c1b2a,#1b3a52); }
+.mag-eye { position:absolute; top:22px; width:7px; height:7px; border-radius:50%; background:#4fd8ca;
+  box-shadow:0 0 8px #4fd8ca; z-index:2; }
+.mag-eye.l { left:17px } .mag-eye.r { right:17px }
+.mag-ring { position:absolute; inset:-6px; border-radius:50%; border:1px dashed rgba(79,216,202,.6);
+  animation:markSpin 8s linear infinite; }
+.mag-orb.talking { animation:livePulse .6s 3; }
+.mag-orb.alert { background:conic-gradient(from 0deg,#f0665a,#b4554a,#f0665a); }
+.mag-bubble { max-width:250px; padding:9px 12px; border-radius:14px 14px 4px 14px; font-size:10px;
+  line-height:1.5; color:var(--ink); background:rgba(255,255,255,.96); border:1px solid var(--line);
+  box-shadow:0 10px 26px rgba(12,27,42,.22); }
+.mag-bubble[hidden] { display:none; }
+.mag-bubble b { display:block; color:#0d8f86; font-size:9px; margin-bottom:3px; }
+body[data-theme="dark"] .mag-bubble { background:rgba(16,29,45,.96); }
+body.hud-mode .map-ai-guide,
+body.split-mode .map-ai-guide { right:12px; bottom:84px; }
+
+
+.mag-upload { position:absolute; right:2px; bottom:2px; z-index:3; width:20px; height:20px; border-radius:50%;
+  background:rgba(12,27,42,.8); color:#fff; display:grid; place-items:center; font-size:10px; cursor:pointer; }
+.mag-orb.has-avatar::before { background:none; }
+.mag-orb.has-avatar .mag-eye { display:none; }
+.mag-orb.has-avatar { background-image:var(--avatar-url); background-size:cover; background-position:center; }
+.mag-orb.avatar3d { transform-style:preserve-3d; transition:transform .12s ease-out;
+  box-shadow:0 14px 32px rgba(12,27,42,.4), inset 0 0 0 3px rgba(255,255,255,.3); }
+.mag-orb.avatar3d .mag-ring { transform:translateZ(-8px); }
+.mag-orb.avatar3d.talking { animation:avatarTalk .4s 3; }
+@keyframes avatarTalk { 50%{transform:scale(1.07) translateY(-3px)} }
+
