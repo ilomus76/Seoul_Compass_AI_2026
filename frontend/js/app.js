@@ -21,7 +21,7 @@
   };
   let lastPlaces = [], lastScores = [];
   let reportCache = {};
-  let introContent = null;
+  let introContent = null, promoSetIndex = 0;
 
   async function post(path, body) {
     const res = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'},
@@ -2472,6 +2472,7 @@
     try {
       const c = await request('/api/intro/content');
       introContent = c;
+      if (!$('svPromo').hidden) renderPromoSets();
       const box = $('introPromo');
       if (!box || !c || !c.promoVideos) return;
       const stats = (c.stats || []).map(s =>
@@ -2534,18 +2535,49 @@
   });
   $('svSkip').addEventListener('click', closeSeoulVideo);
   // 공식 서울 홍보영상(YouTube) — 모션 안내 장면에서 전환해 재생한다.
+  function playPromoVideo(v) {
+    if (!v || !v.id) return;
+    $('svPromoTitle').textContent = v.title || '서울 관광 홍보영상';
+    $('svPromoProvider').textContent = v.provider || 'VisitSeoul TV · 서울관광재단 공식';
+    $('svPromoNote').textContent = (v.note || '') + ' · 샘플 모션 대신 공식 영상입니다.';
+    $('svPromoLink').href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
+    $('svPromoFrame').src = `https://www.youtube.com/embed/${encodeURIComponent(v.id)}`
+      + '?autoplay=1&mute=1&rel=0&playsinline=1';
+    document.querySelectorAll('#svPromoList button').forEach(b =>
+      b.classList.toggle('active', b.dataset.video === v.id));
+  }
+  function renderPromoSets() {
+    const sets = (introContent && introContent.promoVideoSets) || [];
+    const tabs = $('svPromoSetTabs'), list = $('svPromoList');
+    if (!tabs || !list || !sets.length) return;
+    promoSetIndex = Math.min(promoSetIndex, sets.length - 1);
+    tabs.innerHTML = sets.map((s, i) =>
+      `<button type="button" data-set="${i}" class="${i === promoSetIndex ? 'active' : ''}">${esc(s.label)}</button>`).join('');
+    tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      promoSetIndex = Number(b.dataset.set);
+      renderPromoSets();
+      const set = sets[promoSetIndex];
+      $('svPromoNote').textContent = (set.note || '') + ' · 샘플 모션 대신 공식 영상입니다.';
+      if (set.videos && set.videos.length) playPromoVideo(set.videos[0]);
+    }));
+    const set = sets[promoSetIndex];
+    list.innerHTML = (set.videos || []).map(v =>
+      `<button type="button" data-video="${esc(v.id)}" title="${esc(v.note || '')}">${esc(v.title)}</button>`).join('');
+    list.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      const v = (set.videos || []).find(x => x.id === b.dataset.video);
+      playPromoVideo(v);
+    }));
+  }
   function openSeoulPromo(open) {
     const box = $('svPromo'); if (!box) return;
     box.hidden = !open;
     $('svPromoBtn').classList.toggle('active', open);
     if (open) {
       clearInterval(svTimer);  // 영상 보는 동안 자동 장면 전환 중지
-      const v = (introContent && introContent.featuredVideo) || {};
-      $('svPromoTitle').textContent = v.title || '서울 관광 홍보영상';
-      $('svPromoProvider').textContent = v.provider || '';
-      $('svPromoNote').textContent = (v.note || '') + ' · 샘플 모션 대신 공식 영상입니다.';
-      $('svPromoLink').href = v.url || 'https://www.youtube.com/@VisitSeoulTV';
-      $('svPromoFrame').src = v.embed || '';
+      renderPromoSets();
+      const sets = (introContent && introContent.promoVideoSets) || [];
+      const first = sets.length && sets[0].videos && sets[0].videos[0];
+      playPromoVideo(first || (introContent && introContent.featuredVideo) || {});
     } else {
       $('svPromoFrame').src = '';
     }
@@ -2675,6 +2707,40 @@
     $('vizStudio').hidden = true;
     $('vizStudioBtn').classList.remove('active');
   }
+  // 서울시 행사 안내 리포트
+  function renderEventReport(r) {
+    const cats = (r.by_category || []).map(c =>
+      `<span class="er-chip">${esc(c.name)} ${c.count}건</span>`).join('');
+    const days = (r.by_date || []).map(d => `<div class="er-day">
+      <h3>${esc(d.date)} <small>${d.count}건</small></h3>
+      <table><thead><tr><th>행사</th><th>분류</th><th>장소</th><th>시간</th><th>비용</th><th>주최</th></tr></thead><tbody>
+      ${d.events.map(e => `<tr><td><b>${esc(e.name)}</b></td><td>${esc(e.category)}</td>
+        <td>${esc(e.venue)}</td><td>${esc(e.start)}~${esc(e.end)}</td>
+        <td>${e.fee_krw ? e.fee_krw + '원' : '무료'}</td><td>${esc(e.organizer)}</td></tr>`).join('')}
+      </tbody></table></div>`).join('');
+    const range = (r.date_range || []).join(' ~ ');
+    $('eventReportBody').innerHTML = `<div class="er-kpis">
+        <span><b>${r.count}</b><small>전체 행사</small></span>
+        <span><b>${r.free_count}</b><small>무료</small></span>
+        <span><b>${r.paid_count}</b><small>유료</small></span>
+        <span><b>${r.average_fee_krw}원</b><small>평균 비용</small></span>
+        <span><b>${esc(range)}</b><small>기간</small></span></div>
+      <div class="er-cats">${cats}</div>${days}
+      <p class="hint">※ ${esc(r.note)} · 출처: ${esc(r.source)} · 업데이트 ${esc(r.updated)}</p>`;
+  }
+  $('eventReportBtn').addEventListener('click', async () => {
+    const panel = $('eventReportPanel');
+    panel.hidden = false;
+    $('eventReportBody').innerHTML = '<p class="hint">행사 리포트를 불러오는 중입니다…</p>';
+    try {
+      renderEventReport(await request('/api/events/report'));
+      mapGuideSay('서울시 행사 안내 리포트를 출력했습니다.');
+    } catch (err) {
+      $('eventReportBody').innerHTML = `<p class="warn">리포트를 불러오지 못했습니다: ${esc(err.message)}</p>`;
+    }
+  });
+  $('eventReportClose').addEventListener('click', () => { $('eventReportPanel').hidden = true; });
+
   $('vizStudioBtn').addEventListener('click', () => {
     const studio = $('vizStudio'), grid = $('vizStudioGrid'), origin = $('vizStudioOrigin');
     if (!studio || !grid || !origin) return;

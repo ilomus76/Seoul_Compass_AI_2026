@@ -1629,3 +1629,41 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
 .sv-promo > a.primary { text-decoration:none; font-size:11px; padding:7px 14px; border-radius:8px; }
 @media (max-width:700px){ .sv-promo { padding:10px; } }
 
+
+.sv-promo-tabs { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+.sv-promo-tabs button { border:1px solid rgba(255,255,255,.16); border-radius:999px;
+  background:rgba(255,255,255,.04); color:#bcd2df; font-size:10px; padding:5px 11px; cursor:pointer; }
+.sv-promo-tabs button.active { border-color:#4fd8ca; color:#6ee7d6; background:rgba(79,216,202,.12); }
+.sv-promo-list { display:flex; gap:5px; flex-wrap:wrap; justify-content:center; max-height:64px; overflow-y:auto; }
+.sv-promo-list button { border:1px solid rgba(255,255,255,.12); border-radius:8px;
+  background:rgba(255,255,255,.03); color:#9fb8c2; font-size:10px; padding:4px 8px; cursor:pointer; }
+.sv-promo-list button:hover, .sv-promo-list button.active { border-color:#4fd8ca; color:#fff;
+  background:rgba(79,216,202,.14); }
+
+
+/* 서울시 행사 안내 리포트 */
+.event-report-panel { position:fixed; inset:5vh 5vw; z-index:150; overflow:auto;
+  border:1px solid rgba(79,216,202,.3); border-radius:18px; padding:20px 24px;
+  background:rgba(8,22,34,.97); color:#e8f4f7; box-shadow:0 24px 70px rgba(0,0,0,.6); }
+.event-report-panel header { display:flex; align-items:flex-start; justify-content:space-between;
+  gap:12px; border-bottom:1px solid rgba(255,255,255,.08); padding-bottom:12px; }
+.event-report-panel h2 { margin:2px 0 0; font-size:20px; }
+.event-report-body { margin-top:14px; }
+.er-kpis { display:flex; flex-wrap:wrap; gap:10px; }
+.er-kpis span { display:flex; flex-direction:column; gap:3px; min-width:104px; padding:10px 12px;
+  border:1px solid rgba(79,216,202,.22); border-radius:10px; background:rgba(255,255,255,.04); }
+.er-kpis b { font-size:16px; color:#6ee7d6; font-family:ui-monospace,monospace; }
+.er-kpis small { font-size:10px; color:#9fb8c2; }
+.er-cats { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0; }
+.er-chip { border:1px solid rgba(255,255,255,.14); border-radius:999px; padding:4px 10px;
+  font-size:10px; color:#cfe0ea; background:rgba(255,255,255,.04); }
+.er-day { margin-bottom:16px; }
+.er-day h3 { font-size:13px; color:#fff; margin:0 0 7px; }
+.er-day h3 small { margin-left:6px; font-size:10px; color:#8ea8b5; font-weight:400; }
+.er-day table { width:100%; border-collapse:collapse; font-size:11px; }
+.er-day th, .er-day td { text-align:left; padding:7px 8px; border-bottom:1px solid rgba(255,255,255,.07); }
+.er-day th { font-size:9px; letter-spacing:.06em; color:#8ea8b5; text-transform:uppercase; }
+.er-day tr:hover td { background:rgba(79,216,202,.06); }
+@media (max-width:700px){ .event-report-panel { inset:2vh 2vw; padding:14px; }
+  .er-day table { font-size:10px; } }
+

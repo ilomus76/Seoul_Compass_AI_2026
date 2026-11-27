@@ -29,6 +29,28 @@
     "embed": "https://www.youtube.com/embed/sJfVZwwsrCQ?autoplay=1&mute=1&rel=0&playsinline=1",
     "note": "2024 서울 관광 글로벌 캠페인 공식 영상 (약 1분)"
   },
+  "promoVideoSets": [
+    {
+      "id": "tourists",
+      "label": "🌍 다국가 관광객 · 문화 체험",
+      "note": "VisitSeoul TV 공식 영상. 서로 다른 나라의 멤버들이 서울의 태권도·캠핑·도시 문화를 체험합니다.",
+      "videos": [
+        {"id":"psYihy5d0r8","title":"&TEAM HARUA's Taekwondo Academy Challenge","note":"일본 출신 멤버가 한국 아이들과 태권도·기념품 문화를 체험"},
+        {"id":"87ORiEYTpsE","title":"Camping in Seoul with K-Pop Idols | MEOVV","note":"해외 멤버들이 중랑구 숲 캠핑·편의점 문화를 경험"},
+        {"id":"6LSBW5BgzYU","title":"[TIME TRAVEL IN SEOUL] FUTURE","note":"서울을 찾은 여행자들이 도시의 미래를 탐방하는 공식 콘텐츠"}
+      ]
+    },
+    {
+      "id": "artists",
+      "label": "🎤 아티스트 종합 홍보영상",
+      "note": "VisitSeoul TV 공식 아티스트 협업 영상 모음 (BTS·&TEAM·MEOVV 등).",
+      "videos": [
+        {"id":"sJfVZwwsrCQ","title":"Feel Soul Good - Episode 1. LOVE (BTS Jin)","note":"2024 서울 관광 글로벌 캠페인 본편"},
+        {"id":"5Ykt4jVjyBI","title":"[SEOUL X V of BTS] Nature in the City","note":"도시 속 자연·한강·등산을 V와 함께"},
+        {"id":"WvcZscQu7tU","title":"[SEOUL X V of BTS] Selfie with V","note":"북촌·남산·경복궁·한강에서 함께 셀피"}
+      ]
+    }
+  ],
   "promoVideos": [
     {
       "id": "visitseoul-tv",

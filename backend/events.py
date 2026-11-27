@@ -38,3 +38,38 @@ def response(date: str | None) -> Dict:
         "note": load_events()["meta"]["note"],
         "source": load_events()["meta"]["source"],
     }
+
+
+def report() -> Dict:
+    """전체 행사를 날짜·카테고리·비용 기준으로 집계한 안내 리포트."""
+    data = load_events()
+    items = data["events"]
+    by_date: Dict[str, List[Dict]] = {}
+    by_category: Dict[str, int] = {}
+    tags: Dict[str, int] = {}
+    for e in items:
+        by_date.setdefault(e["date"], []).append(e)
+        by_category[e["category"]] = by_category.get(e["category"], 0) + 1
+        for t in e.get("tags", []):
+            tags[t] = tags.get(t, 0) + 1
+    free = sum(1 for e in items if not e.get("fee_krw"))
+    paid = len(items) - free
+    fees = [e["fee_krw"] for e in items if e.get("fee_krw")]
+    dates = sorted(by_date)
+    return {
+        "title": "서울시 행사 안내 리포트",
+        "source": data["meta"]["source"],
+        "note": data["meta"]["note"],
+        "updated": data["meta"].get("updated", ""),
+        "count": len(items),
+        "date_range": [dates[0], dates[-1]] if dates else [],
+        "free_count": free,
+        "paid_count": paid,
+        "average_fee_krw": round(sum(fees) / len(fees)) if fees else 0,
+        "by_category": [{"name": k, "count": v} for k, v in
+                        sorted(by_category.items(), key=lambda x: -x[1])],
+        "top_tags": [{"name": k, "count": v} for k, v in
+                     sorted(tags.items(), key=lambda x: -x[1])[:8]],
+        "by_date": [{"date": d, "count": len(by_date[d]), "events": by_date[d]}
+                    for d in dates],
+    }

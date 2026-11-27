@@ -10,6 +10,7 @@ import urllib.request
 from typing import Dict
 
 from .config import DATA_DIR
+from . import events as events_api
 from . import social
 
 ALLOWED = ("data.seoul.go.kr", "english.seoul.go.kr", "api.visitkorea.or.kr",
@@ -116,6 +117,22 @@ def answer(question: str, context: Dict | None = None) -> Dict:
                     "source": "weather"}
         return {"text": "위치를 설정하면 실시간 날씨를 알려 드릴 수 있어요. 지도에서 출발지를 지정해 주세요.",
                 "source": "rule"}
+
+    # 행사 안내 리포트 (전체 집계)
+    if "행사" in q and any(w in q for w in ("리포트", "전체", "모아", "집계", "요약", "정리")):
+        r = events_api.report()
+        date_range = r["date_range"]
+        period = f"{date_range[0]} ~ {date_range[1]}" if date_range else "-"
+        lines = [f"{r['title']} · {period}",
+                 f"전체 {r['count']}건 · 무료 {r['free_count']}건 / 유료 {r['paid_count']}건 · 평균 {r['average_fee_krw']}원",
+                 "카테고리: " + ", ".join(f"{c['name']} {c['count']}건" for c in r["by_category"])]
+        for day in r["by_date"]:
+            detail = ", ".join(f"{e['name']}({e['venue']} {e['start']}~{e['end']}, "
+                               f"{'무료' if not e['fee_krw'] else str(e['fee_krw']) + '원'})"
+                               for e in day["events"])
+            lines.append(f"{day['date']} [{day['count']}건] {detail}")
+        lines.append("※ " + r["note"])
+        return {"text": "\n".join(lines), "source": "sample_events_report", "data": r}
 
     # 행사
     if any(w in q for w in ("행사", "전시", "공연", "축제", "이벤트")):

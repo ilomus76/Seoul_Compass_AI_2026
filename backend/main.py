@@ -286,6 +286,12 @@ def intro_content() -> Dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@app.get("/api/events/report")
+def get_events_report() -> Dict:
+    """서울시 행사 안내 리포트(날짜·카테고리·비용 집계)."""
+    return events.report()
+
+
 @app.post("/api/density/analyze")
 def density_analyze(payload: Dict) -> Dict:
     """시간별 플랜과 전체 장소를 연관해 밀집도를 분석한다."""
