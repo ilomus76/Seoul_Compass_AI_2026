@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=113" />
+  <link rel="stylesheet" href="/css/style.css?v=115" />
 </head>
 <body data-theme="light">
   <!-- 첫 화면: AI 여행가이드 인트로 -->
@@ -45,8 +45,11 @@
         <div class="sv-promo-head"><b id="svPromoTitle">서울 관광 홍보영상</b>
           <span id="svPromoProvider"></span>
           <button id="svPromoClose" type="button" aria-label="영상 닫기">✕</button></div>
-        <div class="sv-promo-frame"><iframe id="svPromoFrame" title="서울 관광 홍보영상"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+        <div class="sv-promo-frame"><div id="svPromoFrame" title="서울 관광 홍보영상"></div>
+          <div class="sv-promo-controls">
+            <button id="svPromoPlay" type="button">▶ 재생</button>
+            <button id="svPromoUnmute" type="button">🔊 소리 켜기</button>
+          </div></div>
         <p class="hint" id="svPromoNote"></p>
         <div id="svPromoSetTabs" class="sv-promo-tabs"></div>
         <div id="svPromoList" class="sv-promo-list"></div>
@@ -530,7 +533,7 @@
       <span class="global-chat-head-actions">
         <button id="globalChatMin" type="button" title="창 축소" aria-label="창 축소">－</button>
         <button id="globalChatRestore" type="button" title="창 펼치기" aria-label="창 펼치기" hidden>＋</button>
-        <button id="globalChatClose" class="ghost" type="button" aria-label="닫기">✕</button>
+        <button id="globalChatClose" class="ghost" type="button" aria-label="닫기" title="AI 비서 닫기">✕ 닫기</button>
       </span></header>
     <div id="globalChatLog" class="global-chat-log"></div>
     <div class="map-chat-chips">
@@ -545,16 +548,16 @@
       <button class="primary" type="submit">보내기</button></form>
   </section>
 
-  <script src="/js/charts.js?v=113"></script>
-  <script src="/js/compass.js?v=113"></script>
-  <script src="/js/map.js?v=113"></script>
-  <script src="/js/roadview.js?v=113"></script>
-  <script src="/js/real3d.js?v=113"></script>
-  <script src="/js/map3d.js?v=113"></script>
-  <script src="/js/schedule.js?v=113"></script>
-  <script src="/js/route.js?v=113"></script>
-  <script src="/js/history.js?v=113"></script>
-  <script src="/js/i18n.js?v=113"></script>
-  <script src="/js/app.js?v=113"></script>
+  <script src="/js/charts.js?v=115"></script>
+  <script src="/js/compass.js?v=115"></script>
+  <script src="/js/map.js?v=115"></script>
+  <script src="/js/roadview.js?v=115"></script>
+  <script src="/js/real3d.js?v=115"></script>
+  <script src="/js/map3d.js?v=115"></script>
+  <script src="/js/schedule.js?v=115"></script>
+  <script src="/js/route.js?v=115"></script>
+  <script src="/js/history.js?v=115"></script>
+  <script src="/js/i18n.js?v=115"></script>
+  <script src="/js/app.js?v=115"></script>
 </body>
 </html>

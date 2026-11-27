@@ -22,6 +22,7 @@
   let lastPlaces = [], lastScores = [];
   let reportCache = {};
   let introContent = null, promoSetIndex = 0;
+  let ytPlayer = null, ytApiPromise = null, promoAutoStart = false, currentPromoVideo = null;
 
   async function post(path, body) {
     const res = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'},
@@ -2369,6 +2370,9 @@
   $('globalChatRestore').addEventListener('click', () => setGlobalChatMinimized(false));
   $('globalChatTitle').addEventListener('click', () => setGlobalChatMinimized(false));
   $('globalChatClose').addEventListener('click', () => openGlobalChat(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('globalChatPanel').hidden) openGlobalChat(false);
+  });
   $('globalChatForm').addEventListener('submit', (e) => {
     e.preventDefault(); sendChat($('globalChatInput').value);
   });
@@ -2473,6 +2477,7 @@
       const c = await request('/api/intro/content');
       introContent = c;
       if (!$('svPromo').hidden) renderPromoSets();
+      if (promoAutoStart && !$('seoulVideo').hidden) { promoAutoStart = false; openSeoulPromo(true); }
       const box = $('introPromo');
       if (!box || !c || !c.promoVideos) return;
       const stats = (c.stats || []).map(s =>
@@ -2534,17 +2539,59 @@
     svIndex++; showSeoulScene();
   });
   $('svSkip').addEventListener('click', closeSeoulVideo);
-  // 공식 서울 홍보영상(YouTube) — 모션 안내 장면에서 전환해 재생한다.
-  function playPromoVideo(v) {
+  // 공식 서울 홍보영상(YouTube) — 열자마자 자동 재생한다.
+  function loadYouTubeAPI() {
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    if (ytApiPromise) return ytApiPromise;
+    ytApiPromise = new Promise((resolve, reject) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) prev(); resolve(window.YT); };
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    return ytApiPromise;
+  }
+  async function playPromoVideo(v) {
     if (!v || !v.id) return;
+    currentPromoVideo = v;
     $('svPromoTitle').textContent = v.title || '서울 관광 홍보영상';
     $('svPromoProvider').textContent = v.provider || 'VisitSeoul TV · 서울관광재단 공식';
     $('svPromoNote').textContent = (v.note || '') + ' · 샘플 모션 대신 공식 영상입니다.';
     $('svPromoLink').href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
-    $('svPromoFrame').src = `https://www.youtube.com/embed/${encodeURIComponent(v.id)}`
-      + '?autoplay=1&mute=1&rel=0&playsinline=1';
     document.querySelectorAll('#svPromoList button').forEach(b =>
       b.classList.toggle('active', b.dataset.video === v.id));
+    try {
+      const YT = await loadYouTubeAPI();
+      if (!ytPlayer) {
+        ytPlayer = new YT.Player('svPromoFrame', {
+          videoId: v.id,
+          playerVars: { autoplay: 1, mute: 1, controls: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+          events: {
+            onReady: (e) => { e.target.mute(); e.target.playVideo(); },
+            onStateChange: (e) => {
+              const playing = window.YT && window.YT.PlayerState && e.data === window.YT.PlayerState.PLAYING;
+              $('svPromoPlay').hidden = !!playing;
+            }
+          }
+        });
+      } else {
+        ytPlayer.mute();
+        ytPlayer.loadVideoById({ videoId: v.id, startSeconds: 0 }); // loadVideoById는 즉시 재생
+        ytPlayer.playVideo();
+      }
+    } catch (err) {
+      // API 로드 실패 시 임베드 URL로 폴백(음소거 자동재생)
+      const frame = document.createElement('iframe');
+      frame.title = '서울 관광 홍보영상';
+      frame.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.src = `https://www.youtube.com/embed/${encodeURIComponent(v.id)}`
+        + '?autoplay=1&mute=1&rel=0&playsinline=1';
+      const holder = $('svPromoFrame');
+      holder.innerHTML = ''; holder.appendChild(frame);
+    }
   }
   function renderPromoSets() {
     const sets = (introContent && introContent.promoVideoSets) || [];
@@ -2579,17 +2626,28 @@
       const first = sets.length && sets[0].videos && sets[0].videos[0];
       playPromoVideo(first || (introContent && introContent.featuredVideo) || {});
     } else {
-      $('svPromoFrame').src = '';
+      if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
     }
   }
   $('svPromoBtn').addEventListener('click', () => openSeoulPromo($('svPromo').hidden));
   $('svPromoClose').addEventListener('click', () => openSeoulPromo(false));
+  $('svPromoPlay').addEventListener('click', () => {
+    if (ytPlayer && ytPlayer.playVideo) { ytPlayer.mute(); ytPlayer.playVideo(); }
+    else if (currentPromoVideo) playPromoVideo(currentPromoVideo);
+    $('svPromoPlay').hidden = true;
+  });
+  $('svPromoUnmute').addEventListener('click', () => {
+    if (ytPlayer && ytPlayer.unMute) ytPlayer.unMute();
+    if (ytPlayer && ytPlayer.playVideo) ytPlayer.playVideo();
+  });
   function closeIntro() {
     clearInterval(introTimer);
     $('introScreen').hidden = true;
     localStorage.setItem(INTRO_KEY, '1');
     if (repeatIntro() || !localStorage.getItem(SEOUL_VIDEO_KEY)) {
       $('seoulVideo').hidden = false; svIndex = 0; showSeoulScene();
+      promoAutoStart = true;   // 안내영상 단계에서 공식 홍보영상을 바로 재생
+      if (introContent) { promoAutoStart = false; openSeoulPromo(true); }
       svTimer = setInterval(() => {
         if (svIndex >= seoulScenes.length - 1) { closeSeoulVideo(); return; }
         svIndex++; showSeoulScene();
