@@ -82,6 +82,54 @@ def mood_adjust(place: Dict, score: float, mood: str | None,
     return round(max(0, min(100, score + adj)), 1)
 
 
+PREF_RULES = {
+    "park": {"park"}, "quiet": set(), "cafe": {"cafe", "restaurant"},
+    "attraction": {"attraction", "international_tourism_area"},
+    "event": {"culture", "attraction"}, "night": {"night_view", "bar"},
+    "short": set(), "indoor": set(), "transit": set(), "walk": set(),
+}
+NOTE_KEYWORDS = {
+    "조용": ("quiet", 5), "한적": ("quiet", 5), "사람": ("quiet", -4),
+    "카페": ("cafe", 8), "커피": ("cafe", 8), "휴식": ("cafe", 6),
+    "야경": ("night", 8), "전망": ("night", 6),
+    "쇼핑": ("attraction", 7), "명동": ("attraction", 7),
+    "등산": ("park", 7), "공원": ("park", 7), "산책": ("park", 6),
+    "실내": ("indoor", 6), "짧": ("short", 6), "가까": ("short", 6),
+    "대중교통": ("transit", 6), "택시": ("transit", 6), "도보": ("walk", 5),
+}
+
+
+def pref_adjust(place: Dict, score: float, prefs: List[str], note: str) -> float:
+    """선택한 안내 항목과 자유 입력 요청을 장소 점수에 반영한다."""
+    if not prefs and not note:
+        return score
+    category = place.get("category", "")
+    crowd = place.get("crowd_by_hour") or {}
+    avg = sum(crowd.values()) / len(crowd) if crowd else 50
+    distance = float(place.get("distance_km") or 0)
+    adj = 0.0
+    active = set(prefs or [])
+    if note:
+        for word, (pid, weight) in NOTE_KEYWORDS.items():
+            if word in note:
+                active.add(pid)
+                adj += weight * 0.4
+    for pid in active:
+        if pid in PREF_RULES and category in PREF_RULES[pid]:
+            adj += 6
+        if pid == "quiet":
+            adj -= max(0, avg - 40) * 0.2
+        if pid == "short":
+            adj -= distance * 3
+        if pid == "indoor" and not place.get("indoor"):
+            adj -= 4
+        if pid == "transit":
+            adj += 2
+        if pid == "walk" and distance <= 3:
+            adj += 3
+    return round(max(0, min(100, score + adj)), 1)
+
+
 def recommend_routes(request: Dict) -> List[Dict]:
     """활동 순서를 유지하며 상위 3개 경로를 반환한다."""
     start = request.get("start_location", {})
@@ -98,6 +146,8 @@ def recommend_routes(request: Dict) -> List[Dict]:
     mode = modes[0]
     mood = request.get("mood")
     energy = request.get("energy")
+    prefs = request.get("prefs") or []
+    note = request.get("request_note") or ""
     interests = []
     for act in activities:
         interests += act.get("keywords", [])
@@ -142,8 +192,9 @@ def recommend_routes(request: Dict) -> List[Dict]:
             row = dict(place)
             row["direction"] = get_direction(bearing)
             row["bearing"] = round(bearing, 1)
-            row["score"] = mood_adjust(row, score_place(row, interests, radius, weights),
-                                       mood, energy)
+            base_score = score_place(row, interests, radius, weights)
+            row["score"] = pref_adjust(
+                row, mood_adjust(row, base_score, mood, energy), prefs, note)
             row["reachable_km"] = max_km
             row["time_limited"] = time_limited
             scored.append(row)

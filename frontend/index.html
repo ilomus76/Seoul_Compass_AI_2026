@@ -4,9 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=84" />
+  <link rel="stylesheet" href="/css/style.css?v=86" />
 </head>
 <body data-theme="light">
+  <!-- 첫 화면: AI 여행가이드 인트로 -->
+  <div id="introScreen" class="intro-screen" hidden>
+    <div class="intro-card">
+      <div class="intro-character" aria-hidden="true">
+        <div class="ic-head"><i class="ic-eye left"></i><i class="ic-eye right"></i></div>
+        <div class="ic-body"><span>✦</span></div>
+        <div class="ic-orbit"></div>
+      </div>
+      <p class="eyebrow">SEOUL COMPASS AI · GUIDE</p>
+      <h2 id="introTitle">안녕하세요! AI 여행가이드입니다</h2>
+      <p id="introText" class="intro-text">서울의 360도 방향을 스캔하고, 당신의 시간에 맞는 코스를 찾아 드립니다.</p>
+      <div class="intro-progress"><i id="introBar"></i></div>
+      <div class="intro-actions">
+        <button id="introNext" class="primary" type="button">다음</button>
+        <button id="introSkip" class="ghost" type="button">건너뛰기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 상단: 인라인 질문 -->
   <header class="topbar">
     <span class="brand-mark" aria-hidden="true"><i></i></span>
@@ -148,6 +167,9 @@
               <button type="button" data-v="high">높아요</button>
             </div>
           </div>
+          <div class="mood-q"><b>원하는 분위기 · 요청사항 (직접 입력)</b>
+            <textarea id="moodNote" rows="2" placeholder="예: 조용한 카페에서 쉬고 싶어요. 사람 많은 곳은 피하고 싶어요."></textarea>
+          </div>
           <div class="mood-result" id="moodResult" hidden></div>
           <div class="detail-actions">
             <button id="moodStart" class="primary" type="button">안내 추천 받기</button>
@@ -285,6 +307,16 @@
           </section>
           <section id="chatPanel" class="inner-section">
             <div class="section-head"><p class="eyebrow">AI CHATBOT</p><h2>자연어·다국어 가이드</h2></div>
+            <div class="chat-guide"><div class="chat-bot-face"><i></i><i></i></div>
+              <div><b>서울이</b><small id="chatMood">당신의 여행 가이드 · 시각화 안내</small></div>
+              <span id="chatThinking" class="chat-thinking" hidden>생각 중…</span></div>
+            <div id="chatSuggest" class="chat-suggest">
+              <button type="button" data-q="날씨 어때?">☀ 날씨</button>
+              <button type="button" data-q="방향 알려줘">🧭 방향</button>
+              <button type="button" data-q="경로 알려줘">🛣 경로</button>
+              <button type="button" data-q="혼잡도는?">📊 혼잡</button>
+              <button type="button" data-q="예산 어떻게 돼?">💰 예산</button>
+            </div>
             <div id="chatLog" class="chat-log"></div>
             <form id="chatForm" class="row"><input id="chatInput" placeholder="궁금한 여행 질문을 입력하세요" /><button class="primary" type="submit">질문</button></form>
           </section>
@@ -369,14 +401,14 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=84"></script>
-  <script src="/js/compass.js?v=84"></script>
-  <script src="/js/map.js?v=84"></script>
-  <script src="/js/map3d.js?v=84"></script>
-  <script src="/js/schedule.js?v=84"></script>
-  <script src="/js/route.js?v=84"></script>
-  <script src="/js/history.js?v=84"></script>
-  <script src="/js/i18n.js?v=84"></script>
-  <script src="/js/app.js?v=84"></script>
+  <script src="/js/charts.js?v=86"></script>
+  <script src="/js/compass.js?v=86"></script>
+  <script src="/js/map.js?v=86"></script>
+  <script src="/js/map3d.js?v=86"></script>
+  <script src="/js/schedule.js?v=86"></script>
+  <script src="/js/route.js?v=86"></script>
+  <script src="/js/history.js?v=86"></script>
+  <script src="/js/i18n.js?v=86"></script>
+  <script src="/js/app.js?v=86"></script>
 </body>
 </html>

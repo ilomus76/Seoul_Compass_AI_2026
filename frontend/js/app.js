@@ -781,29 +781,76 @@
       ? '질문을 인식하지 못했습니다. 날씨·방향·경로·장소·시간·혼잡도·예산·이동수단·안전 중 하나를 말씀해 주세요.'
       : need;
   }
+  // 챗봇 시각화 블록: intent별 미니 차트를 말풍선에 함께 출력
+  function chatViz(q) {
+    const lower = q.toLowerCase();
+    if (/날씨|weather/.test(lower) && state.weather) {
+      const w = state.weather;
+      return `<div class="chat-viz"><div class="viz-title">현재 날씨</div>
+        <div class="viz-chips"><span>${w.temperature}°C</span><span>${esc(w.condition)}</span>
+        <span>${esc(w.source)}</span></div>
+        <div class="viz-bars"><i style="height:${Math.min(100, w.temperature * 2)}%"></i>
+        <i style="height:${w.indoor_recommended ? 80 : 25}%;opacity:.45"></i></div></div>`;
+    }
+    if (/방향|direction/.test(lower) && Object.keys(lastScores).length) {
+      const entries = Object.entries(lastScores).sort((a,b) => b[1]-a[1]);
+      return `<div class="chat-viz"><div class="viz-title">방향 점수 TOP3</div>
+        <div class="viz-chips">${entries.slice(0,3).map(([n,v]) =>
+          `<span>${esc(n)} ${Math.round(v)}점</span>`).join('')}</div></div>`;
+    }
+    if (/혼잡|crowd/.test(lower)) {
+      const segs = (state.routeGeometry && state.routeGeometry.segments) || [];
+      const crowds = segs.map(s => Number(s.crowd)).filter(v => Number.isFinite(v));
+      return crowds.length ? `<div class="chat-viz"><div class="viz-title">구간별 혼잡도</div>
+        <div class="viz-bars">${crowds.map(c => `<i style="height:${c}%;opacity:${0.5 + c/200}"></i>`).join('')}</div></div>` : '';
+    }
+    if (/예산|budget/.test(lower) && state.budgetPlan) {
+      const b = state.budgetPlan;
+      return `<div class="chat-viz"><div class="viz-title">예산 사용</div>
+        <div class="viz-chips"><span>${b.spent_krw}원 사용</span><span>${b.remaining_krw}원 잔여</span>
+        <span>${b.selected.length}곳</span></div></div>`;
+    }
+    if (/경로|코스|route/.test(lower) && state.selectedRoute) {
+      const nodes = state.selectedRoute.nodes || [];
+      return `<div class="chat-viz"><div class="viz-title">추천 경로</div>
+        <svg viewBox="0 0 200 48"><polyline points="${nodes.map((n,i) =>
+          `${10+i*(180/Math.max(1,nodes.length-1))},${24+(i%2)*8}`).join(' ')}"
+          fill="none" stroke="#0d8f86" stroke-width="3"/>
+          ${nodes.map((n,i) => `<circle cx="${10+i*(180/Math.max(1,nodes.length-1))}"
+            cy="${24+(i%2)*8}" r="5" fill="#fff" stroke="#0d8f86" stroke-width="2"/>`).join('')}</svg>
+        <div class="viz-chips"><span>${state.selectedRoute.total_distance_km}km</span>
+        <span>${state.selectedRoute.total_travel_minutes}분</span>
+        <span>${state.selectedRoute.estimated_cost_krw}원</span></div></div>`;
+    }
+    return '';
+  }
   function renderChat() {
     const log = $('chatLog'); if (!log) return;
     log.innerHTML = (state.chat.length ? state.chat : [{ role:'bot', text:'여행 플랜에 대해 무엇이든 물어보세요. 여러 언어를 지원합니다.' }])
-      .map(m => `<div class="chat-row ${m.role}"><div class="avatar">${m.role==='bot'?'✦':'🙂'}</div><div class="bubble">${esc(m.text)}</div></div>`).join('');
+      .map(m => `<div class="chat-row ${m.role}"><div class="avatar">${m.role==='bot'?'✦':'🙂'}</div>
+        <div class="bubble">${esc(m.text)}${m.viz || ''}</div></div>`).join('');
     log.scrollTop = log.scrollHeight;
   }
-  $('chatForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const text = $('chatInput').value.trim(); if (!text) return;
+  async function sendChat(text) {
+    text = (text || '').trim(); if (!text) return;
     $('chatInput').value = '';
     state.chat.push({ role:'user', text });
-    let answer = chatReply(text);  // LLM 키가 없을 때의 기본 응답
+    $('chatThinking').hidden = false;
+    let answer = chatReply(text);
     try {
-      const result = await post('/api/chat', {
-        question: text,
+      const result = await post('/api/chat', { question: text,
         context: state.selectedRoute ? {
           places: (state.selectedRoute.nodes || []).map(n => n.place.name),
           time: (state.selectedRoute.schedule || {}).timeline } : null });
       if (result.text) answer = result.text;
     } catch (err) { /* 규칙 기반 폴백 유지 */ }
-    state.chat.push({ role:'bot', text: answer });
+    $('chatThinking').hidden = true;
+    state.chat.push({ role:'bot', text: answer, viz: chatViz(text) });
     renderChat();
-  });
+  }
+  $('chatForm').addEventListener('submit', (e) => { e.preventDefault(); sendChat($('chatInput').value); });
+  document.querySelectorAll('#chatSuggest button').forEach(b =>
+    b.addEventListener('click', () => sendChat(b.dataset.q)));
 
   /* ---------- 경로 시뮬레이션 ---------- */
   function simNodes() { return (state.selectedRoute && state.selectedRoute.nodes) || []; }
@@ -1090,7 +1137,9 @@
         transport_modes: cfg.modes, weights: cfg.weights,
         time_budget_minutes: cfg.timeBudget,
         mood: state.mood ? state.mood.mood : null,
-        energy: state.mood ? state.mood.energy : null });
+        energy: state.mood ? state.mood.energy : null,
+        prefs: state.mood ? (state.mood.prefs || []) : [],
+        request_note: state.mood ? (state.mood.note || '') : '' });
       state.routes = result.routes || [];
       state.selectedRoute = state.routes[0] || null;
       await analyzeTransport(null);  // 이동수단·혼잡도를 먼저 계산해 경로 색상에 반영
@@ -1764,22 +1813,75 @@
   });
 
   // 기분 설문 → 맞춤 안내 & 경로 조건
+  // 첫 화면 AI 가이드 인트로 (자동 진행 후 기분 설문으로 전환)
+  const INTRO_KEY = 'sc-intro';
+  const introSteps = [
+    ['안녕하세요! AI 여행가이드입니다',
+     '서울의 360도 방향을 스캔하고, 당신의 시간에 맞는 코스를 찾아 드립니다.'],
+    ['지금 어디에 계신가요?',
+     'GPS로 현재 위치를 자동으로 잡고, 원하는 장소를 지도에서 직접 선택할 수도 있습니다.'],
+    ['하고 싶은 일을 자연어로 적어 주세요',
+     '"오후 2시 약속 전에 샤워하고 싶어요"처럼 시간과 활동을 적으면 일정으로 구조화합니다.'],
+    ['준비됐습니다!',
+     '기분에 맞춘 안내와 실제 도로 경로, 3D 내비게이션까지 한 화면에서 확인하세요.'],
+  ];
+  let introIndex = 0, introTimer = null;
+  function showIntroStep() {
+    const s = introSteps[introIndex];
+    $('introTitle').textContent = s[0]; $('introText').textContent = s[1];
+    $('introBar').style.width = `${((introIndex + 1) / introSteps.length) * 100}%`;
+    $('introNext').textContent = introIndex === introSteps.length - 1 ? '시작하기' : '다음';
+  }
+  function closeIntro() {
+    clearInterval(introTimer);
+    $('introScreen').hidden = true;
+    localStorage.setItem(INTRO_KEY, '1');
+    if (!state.mood) $('moodSurvey').hidden = false;
+  }
+  $('introNext').addEventListener('click', () => {
+    if (introIndex >= introSteps.length - 1) { closeIntro(); return; }
+    introIndex++; showIntroStep();
+  });
+  $('introSkip').addEventListener('click', closeIntro);
+  if (!localStorage.getItem(INTRO_KEY)) {
+    $('introScreen').hidden = false;
+    showIntroStep();
+    introTimer = setInterval(() => {
+      if (introIndex >= introSteps.length - 1) { closeIntro(); return; }
+      introIndex++; showIntroStep();
+    }, 4200);
+  }
+
   const MOOD_KEY = 'sc-mood';
   const moodAnswer = { mood: null, energy: null };
   const MOOD_RECOMMEND = {
-    calm: ['한강·공원 등 조용한 개방 공간', '혼잡도 낮은 시간대 선택', '느린 도보 코스와 카페 휴식'],
-    happy: ['사람이 많은 관광명소·시장', '버스킹·전시 등 활발한 행사', '야경 코스로 일정 연장'],
-    tired: ['가까운 카페·휴식시설 우선', '짧은 도보 구간 구성', '실내 중심 일정과 조기 귀가'],
-    stressed: ['혼잡도 낮은 실내 공간', '짧은 이동거리와 여유시간 확보', '명상·산책 등 진정 활동'],
+    calm: [
+      { id:'park', text:'한강·공원 등 조용한 개방 공간' },
+      { id:'quiet', text:'혼잡도 낮은 시간대 선택' },
+      { id:'cafe', text:'느린 도보 코스와 카페 휴식' }],
+    happy: [
+      { id:'attraction', text:'사람이 많은 관광명소·시장' },
+      { id:'event', text:'버스킹·전시 등 활발한 행사' },
+      { id:'night', text:'야경 코스로 일정 연장' }],
+    tired: [
+      { id:'cafe', text:'가까운 카페·휴식시설 우선' },
+      { id:'short', text:'짧은 도보 구간 구성' },
+      { id:'indoor', text:'실내 중심 일정과 조기 귀가' }],
+    stressed: [
+      { id:'quiet', text:'혼잡도 낮은 실내 공간' },
+      { id:'short', text:'짧은 이동거리와 여유시간 확보' },
+      { id:'park', text:'명상·산책 등 진정 활동' }],
   };
-  function moodAdviceText() {
+  function moodAdviceItems() {
     const m = (state.mood && state.mood.mood) || 'calm';
     const energy = (state.mood && state.mood.energy) || 'mid';
-    const tips = (MOOD_RECOMMEND[m] || MOOD_RECOMMEND.calm).slice();
-    if (energy === 'low') tips.unshift('에너지 절약: 도보 대신 대중교통·택시 조합');
-    if (energy === 'high') tips.unshift('에너지 활용: 도보·등산 코스 확대');
-    return tips;
+    const items = (MOOD_RECOMMEND[m] || MOOD_RECOMMEND.calm).slice();
+    if (energy === 'low') items.unshift({ id:'transit', text:'에너지 절약: 대중교통·택시 조합' });
+    if (energy === 'high') items.unshift({ id:'walk', text:'에너지 활용: 도보·등산 코스 확대' });
+    if (state.mood && state.mood.note) items.unshift({ id:'note', text:`내 요청: ${state.mood.note}` });
+    return items;
   }
+  function moodAdviceText() { return moodAdviceItems().map(i => i.text); }
   function renderMoodAdvice() {
     const box = $('moodAdvice'); if (!box) return;
     if (!state.mood) { box.hidden = true; return; }
@@ -1787,12 +1889,26 @@
     const label = { calm:'차분', happy:'기쁨', tired:'피곤', stressed:'스트레스' }[state.mood.mood] || state.mood.mood;
     box.innerHTML = `<div class="mood-advice-title">♡ 오늘의 기분: ${esc(label)} · ${esc(state.mood.energy || '보통')} 에너지
       <button id="moodEdit" class="ghost" type="button">변경</button></div>
-      <ul>${moodAdviceText().map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+      <div class="mood-pref-list">${moodAdviceItems().map(i =>
+        `<button type="button" class="mood-pref${(state.mood.prefs || []).includes(i.id) ? ' selected' : ''}"
+          data-pref="${i.id}">${esc(i.text)}</button>`).join('')}</div>
+      <p class="hint">원하는 안내를 선택한 뒤 경로를 분석하면 조건이 반영됩니다.</p>`;
     box.querySelector('#moodEdit').addEventListener('click', () => { $('moodSurvey').hidden = false; });
+    box.querySelectorAll('.mood-pref').forEach(btn => btn.addEventListener('click', () => {
+      state.mood.prefs = state.mood.prefs || [];
+      const id = btn.dataset.pref;
+      const i = state.mood.prefs.indexOf(id);
+      if (i >= 0) state.mood.prefs.splice(i, 1); else state.mood.prefs.push(id);
+      localStorage.setItem(MOOD_KEY, JSON.stringify(state.mood));
+      btn.classList.toggle('selected', state.mood.prefs.includes(id));
+      toast(state.mood.prefs.includes(id) ? '경로 조건에 추가했습니다.' : '경로 조건에서 제외했습니다.');
+      if (state.parsed) analyze();
+    }));
   }
   function finishMood(close) {
     const mood = moodAnswer.mood || 'calm';
-    state.mood = { mood, energy: moodAnswer.energy || 'mid' };
+    const note = ($('moodNote') && $('moodNote').value.trim()) || '';
+    state.mood = { mood, energy: moodAnswer.energy || 'mid', note };
     localStorage.setItem(MOOD_KEY, JSON.stringify(state.mood));
     const tips = moodAdviceText();
     const result = $('moodResult');

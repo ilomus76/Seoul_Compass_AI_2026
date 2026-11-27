@@ -1181,3 +1181,60 @@ body[data-theme="dark"] .mood-options button { background:#14243a; }
 .mood-advice ul { margin:6px 0 0; padding-left:15px; color:var(--muted); }
 body[data-theme="dark"] .mood-advice-title { color:#4fd8ca; }
 
+
+.intro-screen { position:fixed; inset:0; z-index:100; display:grid; place-items:center;
+  background:radial-gradient(900px 600px at 50% 20%,rgba(79,216,202,.18),transparent 65%),
+    linear-gradient(135deg,#0c1b2a,#14364a 60%,#0c1b2a); }
+.intro-screen[hidden] { display:none; }
+.intro-card { width:min(460px,90vw); text-align:center; padding:28px; border-radius:24px;
+  background:rgba(255,255,255,.96); box-shadow:0 30px 80px rgba(0,0,0,.4); }
+body[data-theme="dark"] .intro-card { background:rgba(16,29,45,.96); }
+.intro-card .eyebrow { color:#0d8f86; }
+.intro-card h2 { font-size:18px; margin:6px 0 10px; }
+.intro-text { font-size:11px; color:var(--muted); min-height:44px; line-height:1.6; }
+.intro-character { position:relative; width:96px; height:96px; margin:0 auto 14px; }
+.ic-head { position:absolute; left:22px; top:14px; width:52px; height:42px; border-radius:16px;
+  background:linear-gradient(135deg,#4fd8ca,#0d8f86); box-shadow:0 8px 20px rgba(13,143,134,.35);
+  animation:floatY 2.6s ease-in-out infinite; }
+.ic-eye { position:absolute; top:16px; width:8px; height:8px; border-radius:50%; background:#0c1b2a; }
+.ic-eye.left{left:13px} .ic-eye.right{right:13px}
+.ic-body { position:absolute; left:18px; top:52px; width:60px; height:34px; border-radius:14px;
+  background:linear-gradient(135deg,#0c1b2a,#24405a); color:#4fd8ca; display:grid; place-items:center; font-size:16px; }
+.ic-orbit { position:absolute; inset:0; border:1px dashed rgba(79,216,202,.5); border-radius:50%;
+  animation:markSpin 9s linear infinite; }
+.intro-progress { height:4px; border-radius:4px; background:rgba(12,27,42,.08); margin:14px 0; overflow:hidden; }
+.intro-progress i { display:block; height:100%; width:25%; border-radius:4px;
+  background:linear-gradient(90deg,#4fd8ca,#b8914e); transition:width .3s ease; }
+.intro-actions { display:flex; gap:6px; justify-content:center; }
+.intro-actions button { min-width:96px; }
+.mood-pref-list { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+.mood-pref { border:1px solid var(--line); border-radius:999px; padding:5px 9px; font-size:9px;
+  background:#fff; color:var(--muted); }
+body[data-theme="dark"] .mood-pref { background:#14243a; }
+.mood-pref.selected { border-color:#0d8f86; color:#0d8f86; background:rgba(13,143,134,.13); font-weight:800; }
+
+
+.chat-guide { display:flex; align-items:center; gap:8px; padding:8px 10px; margin-bottom:7px;
+  border-radius:12px; background:linear-gradient(135deg,rgba(13,143,134,.14),rgba(184,145,78,.08)); }
+.chat-bot-face { position:relative; width:32px; height:26px; border-radius:10px; flex:0 0 auto;
+  background:linear-gradient(135deg,#4fd8ca,#0d8f86); animation:floatY 2.4s ease-in-out infinite; }
+.chat-bot-face i { position:absolute; top:10px; width:5px; height:5px; border-radius:50%; background:#0c1b2a; }
+.chat-bot-face i:first-child{left:8px} .chat-bot-face i:last-child{right:8px}
+.chat-guide b { font-size:10px; }
+.chat-guide small { display:block; font-size:8px; color:var(--muted); }
+.chat-thinking { margin-left:auto; font-size:8px; color:#0d8f86; animation:livePulse 1s infinite; }
+.chat-suggest { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:7px; }
+.chat-suggest button { font-size:8px; padding:3px 8px; border-radius:999px; border:1px solid var(--line);
+  background:#fff; color:var(--muted); }
+body[data-theme="dark"] .chat-suggest button { background:#14243a; }
+.chat-suggest button:hover { border-color:#0d8f86; color:#0d8f86; }
+.chat-viz { margin-top:6px; padding:6px 8px; border-radius:9px; background:rgba(13,143,134,.07);
+  border:1px solid rgba(13,143,134,.16); }
+.chat-viz .viz-title { font-size:8px; font-weight:800; color:#0d8f86; margin-bottom:4px; }
+.chat-viz svg { width:100%; max-width:220px; height:auto; display:block; }
+.chat-viz .viz-chips { display:flex; gap:4px; flex-wrap:wrap; }
+.chat-viz .viz-chips span { font-size:8px; padding:2px 6px; border-radius:999px;
+  background:rgba(13,143,134,.14); color:#0d8f86; }
+.chat-viz .viz-bars { display:flex; align-items:end; gap:3px; height:34px; }
+.chat-viz .viz-bars i { flex:1; border-radius:3px 3px 0 0; background:#0d8f86; opacity:.8; }
+
