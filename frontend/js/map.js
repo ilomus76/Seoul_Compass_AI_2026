@@ -107,6 +107,14 @@
         container.innerHTML = '<div class="kakao-map" style="width:100%;height:100%"></div>';
         const mapEl = container.firstElementChild;
         kakaoMap = new km.Map(mapEl, { center: pos, level: 3 });
+        // 지도를 드래그/줌하면 캐릭터 위치도 다시 계산한다.
+        if (km.event && km.event.addListener) {
+          ['center_changed', 'zoom_changed', 'dragend'].forEach(evt => {
+            km.event.addListener(kakaoMap, evt, () => {
+              if (global.SeoulMapHelper.onMapMove) global.SeoulMapHelper.onMapMove();
+            });
+          });
+        }
         kakaoOverlays.forEach(o => o.setMap(null));
         kakaoOverlays = [];
         clearSimMarker();
@@ -236,6 +244,8 @@
             line.setMap(kakaoMap); kakaoOverlays.push(line);
           });
         }
+        // 새 지도 인스턴스에 캐릭터 오버레이를 다시 연결한다.
+        if (global.SeoulMapHelper.onMapMove) global.SeoulMapHelper.onMapMove();
       };
         // 이미 SDK가 초기화됐으면 load() 대신 바로 그린다.
         if (window.kakao.maps.Map) draw();
@@ -281,6 +291,9 @@
   global.SeoulMapHelper = { useCurrentLocation, watchPosition, stopWatch, screenToLatLng, ipFallback, useKakaoMap,
     onPlaceClick: null, onEventClick: null, onMeClick: null, updateSimMarker, clearSimMarker,
     focusPlace: (lat, lng) => { if (kakaoMap) kakaoMap.setCenter(new window.kakao.maps.LatLng(lat, lng)); },
+    isKakao: () => !!kakaoMap,
+    getMap: () => kakaoMap,
+    onMapMove: null,
     fitRadius: (km) => {
       if (!kakaoMap || !window.kakao) return;
       const level = Math.max(1, Math.min(9, Math.round(Math.log2(Math.max(1, Number(km) || 5)) * 1.2)));

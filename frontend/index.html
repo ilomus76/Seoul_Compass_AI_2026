@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=98" />
+  <link rel="stylesheet" href="/css/style.css?v=107" />
 </head>
 <body data-theme="light">
   <!-- 첫 화면: AI 여행가이드 인트로 -->
@@ -153,7 +153,9 @@
       <div id="me3dTemplate" class="me3d-character" hidden>
         <div class="me3d-head"><i class="eye l"></i><i class="eye r"></i></div>
         <div class="me3d-torso"></div><div class="me3d-arm l"></div><div class="me3d-arm r"></div>
-        <div class="me3d-leg l"></div><div class="me3d-leg r"></div><div class="me3d-shadow"></div>
+        <div class="me3d-leg l"></div><div class="me3d-leg r"></div>
+        <div class="me3d-vehicle"><span id="me3dVehicleLabel">도보</span></div>
+        <div class="me3d-shadow"></div>
       </div>
       <div id="mapAiGuide" class="map-ai-guide" title="AI 가이드 안내 열기">
         <div class="mag-orb"><i class="mag-eye l"></i><i class="mag-eye r"></i><span class="mag-ring"></span></div>
@@ -189,6 +191,8 @@
         <select id="mapPlaceSelect" title="장소명 선택"><option value="">장소 선택…</option></select>
         <select id="mapRouteSelect" title="경로 선택"><option value="">경로 선택…</option></select>
         <span id="zoomLabel">100%</span>
+        <button id="radiusMinus" type="button" title="반경 축소">반경－</button>
+        <button id="radiusPlus" type="button" title="반경 확장">반경＋</button>
         <label class="map-radius">반경 <input id="radiusMap" type="number" min="0.1" max="50" step="0.1" placeholder="km" /></label>
         <label class="map-radius" title="경로 표시 방식">경로
           <select id="routeProvider">
@@ -442,7 +446,8 @@
                 <div>V <input id="swV" type="range" min="0" max="100" value="15" /></div>
               </div>
             </div>
-            <div class="chart-box" data-cat="space"><div class="chart-title">연동 상태</div><div id="apiStatus" class="status-list"></div></div>
+            <div class="chart-box" data-cat="space"><div class="chart-title">연동 상태</div><div id="apiStatus" class="status-list"></div>
+              <button id="onboardingReset" class="ghost" type="button">첫 화면부터 다시 보기</button></div>
             <div class="chart-box" data-cat="space"><div class="chart-title">실사 3D 엔진</div>
               <p class="hint">Google·V-World는 키가 필요하며, 3DGS는 스캔 파일을 직접 넣습니다.</p>
               <select id="real3dProvider"><option value="osm">OSM 3D (기본)</option>
@@ -495,16 +500,32 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=98"></script>
-  <script src="/js/compass.js?v=98"></script>
-  <script src="/js/map.js?v=98"></script>
-  <script src="/js/roadview.js?v=98"></script>
-  <script src="/js/real3d.js?v=98"></script>
-  <script src="/js/map3d.js?v=98"></script>
-  <script src="/js/schedule.js?v=98"></script>
-  <script src="/js/route.js?v=98"></script>
-  <script src="/js/history.js?v=98"></script>
-  <script src="/js/i18n.js?v=98"></script>
-  <script src="/js/app.js?v=98"></script>
+
+  <!-- 전역 AI 비서: 모든 화면·레이아웃에서 사용 가능 -->
+  <button id="globalChatFab" class="global-chat-fab" type="button" aria-label="AI 여행 비서 열기">✦ <span>AI 비서</span></button>
+  <section id="globalChatPanel" class="global-chat-panel" hidden aria-label="AI 여행 비서">
+    <header><b>✦ AI 여행 비서</b><button id="globalChatClose" class="ghost" type="button" aria-label="닫기">✕</button></header>
+    <div id="globalChatLog" class="global-chat-log"></div>
+    <div class="map-chat-chips">
+      <button type="button" data-q="내위치 주변 화장실 검색해줘">화장실</button>
+      <button type="button" data-q="오늘 날씨 어때?">날씨</button>
+      <button type="button" data-q="이 근처 행사 알려줘">행사</button>
+      <button type="button" data-q="경로 만들기">경로</button>
+    </div>
+    <form id="globalChatForm" class="row"><input id="globalChatInput" placeholder="무엇이든 물어보세요" />
+      <button class="primary" type="submit">보내기</button></form>
+  </section>
+
+  <script src="/js/charts.js?v=107"></script>
+  <script src="/js/compass.js?v=107"></script>
+  <script src="/js/map.js?v=107"></script>
+  <script src="/js/roadview.js?v=107"></script>
+  <script src="/js/real3d.js?v=107"></script>
+  <script src="/js/map3d.js?v=107"></script>
+  <script src="/js/schedule.js?v=107"></script>
+  <script src="/js/route.js?v=107"></script>
+  <script src="/js/history.js?v=107"></script>
+  <script src="/js/i18n.js?v=107"></script>
+  <script src="/js/app.js?v=107"></script>
 </body>
 </html>

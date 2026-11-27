@@ -880,6 +880,17 @@
         <div class="bubble">${esc(m.text)}${m.viz || ''}</div></div>`).join('');
     log.scrollTop = log.scrollHeight;
   }
+  // 우측 패널·지도·전역 비서에 같은 대화를 동기화한다.
+  function chatBroadcast(role, text, viz) {
+    ['mapChatLog', 'globalChatLog'].forEach(id => {
+      const log = $(id); if (!log) return;
+      const div = document.createElement('div');
+      div.className = `chat-row ${role}`;
+      div.innerHTML = `<div class="avatar">${role === 'bot' ? '✦' : '🙂'}</div>
+        <div class="bubble">${esc(text)}${viz || ''}</div>`;
+      log.appendChild(div); log.scrollTop = log.scrollHeight;
+    });
+  }
   // 질문-답변형 경로 만들기 (AI가 단계별로 묻고 답을 모아 경로 생성)
   const WIZARD_STEPS = [
     { key:'place', q:'어디에서 출발할까요?', chips:['현재 위치', '서울시청', '직접 입력'] },
@@ -945,8 +956,9 @@
     text = (text || '').trim(); if (!text) return;
     if (state.routeWizard && state.routeWizard.active) { wizardAdvance(text); return; }
     if (/경로 만들기|질문으로/.test(text)) { startWizard(); return; }
-    $('chatInput').value = '';
+    ['chatInput', 'mapChatInput', 'globalChatInput'].forEach(id => { if ($(id)) $(id).value = ''; });
     state.chat.push({ role:'user', text });
+    chatBroadcast('user', text);
     $('chatThinking').hidden = false;
     let answer = chatReply(text);
     const ctx = { weather: state.weather, date: state.startDate || $('date').value,
@@ -963,6 +975,8 @@
     $('chatThinking').hidden = true;
     state.chat.push({ role:'bot', text: answer, viz: chatViz(text) });
     renderChat();
+    chatBroadcast('bot', answer, chatViz(text));
+    mapGuideSay(answer.slice(0, 90));
   }
   $('chatForm').addEventListener('submit', (e) => { e.preventDefault(); sendChat($('chatInput').value); });
   document.querySelectorAll('#chatSuggest button').forEach(b =>
@@ -1061,6 +1075,7 @@
     if (!nodes.length) return;
     const timeline = (state.selectedRoute.schedule || {}).timeline || [];
     const pos = simPosition();
+    state.simPos = pos;
     const from = nodes[pos.seg].place.name;
     const to = nodes[pos.seg + 1] ? nodes[pos.seg + 1].place.name : from;
     const itSteps = (((state.transport || {}).itinerary || {}).steps) || [];
@@ -1068,6 +1083,14 @@
     const simMode = planStep.mode || state.sim.mode;
     const modeWord = planStep.label || ({ walking:'도보', bus:'버스', subway:'전철',
       taxi:'택시', ktx:'KTX' })[simMode] || simMode;
+    const meEl = $('me3dCharacter');
+    if (meEl) {
+      ['walking','bus','subway','taxi','ktx'].forEach(m => meEl.classList.remove('mode-' + m));
+      meEl.classList.add('mode-' + simMode);
+      meEl.classList.toggle('walking', !!state.sim.playing);
+      const lbl = meEl.querySelector('.me3d-vehicle span');
+      if (lbl) lbl.textContent = modeWord;
+    }
     const remaining = nodes.slice(pos.seg).reduce((s, n) => s + (n.distance_km || 0), 0) * (1 - pos.frac);
     const speed = ({ walking:5, bus:20, subway:30, taxi:25, ktx:180 })[simMode] || 5;
     const mins = Math.max(1, Math.round(remaining / speed * 60));
@@ -1116,6 +1139,7 @@
       $('nav3dArrow').textContent = Math.abs(diff) < 20 ? '↑' : (diff > 0 ? '↱' : '↰');
     }
     applySimMarker();
+    updateMe3D();
     if (pos.lat != null && pos.lng != null)
       SeoulMapHelper.updateSimMarker(pos.lat, pos.lng, `${modeWord} · ${to} 방향`);
     const live = document.querySelector('#compass #simLiveLabel');
@@ -1751,9 +1775,7 @@
     if (e.target.closest && e.target.closest('#mapAiGuide .mag-orb')) {
       const b = $('mapAiBubble');
       if (b) b.hidden = !b.hidden;
-      document.querySelector('.rail-nav [data-view="planner"]').click();
-      const chat = document.getElementById('chatPanel');
-      if (chat) chat.scrollIntoView({ behavior:'smooth', block:'center' });
+      openGlobalChat(true);
     }
   });
 
@@ -2130,6 +2152,20 @@
   });
 
   // 기분 설문 → 맞춤 안내 & 경로 조건
+  $('onboardingReset').addEventListener('click', () => {
+    ['sc-intro', 'sc-seoul-video', 'sc-mood'].forEach(k => localStorage.removeItem(k));
+    $('introScreen').hidden = false;
+    $('seoulVideo').hidden = true;
+    $('moodSurvey').hidden = true;
+    introIndex = 0; showIntroStep();
+    clearInterval(introTimer);
+    introTimer = setInterval(() => {
+      if (introIndex >= introSteps.length - 1) { closeIntro(); return; }
+      introIndex++; showIntroStep();
+    }, 4200);
+    toast('첫 화면부터 다시 시작합니다.');
+  });
+
   // 실사 3D 엔진 전환
   $('real3dOpen').addEventListener('click', async () => {
     const p = $('real3dProvider').value, out = $('real3dStatus');
@@ -2264,17 +2300,9 @@
       <div class="bubble">${esc(text)}${viz || ''}</div>`;
     log.appendChild(div); log.scrollTop = log.scrollHeight;
   }
-  async function mapChatSend(text) {
-    text = (text || '').trim(); if (!text) return;
-    $('mapChatInput').value = '';
-    mapChatAppend('user', text);
-    try {
-      const r = await post('/api/assistant', { question: text, context: { weather: state.weather,
-        date: state.startDate || $('date').value,
-        latitude: Number($('lat').value) || 37.5665,
-        longitude: Number($('lng').value) || 126.9780 } });
-      mapChatAppend('bot', r.text || '답변을 만들지 못했습니다.', chatViz(text));
-    } catch (err) { mapChatAppend('bot', err.message); }
+  function mapChatSend(text) {
+    // 전역 sendChat을 사용해 우측·지도·전역 대화가 항상 같게 유지된다.
+    sendChat(text);
   }
   $('mapChatBtn').addEventListener('click', () => {
     const p = $('mapChatPanel'); p.hidden = !p.hidden;
@@ -2290,6 +2318,34 @@
   });
   document.querySelectorAll('.map-chat-chips button').forEach(b =>
     b.addEventListener('click', () => mapChatSend(b.dataset.q)));
+
+  // 전역 AI 비서 (모든 화면에서 동일한 대화 사용)
+  function openGlobalChat(open) {
+    const panel = $('globalChatPanel'); if (!panel) return;
+    panel.hidden = !open;
+    $('globalChatFab').classList.toggle('active', open);
+    if (open && !$('globalChatLog').children.length) {
+      chatBroadcast('bot', '여행 장소·날씨·행사·화장실·경로까지 물어보세요. 우측 패널과 대화가 같이 저장됩니다.');
+    }
+  }
+  $('globalChatFab').addEventListener('click', () => openGlobalChat($('globalChatPanel').hidden));
+  $('globalChatClose').addEventListener('click', () => openGlobalChat(false));
+  $('globalChatForm').addEventListener('submit', (e) => {
+    e.preventDefault(); sendChat($('globalChatInput').value);
+  });
+  document.querySelectorAll('#globalChatPanel .map-chat-chips button').forEach(b =>
+    b.addEventListener('click', () => sendChat(b.dataset.q)));
+
+  // 지도 반경을 버튼으로 확장·축소 (입력창·지도 축척과 연동)
+  function stepRadius(delta) {
+    const input = $('radiusMap');
+    const cur = Number(input.value) || Number($('radius').value) || 5;
+    const next = Math.max(0.1, Math.min(50, Math.round((cur + delta) * 10) / 10));
+    input.value = next;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  $('radiusMinus').addEventListener('click', () => stepRadius(-1));
+  $('radiusPlus').addEventListener('click', () => stepRadius(1));
 
   // 거리뷰 패널
   $('roadviewBtn').addEventListener('click', () => {
@@ -2325,17 +2381,46 @@
     if (avatar) { head.style.setProperty('--me-avatar', `url(${avatar})`); head.classList.add('avatar'); }
     // GPS 좌표를 지도 화면 픽셀로 투영해 캐릭터를 고정한다.
     const g = state.gps || {};
-    const lat = g.used && g.latitude != null ? g.latitude : Number($('lat').value) || 37.5665;
-    const lng = g.used && g.longitude != null ? g.longitude : Number($('lng').value) || 126.9780;
+    const simPos = state.sim && state.sim.playing ? state.simPos : null;
+    const lat = simPos && simPos.lat != null ? simPos.lat
+      : (g.used && g.latitude != null ? g.latitude : Number($('lat').value) || 37.5665);
+    const lng = simPos && simPos.lng != null ? simPos.lng
+      : (g.used && g.longitude != null ? g.longitude : Number($('lng').value) || 126.9780);
+    const rect = stage.getBoundingClientRect();
+    const kakao = SeoulMapHelper.isKakao && SeoulMapHelper.isKakao();
+    // 카카오맵: 공개 API인 getBounds()로 위도·경도를 화면 픽셀로 변환한다.
+    // 지도를 드래그·줌할 때마다 onMapMove 콜백이 이 함수를 다시 호출한다.
+    if (kakao && window.kakao && window.kakao.maps) {
+      const map = SeoulMapHelper.getMap();
+      const bounds = map && map.getBounds && map.getBounds();
+      const mapEl = stage.querySelector('.kakao-map');
+      if (bounds && mapEl) {
+        const ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
+        const mr = mapEl.getBoundingClientRect();
+        const neLat = ne.getLat ? ne.getLat() : ne.lat();
+        const neLng = ne.getLng ? ne.getLng() : ne.lng();
+        const swLat = sw.getLat ? sw.getLat() : sw.lat();
+        const swLng = sw.getLng ? sw.getLng() : sw.lng();
+        const lngSpan = Math.max(1e-12, neLng - swLng);
+        const latSpan = Math.max(1e-12, neLat - swLat);
+        el.style.position = 'absolute'; el.style.transform = 'translate(-50%,-100%)';
+        el.style.left = `${mr.left - rect.left + (lng - swLng) / lngSpan * mr.width}px`;
+        el.style.top = `${mr.top - rect.top + (neLat - lat) / latSpan * mr.height}px`;
+        return;
+      }
+    }
+    // SVG(컴패스) 모드: 반경 기준 픽셀 투영 + viewBox 보정
+    el.style.position = 'absolute'; el.style.transform = 'translate(-50%,-100%)';
     const radius = Number($('radius').value) || 5;
     const latSpan = radius / 111, lngSpan = radius / (111 * Math.cos(lat * Math.PI / 180));
     const svgX = 300 + (lng - Number($('lng').value || 126.9780)) / lngSpan * 275;
     const svgY = 300 - (lat - Number($('lat').value || 37.5665)) / latSpan * 275;
     const vb = state.viewBox || { x: 0, y: 0, w: 600, h: 600 };
-    const rect = stage.getBoundingClientRect();
     el.style.left = `${((svgX - vb.x) / vb.w) * rect.width}px`;
     el.style.top = `${((svgY - vb.y) / vb.h) * rect.height}px`;
   }
+  // 지도가 다시 그려지며 캐릭터 노드가 제거돼도 항상 다시 만들어 위치를 되돌린다.
+  SeoulMapHelper.onMapMove = () => updateMe3D();
 
   // 첫 화면 AI 가이드 인트로 (자동 진행 후 기분 설문으로 전환)
   const INTRO_KEY = 'sc-intro';
