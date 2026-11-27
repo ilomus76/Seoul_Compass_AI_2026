@@ -1535,7 +1535,7 @@
     const count = $('eventCount');
     if (count) count.textContent = `${(data && data.events || []).length}건`;
     if (!data || !data.events.length) {
-      box.innerHTML = '<p class="hint">선택한 날짜에 샘플 행사가 없습니다.</p>';
+      box.innerHTML = '<p class="hint">선택한 날짜에 실제 서울시 행사 데이터가 없습니다. (목업 데이터는 출력하지 않습니다)</p>';
       return;
     }
     box.innerHTML = `<table class="place-table"><thead><tr><th>행사</th><th>시간</th><th>장소</th><th>요금</th></tr></thead><tbody>

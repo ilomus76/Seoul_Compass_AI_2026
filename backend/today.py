@@ -67,7 +67,7 @@ def course(latitude: float = 37.5665, longitude: float = 126.9780,
                    for e in today_events],
         "movies": today_movies,
         "note": "샘플 데이터 기반 코스입니다. 실제 영업·상영·행사 정보는 공식 기관에서 확인하세요.",
-        "source": "sample_places.json + sample_events.json + sample_movies.json",
+        "source": "sample_places.json + 서울시 Open API 행사 + sample_movies.json",
     }
 
 

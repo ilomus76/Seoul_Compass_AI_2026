@@ -78,7 +78,7 @@ def answer(question: str, context: Dict | None = None) -> Dict:
                     "source": "crawl", "data": result}
 
     places = _load("sample_places.json")
-    events = _load("sample_events.json")
+    events = events_api.load_events()["events"]
     ctx = context or {}
 
     # 사회 문제(안전·차별·접근성·응급·주거·환경·정치·일반) 인식
@@ -172,17 +172,21 @@ def answer(question: str, context: Dict | None = None) -> Dict:
                                for e in day["events"])
             lines.append(f"{day['date']} [{day['count']}건] {detail}")
         lines.append("※ " + r["note"])
-        return {"text": "\n".join(lines), "source": "sample_events_report", "data": r}
+        return {"text": "\n".join(lines), "source": "seoul_open_api_report", "data": r}
 
-    # 행사
+    # 행사 (실제 API 데이터만 사용, 샘플 폴백 없음)
     if any(w in q for w in ("행사", "전시", "공연", "축제", "이벤트")):
         date = (ctx.get("date") or "")
         found = [e for e in events if not date or e["date"] == date]
         if not found:
-            found = events[:4]
-        text = "계획 날짜 근처 행사: " + ", ".join(
+            st = events_api.status()
+            reason = st.get("error") or "SEOUL_OPEN_API_KEY가 설정되지 않았습니다."
+            return {"text": f"실제 서울시 행사 데이터를 출력할 수 없습니다. {reason} "
+                    "목업 데이터는 표시하지 않습니다.", "source": "seoul_open_api_unavailable",
+                    "data": {"status": st}}
+        text = "서울시 실제 행사: " + ", ".join(
             f"{e['name']}({e['date']} {e['start']}, {e['venue']})" for e in found[:4])
-        return {"text": text, "source": "sample_events", "data": found[:4]}
+        return {"text": text, "source": "seoul_open_api", "data": found[:4]}
 
     # 장소 추천 / 카테고리
     cat_words = {"카페": "cafe", "커피": "cafe", "등산": "hiking", "산": "hiking",
