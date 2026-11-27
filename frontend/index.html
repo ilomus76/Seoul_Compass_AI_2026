@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=116" />
+  <link rel="stylesheet" href="/css/style.css?v=120" />
 </head>
 <body data-theme="light">
   <!-- 첫 화면: AI 여행가이드 인트로 -->
@@ -81,6 +81,8 @@
       <button id="splitBtn" class="ghost" type="button" title="분할 내비게이션 전환">⇄ 분할</button>
       <button id="routeManagerBtn" class="ghost" type="button" title="저장 경로 실행">💾 경로</button>
       <button id="hudBtn" class="ghost" type="button" title="몰입형 HUD 전환">◎ 몰입형</button>
+      <button id="assistantRestore" class="ghost assistant-restore" type="button" title="AI 비서 다시 보기" hidden>✦ AI 비서</button>
+      <button id="themeBtn" class="ghost" type="button" title="K-CULTURE·TRAVEL·ART 체험 장소">🎭 체험 테마</button>
       <button id="eventReportBtn" class="ghost" type="button" title="서울시 행사 안내 리포트">📅 행사 리포트</button>
       <button id="vizStudioBtn" class="ghost" type="button" title="시각화 스튜디오 열기">▦ 시각화</button>
       <button id="layoutBtn" class="ghost" type="button" title="스튜디오 레이아웃 전환">◫ 스튜디오</button>
@@ -507,10 +509,25 @@
     <div id="vizStudioGrid" class="viz-studio-grid"></div>
   </div>
 
+  <!-- 체험 테마 장소 안내 -->
+  <section id="experiencePanel" class="event-report-panel" hidden aria-label="체험 테마 안내">
+    <header><div><p class="eyebrow">EXPERIENCE THEMES</p><h2 id="experienceTitle">K-CULTURE · TRAVEL · ART 체험 장소</h2></div>
+      <button id="experienceClose" class="ghost" type="button">✕ 닫기</button></header>
+    <div id="experienceTabs" class="er-tabs"></div>
+    <div id="experienceList" class="experience-list"></div>
+  </section>
+
   <!-- 서울시 행사 안내 리포트 -->
   <section id="eventReportPanel" class="event-report-panel" hidden aria-label="서울시 행사 안내 리포트">
-    <header><div><p class="eyebrow">EVENT REPORT</p><h2 id="eventReportTitle">서울시 행사 안내 리포트</h2></div>
+    <header><div><p class="eyebrow">EVENT REPORT</p><h2 id="eventReportTitle">서울시 행사 캘린더</h2></div>
       <button id="eventReportClose" class="ghost" type="button">✕ 닫기</button></header>
+    <div class="er-toolbar">
+      <div class="er-tabs"><button id="erTabCalendar" class="active" type="button">🗓 날짜별 캘린더</button>
+        <button id="erTabReport" type="button">📊 요약 리포트</button>
+        <button id="erTabMovies" type="button">🎬 영화 상영</button></div>
+      <div class="er-nav"><button id="erPrevMonth" type="button" aria-label="이전 달">‹</button>
+        <span id="erMonthLabel"></span><button id="erNextMonth" type="button" aria-label="다음 달">›</button></div>
+    </div>
     <div id="eventReportBody" class="event-report-body"></div>
   </section>
 
@@ -548,16 +565,16 @@
       <button class="primary" type="submit">보내기</button></form>
   </section>
 
-  <script src="/js/charts.js?v=116"></script>
-  <script src="/js/compass.js?v=116"></script>
-  <script src="/js/map.js?v=116"></script>
-  <script src="/js/roadview.js?v=116"></script>
-  <script src="/js/real3d.js?v=116"></script>
-  <script src="/js/map3d.js?v=116"></script>
-  <script src="/js/schedule.js?v=116"></script>
-  <script src="/js/route.js?v=116"></script>
-  <script src="/js/history.js?v=116"></script>
-  <script src="/js/i18n.js?v=116"></script>
-  <script src="/js/app.js?v=116"></script>
+  <script src="/js/charts.js?v=120"></script>
+  <script src="/js/compass.js?v=120"></script>
+  <script src="/js/map.js?v=120"></script>
+  <script src="/js/roadview.js?v=120"></script>
+  <script src="/js/real3d.js?v=120"></script>
+  <script src="/js/map3d.js?v=120"></script>
+  <script src="/js/schedule.js?v=120"></script>
+  <script src="/js/route.js?v=120"></script>
+  <script src="/js/history.js?v=120"></script>
+  <script src="/js/i18n.js?v=120"></script>
+  <script src="/js/app.js?v=120"></script>
 </body>
 </html>

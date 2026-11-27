@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "note": "체험 테마 안내용 큐레이션 데이터입니다. 장소는 실제 서울 명소이며, 좌표·영업시간·비용은 예시 값이므로 방문 전 공식 정보를 확인하세요.",
+    "source": "experience_themes.json + sample_places.json",
+    "updated": "2026-11-27"
+  },
+  "themes": [
+    {
+      "id": "kculture",
+      "label": "K-CULTURE",
+      "title": "전통과 한류를 만나는 곳",
+      "description": "궁궐·한옥마을·박물관에서 한국의 전통과 문화를 체험합니다.",
+      "places": [
+        {"id":"p010","name":"경복궁","area":"종로구","lat":37.5796,"lng":126.9770,"category":"attraction","fee_krw":0,"hours":"09:00~18:00","highlight":"조선 왕궁 · 한복 입장 시 무료","tip":"수문장 교대식 시간을 확인하세요."},
+        {"id":"p011","name":"북촌한옥마을","area":"종로구","lat":37.5826,"lng":126.9850,"category":"attraction","fee_krw":0,"hours":"상시 개방","highlight":"전통 한옥 골목 산책","tip":"주민 생활 공간이므로 조용히 관람하세요."},
+        {"id":"p017","name":"국립중앙박물관","area":"용산구","lat":37.5240,"lng":126.9805,"category":"culture","fee_krw":0,"hours":"10:00~18:00","highlight":"한국 역사·미술의 대표 상설전","tip":"주말에는 사전 예약이 유리합니다."},
+        {"id":"x001","name":"인사동길","area":"종로구","lat":37.5740,"lng":126.9885,"category":"culture","fee_krw":0,"hours":"상시 개방","highlight":"전통 공예· 찻집 · 갤러리 골목","tip":"골목 상점은 영업시간이 다양합니다."},
+        {"id":"x002","name":"서촌 골목길","area":"종로구","lat":37.5815,"lng":126.9690,"category":"culture","fee_krw":0,"hours":"상시 개방","highlight":"근현대 작가와 전통이 공존하는 동네","tip":"좁은 골목이라 도보 천천히 이동하세요."}
+      ]
+    },
+    {
+      "id": "travel",
+      "label": "TRAVEL",
+      "title": "서울의 명소와 풍경",
+      "description": "전망대·한강·도시 명소를 따라 서울을 둘러봅니다.",
+      "places": [
+        {"id":"p012","name":"남산서울타워","area":"용산구","lat":37.5512,"lng":126.9882,"category":"night_view","fee_krw":15000,"hours":"10:00~23:00","highlight":"서울 전경을 한눈에","tip":"야경 시간대가 가장 인기가 많습니다."},
+        {"id":"p009","name":"롯데월드타워","area":"송파구","lat":37.5125,"lng":127.1025,"category":"shopping","fee_krw":27000,"hours":"10:00~22:00","highlight":"전망대 · 쇼핑 · 식사 한 곳에서","tip":"전망대는 별도 예매가 필요할 수 있습니다."},
+        {"id":"p020","name":"여의도한강공원","area":"영등포구","lat":37.5284,"lng":126.9216,"category":"park","fee_krw":0,"hours":"24시간","highlight":"한강 피크닉과 일몰 명소","tip":"자전거 대여소가 근처에 있습니다."},
+        {"id":"p013","name":"반포한강공원","area":"서초구","lat":37.5133,"lng":126.9958,"category":"park","fee_krw":0,"hours":"24시간","highlight":"세빛섬 · 달빛무지개 분수","tip":"분수 운영 시간은 계절마다 다릅니다."},
+        {"id":"p007","name":"이태원 거리","area":"용산구","lat":37.5345,"lng":126.9940,"category":"international_tourism_area","fee_krw":0,"hours":"상시 개방","highlight":"다국가 음식과 문화가 만나는 거리","tip":"골목 상권까지 걸어서 둘러보세요."}
+      ]
+    },
+    {
+      "id": "art",
+      "label": "ART",
+      "title": "미술과 디자인의 공간",
+      "description": "미술관·디자인 플라자·예술 골목에서 전시를 관람합니다.",
+      "places": [
+        {"id":"p018","name":"동대문디자인플라자(DDP)","area":"중구","lat":37.5665,"lng":126.9826,"category":"culture","fee_krw":0,"hours":"10:00~20:00","highlight":"건축 자체가 작품인 디자인 복합공간","tip":"전시별 운영 시간이 다릅니다."},
+        {"id":"x003","name":"국립현대미술관 서울","area":"종로구","lat":37.5794,"lng":126.9880,"category":"culture","fee_krw":5000,"hours":"10:00~18:00","highlight":"한국 근현대미술의 대표 전시","tip":"무료 관람일과 휴관일을 확인하세요."},
+        {"id":"x004","name":"서울미술관","area":"종로구","lat":37.5895,"lng":126.9727,"category":"culture","fee_krw":12000,"hours":"10:00~18:00","highlight":"부암동 언덕의 근현대미술관","tip":"버스로 접근하면 편합니다."},
+        {"id":"p016","name":"익선동","area":"종로구","lat":37.5722,"lng":126.9942,"category":"cafe","fee_krw":0,"hours":"상시 개방","highlight":"한옥 카페와 소규모 갤러리 골목","tip":"저녁 시간대에 조명이 예쁩니다."},
+        {"id":"p021","name":"성수동 카페거리","area":"성동구","lat":37.5445,"lng":127.0557,"category":"cafe","fee_krw":0,"hours":"상시 개방","highlight":"공장 개조 카페 · 팝업 전시","tip":"팝업은 사전 예약이 필요할 수 있습니다."}
+      ]
+    },
+    {
+      "id": "kpopsolid",
+      "label": "K-POP · MUSIC",
+      "title": "음악과 공연의 거리",
+      "description": "버스킹·공연장·음악 거리에서 K-POP 문화를 느낍니다.",
+      "places": [
+        {"id":"p019","name":"홍대 거리","area":"마포구","lat":37.5563,"lng":126.9236,"category":"attraction","fee_krw":0,"hours":"상시 개방","highlight":"거리 버스킹과 클럽 문화의 중심","tip":"저녁 혼잡도가 높습니다."},
+        {"id":"p007","name":"이태원 거리","area":"용산구","lat":37.5345,"lng":126.9940,"category":"international_tourism_area","fee_krw":0,"hours":"상시 개방","highlight":"다국가 음악·공연·야경","tip":"심야에는 대중교통 시간을 확인하세요."},
+        {"id":"p004","name":"신림역 광장","area":"관악구","lat":37.4783,"lng":126.9514,"category":"subway_station","fee_krw":0,"hours":"상시 개방","highlight":"역 광장 버스킹과 청년 문화","tip":"공연은 주로 저녁 시간대입니다."}
+      ]
+    },
+    {
+      "id": "foodmarket",
+      "label": "FOOD · MARKET",
+      "title": "서울의 맛과 시장",
+      "description": "전통시장과 골목 맛집에서 서울의 식문화를 체험합니다.",
+      "places": [
+        {"id":"p015","name":"광장시장","area":"종로구","lat":37.5700,"lng":126.9990,"category":"restaurant","fee_krw":0,"hours":"09:00~21:00","highlight":"빈대떡 · 마약김밥 등 전통 먹거리","tip":"현금을 준비하면 편합니다."},
+        {"id":"p005","name":"신림 숯불고등어","area":"관악구","lat":37.4775,"lng":126.9500,"category":"restaurant","fee_krw":12000,"hours":"11:00~22:00","highlight":"관악산 등산 후 들르는 골목 맛집","tip":"점심 피크는 대기가 길 수 있습니다."},
+        {"id":"p024","name":"이태원 펍","area":"용산구","lat":37.5350,"lng":126.9935,"category":"bar","fee_krw":15000,"hours":"17:00~02:00","highlight":"다국가 여행자와 어울리는 밤 문화","tip":"귀가 교통편을 미리 확인하세요."}
+      ]
+    }
+  ]
+}

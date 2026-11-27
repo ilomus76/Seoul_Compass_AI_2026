@@ -1,0 +1,28 @@
+{
+  "meta": {
+    "note": "영화관 상영 목록은 샘플 데이터입니다. 실제 상영 시간표가 아니며 극장 공식 홈페이지에서 확인하세요.",
+    "source": "sample_movies.json",
+    "updated": "2026-11-27"
+  },
+  "cinemas": [
+    {"id":"c001","name":"CGV 명동역 씨네라이브러리","area":"중구","address":"서울 중구 명동길 73","lat":37.5636,"lng":126.9834},
+    {"id":"c002","name":"롯데시네마 월드타워","area":"송파구","address":"서울 송파구 올림픽로 300","lat":37.5125,"lng":127.1025},
+    {"id":"c003","name":"메가박스 코엑스","area":"강남구","address":"서울 강남구 영동대로 513","lat":37.5125,"lng":127.0585},
+    {"id":"c004","name":"CGV 용산아이파크몰","area":"용산구","address":"서울 용산구 한강대로 405","lat":37.5295,"lng":126.9645},
+    {"id":"c005","name":"메가박스 홍대","area":"마포구","address":"서울 마포구 양화로 163","lat":37.5563,"lng":126.9236}
+  ],
+  "screenings": [
+    {"id":"m001","cinema":"c001","date":"2026-11-27","time":"11:20","title":"서울의 밤 (샘플)","genre":"로맨스","screen":"2관","price_krw":11000},
+    {"id":"m002","cinema":"c001","date":"2026-11-27","time":"15:40","title":"골목의 기억 (샘플)","genre":"다큐","screen":"4관","price_krw":11000},
+    {"id":"m003","cinema":"c003","date":"2026-11-27","time":"19:10","title":"디자인 서울 (샘플)","genre":"예술","screen":"1관","price_krw":12000},
+    {"id":"m004","cinema":"c002","date":"2026-11-28","time":"13:30","title":"한강 러브스토리 (샘플)","genre":"로맨스","screen":"3관","price_krw":12000},
+    {"id":"m005","cinema":"c004","date":"2026-11-28","time":"18:00","title":"K-POP 다큐 (샘플)","genre":"음악","screen":"5관","price_krw":11000},
+    {"id":"m006","cinema":"c005","date":"2026-11-29","time":"14:50","title":"홍대 버스킹 필름 (샘플)","genre":"음악","screen":"2관","price_krw":10000},
+    {"id":"m007","cinema":"c001","date":"2026-11-30","time":"20:10","title":"서울의 밤 (샘플)","genre":"로맨스","screen":"1관","price_krw":11000},
+    {"id":"m008","cinema":"c003","date":"2026-12-01","time":"16:20","title":"디자인 서울 (샘플)","genre":"예술","screen":"2관","price_krw":12000},
+    {"id":"m009","cinema":"c002","date":"2026-12-05","time":"11:00","title":"가족과 함께 (샘플)","genre":"가족","screen":"4관","price_krw":9000},
+    {"id":"m010","cinema":"c004","date":"2026-12-07","time":"19:40","title":"K-POP 다큐 (샘플)","genre":"음악","screen":"3관","price_krw":11000},
+    {"id":"m011","cinema":"c005","date":"2026-12-10","time":"17:30","title":"골목의 기억 (샘플)","genre":"다큐","screen":"1관","price_krw":10000},
+    {"id":"m012","cinema":"c001","date":"2026-12-12","time":"21:00","title":"서울의 밤 (샘플)","genre":"로맨스","screen":"2관","price_krw":11000}
+  ]
+}

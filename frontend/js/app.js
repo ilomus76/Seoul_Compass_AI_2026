@@ -2369,7 +2369,20 @@
   $('globalChatMin').addEventListener('click', () => setGlobalChatMinimized(true));
   $('globalChatRestore').addEventListener('click', () => setGlobalChatMinimized(false));
   $('globalChatTitle').addEventListener('click', () => setGlobalChatMinimized(false));
-  $('globalChatClose').addEventListener('click', () => openGlobalChat(false));
+  // X는 패널과 플로팅 버튼까지 완전히 숨긴다. 상단의 ✦ AI 비서로 다시 꺼낸다.
+  function setAssistantHidden(hidden) {
+    $('globalChatFab').hidden = hidden;
+    $('assistantRestore').hidden = !hidden;
+    try { localStorage.setItem('sc-assistant-hidden', hidden ? '1' : '0'); } catch (err) { /* 저장 불가 시 무시 */ }
+  }
+  $('globalChatClose').addEventListener('click', () => {
+    openGlobalChat(false); setAssistantHidden(true);
+  });
+  $('assistantRestore').addEventListener('click', () => {
+    setAssistantHidden(false); openGlobalChat(true);
+  });
+  try { setAssistantHidden(localStorage.getItem('sc-assistant-hidden') === '1'); }
+  catch (err) { setAssistantHidden(false); }
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('globalChatPanel').hidden) openGlobalChat(false);
   });
@@ -2539,6 +2552,8 @@
   }
   function closeSeoulVideo() {
     clearInterval(svTimer);
+    promoAutoStart = false;
+    if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
     $('seoulVideo').hidden = true;
     localStorage.setItem(SEOUL_VIDEO_KEY, '1');
     if (repeatIntro() || !state.mood) $('moodSurvey').hidden = false;
@@ -2641,7 +2656,11 @@
     }
   }
   $('svPromoBtn').addEventListener('click', () => openSeoulPromo($('svPromo').hidden));
-  $('svPromoClose').addEventListener('click', () => openSeoulPromo(false));
+  // 영상 패널의 X는 안내영상 전체를 닫는다(다른 장면/영상이 다시 뜨지 않게).
+  $('svPromoClose').addEventListener('click', () => {
+    openSeoulPromo(false);
+    closeSeoulVideo();
+  });
   $('svPromoPlay').addEventListener('click', () => {
     if (ytPlayer && ytPlayer.playVideo) { ytPlayer.mute(); ytPlayer.playVideo(); }
     else if (currentPromoVideo) playPromoVideo(currentPromoVideo);
@@ -2696,7 +2715,52 @@
       { id:'short', text:'짧은 이동거리와 여유시간 확보' },
       { id:'park', text:'명상·산책 등 진정 활동' }],
   };
+  // 사용자 자유 입력에서 관심사를 뽑아 실제 데이터로 추천을 만든다.
+  const REQUEST_INTERESTS = [
+    { id:'cafe', label:'카페·커피', words:['카페','커피','차분'],
+      match:p => p.category === 'cafe' },
+    { id:'book', label:'독서·도서관', words:['독서','도서','서점','책방'],
+      match:p => /독서|도서관|서점|책방/.test(`${p.name} ${(p.keywords || []).join(' ')}`) },
+    { id:'movie', label:'영화·영화관', words:['영화','영화관','극장','상영'],
+      match:p => /영화|극장|상영/.test(`${p.name} ${(p.keywords || []).join(' ')}`) },
+    { id:'park', label:'공원·한강', words:['한강','공원','산책'],
+      match:p => p.category === 'park' },
+    { id:'art', label:'미술·전시', words:['미술','전시','아트','갤러리'],
+      match:p => p.category === 'culture' },
+    { id:'food', label:'맛집·시장', words:['맛집','식사','음식','시장'],
+      match:p => p.category === 'restaurant' },
+    { id:'night', label:'야경·전망', words:['야경','전망'],
+      match:p => p.category === 'night_view' },
+  ];
+  async function buildRequestAdvice(note) {
+    const text = String(note || '');
+    const lat = Number($('lat').value) || 37.5665, lng = Number($('lng').value) || 126.9780;
+    let places = [];
+    try {
+      const r = await post('/api/places/search', {
+        latitude: lat, longitude: lng, radius_km: 20, limit: 100 });
+      places = r.places || [];
+    } catch (err) { /* 데이터 없으면 관심사 라벨만 표시 */ }
+    const found = [];
+    REQUEST_INTERESTS.forEach(rule => {
+      if (!rule.words.some(w => text.includes(w))) return;
+      const list = places.filter(rule.match).slice(0, 2);
+      list.forEach(p => found.push({ id: `${rule.id}-${p.id}`,
+        text: `${rule.label}: ${p.name}(${p.distance_km}km) · ${p.hours || '시간 확인 필요'}` }));
+      if (!list.length) found.push({ id: rule.id, text: `${rule.label}: 반경 내 후보를 찾지 못했습니다.` });
+    });
+    if (/영화|영화관|극장|상영/.test(text)) {
+      try {
+        const r = await request(`/api/movies?date=${new Date().toISOString().slice(0, 10)}`);
+        const s = (r.cinemas || []).flatMap(g => g.screenings)[0];
+        if (s) found.unshift({ id: 'movie-show',
+          text: `영화 상영(샘플): ${s.cinema_name} ${s.time} ${s.title}` });
+      } catch (err) { /* 상영 데이터 없으면 생략 */ }
+    }
+    return found;
+  }
   function moodAdviceItems() {
+    if (state.mood && state.mood.advice && state.mood.advice.length) return state.mood.advice;
     const m = (state.mood && state.mood.mood) || 'calm';
     const energy = (state.mood && state.mood.energy) || 'mid';
     const items = (MOOD_RECOMMEND[m] || MOOD_RECOMMEND.calm).slice();
@@ -2729,17 +2793,22 @@
       if (state.parsed) analyze();
     }));
   }
-  function finishMood(close) {
+  async function finishMood(close) {
     const mood = moodAnswer.mood || 'calm';
     const note = ($('moodNote') && $('moodNote').value.trim()) || '';
-    state.mood = { mood, energy: moodAnswer.energy || 'mid', note };
+    state.mood = { mood, energy: moodAnswer.energy || 'mid', note, advice: [] };
+    // 자유 입력에서 추천 데이터를 먼저 만들고, 없으면 기분 기반 안내를 사용한다.
+    state.mood.advice = await buildRequestAdvice(note);
     localStorage.setItem(MOOD_KEY, JSON.stringify(state.mood));
     const tips = moodAdviceText();
+    const requested = state.mood.advice.length > 0;
     const result = $('moodResult');
     if (result) {
       result.hidden = false;
-      result.innerHTML = `<b>추천 안내</b><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-        <p class="hint">이 조건이 경로 추천 점수에 반영됩니다.</p>`;
+      result.innerHTML = `<b>${requested ? '내 요청 반영 추천' : '기분 기반 추천'}</b>
+        <ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+        <p class="hint">${requested ? '입력하신 요청의 키워드와 실제 장소·상영 데이터를 연결했습니다.'
+          : '자유 입력에 관심사가 없어 기분 기반 안내를 표시했습니다.'} 이 조건이 경로 점수에 반영됩니다.</p>`;
     }
     renderMoodAdvice();
     if (close) {
@@ -2773,7 +2842,146 @@
     $('vizStudio').hidden = true;
     $('vizStudioBtn').classList.remove('active');
   }
-  // 서울시 행사 안내 리포트
+  // 체험 테마(K-CULTURE·TRAVEL·ART 등) 장소 안내 + 지도 표시
+  let activeTheme = 'kculture', experienceData = null;
+  function showThemeOnMap(p) {
+    const pseudo = { id: p.id, name: p.name, category: p.category, lat: p.lat, lng: p.lng,
+      fee_krw: p.fee_krw, hours: p.hours, rating: 0,
+      description: p.highlight, tags: [activeTheme] };
+    if (!lastPlaces.some(x => x.id === pseudo.id)) lastPlaces.push(pseudo);
+    renderCurrentMap();
+    SeoulMapHelper.focusPlace(p.lat, p.lng);
+    $('experiencePanel').hidden = true;
+    mapGuideSay(`${p.name}을 지도에 표시했습니다. ${p.tip || ''}`);
+  }
+  function renderExperienceList() {
+    const themes = (experienceData && experienceData.themes) || [];
+    const tabs = $('experienceTabs'), list = $('experienceList');
+    tabs.innerHTML = themes.map(t =>
+      `<button type="button" data-theme="${esc(t.id)}" class="${t.id === activeTheme ? 'active' : ''}">${esc(t.label)}</button>`).join('');
+    tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      activeTheme = b.dataset.theme; renderExperienceList();
+    }));
+    const t = themes.find(x => x.id === activeTheme) || themes[0];
+    if (!t) { list.innerHTML = '<p class="hint">체험 테마 데이터를 불러오지 못했습니다.</p>'; return; }
+    list.innerHTML = `<p class="hint">${esc(t.description)} · 반경 내 ${t.count}곳</p>
+      <table><thead><tr><th>장소</th><th>지역</th><th>거리</th><th>체험 포인트</th><th>요금</th><th></th></tr></thead><tbody>
+      ${t.places.map(p => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.area)}</td>
+        <td>${p.distance_km}km</td><td>${esc(p.highlight)}<br><small>${esc(p.tip || '')}</small></td>
+        <td>${p.fee_krw ? p.fee_krw + '원' : '무료'}</td>
+        <td><button type="button" class="ec-map" data-place="${esc(p.id)}">지도 표시</button></td></tr>`).join('')}
+      </tbody></table><p class="hint">※ ${esc(experienceData.note)}</p>`;
+    list.querySelectorAll('[data-place]').forEach(b => b.addEventListener('click', () => {
+      const p = t.places.find(x => x.id === b.dataset.place);
+      if (p) showThemeOnMap(p);
+    }));
+  }
+  $('themeBtn').addEventListener('click', async () => {
+    $('experiencePanel').hidden = false;
+    $('experienceList').innerHTML = '<p class="hint">체험 장소를 불러오는 중입니다…</p>';
+    try {
+      const lat = Number($('lat').value) || 37.5665, lng = Number($('lng').value) || 126.9780;
+      experienceData = await request(`/api/experiences?latitude=${lat}&longitude=${lng}&radius_km=20`);
+      renderExperienceList();
+      mapGuideSay('K-CULTURE·TRAVEL·ART 등 체험 장소를 테마별로 정리했습니다.');
+    } catch (err) {
+      $('experienceList').innerHTML = `<p class="warn">불러오지 못했습니다: ${esc(err.message)}</p>`;
+    }
+  });
+  $('experienceClose').addEventListener('click', () => { $('experiencePanel').hidden = true; });
+
+  // 서울시 행사 캘린더 + 요약 리포트 + 지도 표시
+  let eventView = 'calendar', eventYear = 2026, eventMonth = 11;
+  function currentMovieDate() {
+    if (eventSelectedDay) return `${eventYear}-${String(eventMonth).padStart(2, '0')}-${String(eventSelectedDay).padStart(2, '0')}`;
+    return new Date().toISOString().slice(0, 10);
+  }
+  function showMovieOnMap(s) {
+    const pseudo = { id: `mv-${s.id}`, name: `${s.cinema_name} · ${s.title}`, category: 'culture',
+      lat: s.lat, lng: s.lng, rating: 0, fee_krw: s.price_krw, hours: s.time,
+      description: `${s.genre} · ${s.screen} · 샘플 상영 정보`, tags: [s.genre, '영화'] };
+    if (!lastPlaces.some(p => p.id === pseudo.id)) lastPlaces.push(pseudo);
+    renderCurrentMap();
+    SeoulMapHelper.focusPlace(s.lat, s.lng);
+    $('eventReportPanel').hidden = true;
+    mapGuideSay(`${s.cinema_name} · ${s.time} ${s.title}을 지도에 표시했습니다.`);
+  }
+  function renderMovieList(r) {
+    $('erMonthLabel').textContent = r.date ? `${r.date} · ${r.count}편` : `전체 ${r.count}편`;
+    const groups = (r.cinemas || []).map(g => `<div class="mv-group">
+      <h3>${esc(g.name)} <small>${esc(g.area)} · ${g.count}편</small></h3>
+      <table><thead><tr><th>시간</th><th>영화</th><th>장르</th><th>상영관</th><th>요금</th><th></th></tr></thead><tbody>
+      ${g.screenings.map(s => `<tr><td>${esc(s.time)}</td><td><b>${esc(s.title)}</b></td>
+        <td>${esc(s.genre)}</td><td>${esc(s.screen)}</td><td>${s.price_krw}원</td>
+        <td><button type="button" class="ec-map" data-movie="${esc(s.id)}">지도 표시</button></td></tr>`).join('')}
+      </tbody></table></div>`).join('');
+    $('eventReportBody').innerHTML = groups
+      || '<p class="hint">선택한 날짜에 샘플 상영 정보가 없습니다.</p>';
+    $('eventReportBody').querySelectorAll('[data-movie]').forEach(b => b.addEventListener('click', () => {
+      const s = (r.cinemas || []).flatMap(g => g.screenings).find(x => x.id === b.dataset.movie);
+      if (s) showMovieOnMap(s);
+    }));
+    $('eventReportBody').insertAdjacentHTML('beforeend',
+      `<p class="hint">※ ${esc(r.note)} · 출처: ${esc(r.source)}</p>`);
+  }
+  const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  function showEventOnMap(ev) {
+    state.events = [ev];
+    renderEvents({ events: [ev], note: '캘린더에서 선택한 샘플 행사입니다.' });
+    renderCurrentMap();
+    SeoulMapHelper.focusPlace(ev.lat, ev.lng);
+    $('eventReportPanel').hidden = true;
+    showEventPopover(ev);
+  }
+  function renderEventCalendar(data) {
+    const byDay = {};
+    (data.days || []).forEach(d => { byDay[d.day] = d; });
+    const weeks = (data.weeks || []).map(week => '<div class="ec-week">' + week.map(day => {
+      if (!day) return '<div class="ec-day empty"></div>';
+      const d = byDay[day];
+      const chips = d ? d.events.slice(0, 2).map(e =>
+        `<span class="ec-chip">${esc(e.name)}</span>`).join('') : '';
+      return `<button type="button" class="ec-day ${d ? 'has-event' : ''}" data-day="${day}">
+        <b>${day}</b>${d ? `<small>${d.count}건</small>${chips}` : ''}</button>`;
+    }).join('') + '</div>').join('');
+    const day = eventSelectedDay && byDay[eventSelectedDay] ? byDay[eventSelectedDay] : null;
+    const detail = day ? `<div class="ec-detail"><h3>${esc(day.date)} · ${day.count}건</h3>
+      <table><thead><tr><th>행사</th><th>분류</th><th>장소</th><th>시간</th><th>비용</th><th></th></tr></thead><tbody>
+      ${day.events.map(e => `<tr><td><b>${esc(e.name)}</b></td><td>${esc(e.category)}</td>
+        <td>${esc(e.venue)}</td><td>${esc(e.start)}~${esc(e.end)}</td>
+        <td>${e.fee_krw ? e.fee_krw + '원' : '무료'}</td>
+        <td><button type="button" class="ec-map" data-event="${esc(e.id)}">지도 표시</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="hint">날짜를 누르면 행사 목록과 지도 표시 버튼이 나타납니다.</p>';
+    $('erMonthLabel').textContent = `${data.year}년 ${data.month}월 · ${data.month_total}건`;
+    $('eventReportBody').innerHTML = `<div class="ec-grid">
+      ${WEEKDAYS.map(w => `<div class="ec-weekday">${w}</div>`).join('')}${weeks}</div>
+      ${detail}<p class="hint">※ ${esc(data.note)} · 출처: ${esc(data.source)}</p>`;
+    $('eventReportBody').querySelectorAll('.ec-day[data-day]').forEach(b =>
+      b.addEventListener('click', () => { eventSelectedDay = Number(b.dataset.day); loadEventData(); }));
+    $('eventReportBody').querySelectorAll('.ec-map').forEach(b => b.addEventListener('click', () => {
+      const ev = (day.events || []).find(e => e.id === b.dataset.event);
+      if (ev) showEventOnMap(ev);
+    }));
+  }
+  let eventSelectedDay = null;
+  async function loadEventData() {
+    const body = $('eventReportBody');
+    body.innerHTML = '<p class="hint">행사 데이터를 불러오는 중입니다…</p>';
+    try {
+      if (eventView === 'calendar') {
+        renderEventCalendar(await request(`/api/events/calendar?year=${eventYear}&month=${eventMonth}`));
+      } else if (eventView === 'movies') {
+        const date = currentMovieDate();
+        let r = await request(`/api/movies?date=${encodeURIComponent(date)}`);
+        if (!r.count) r = await request('/api/movies');
+        renderMovieList(r);
+      } else {
+        renderEventReport(await request('/api/events/report'));
+      }
+    } catch (err) {
+      body.innerHTML = `<p class="warn">불러오지 못했습니다: ${esc(err.message)}</p>`;
+    }
+  }
   function renderEventReport(r) {
     const cats = (r.by_category || []).map(c =>
       `<span class="er-chip">${esc(c.name)} ${c.count}건</span>`).join('');
@@ -2794,18 +3002,43 @@
       <div class="er-cats">${cats}</div>${days}
       <p class="hint">※ ${esc(r.note)} · 출처: ${esc(r.source)} · 업데이트 ${esc(r.updated)}</p>`;
   }
-  $('eventReportBtn').addEventListener('click', async () => {
-    const panel = $('eventReportPanel');
-    panel.hidden = false;
-    $('eventReportBody').innerHTML = '<p class="hint">행사 리포트를 불러오는 중입니다…</p>';
-    try {
-      renderEventReport(await request('/api/events/report'));
-      mapGuideSay('서울시 행사 안내 리포트를 출력했습니다.');
-    } catch (err) {
-      $('eventReportBody').innerHTML = `<p class="warn">리포트를 불러오지 못했습니다: ${esc(err.message)}</p>`;
-    }
+  $('eventReportBtn').addEventListener('click', () => {
+    $('eventReportPanel').hidden = false;
+    loadEventData();
+    mapGuideSay('서울시 행사를 날짜별 캘린더로 출력했습니다.');
   });
   $('eventReportClose').addEventListener('click', () => { $('eventReportPanel').hidden = true; });
+  $('erTabCalendar').addEventListener('click', () => {
+    eventView = 'calendar'; eventSelectedDay = null;
+    $('erTabCalendar').classList.add('active'); $('erTabReport').classList.remove('active');
+    $('erTabMovies').classList.remove('active');
+    $('erPrevMonth').hidden = false; $('erNextMonth').hidden = false;
+    loadEventData();
+  });
+  $('erTabMovies').addEventListener('click', () => {
+    eventView = 'movies';
+    ['erTabCalendar', 'erTabReport'].forEach(id => $(id).classList.remove('active'));
+    $('erTabMovies').classList.add('active');
+    $('erPrevMonth').hidden = true; $('erNextMonth').hidden = true;
+    loadEventData();
+  });
+  $('erTabReport').addEventListener('click', () => {
+    eventView = 'report';
+    $('erTabReport').classList.add('active'); $('erTabCalendar').classList.remove('active');
+    $('erTabMovies').classList.remove('active');
+    $('erPrevMonth').hidden = true; $('erNextMonth').hidden = true;
+    $('erMonthLabel').textContent = '전체 기간';
+    loadEventData();
+  });
+  function shiftMonth(delta) {
+    eventMonth += delta;
+    if (eventMonth < 1) { eventMonth = 12; eventYear--; }
+    if (eventMonth > 12) { eventMonth = 1; eventYear++; }
+    eventSelectedDay = null;
+    loadEventData();
+  }
+  $('erPrevMonth').addEventListener('click', () => shiftMonth(-1));
+  $('erNextMonth').addEventListener('click', () => shiftMonth(1));
 
   $('vizStudioBtn').addEventListener('click', () => {
     const studio = $('vizStudio'), grid = $('vizStudioGrid'), origin = $('vizStudioOrigin');

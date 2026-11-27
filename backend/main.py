@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, assistant, budget, density, events, geocode, history, itinerary, llm, media_api, optimizer, report, route_api, safety, schedule, transit, weather
+from . import ai_parser, assistant, budget, density, events, experiences, geocode, history, itinerary, llm, media_api, movies, optimizer, report, route_api, safety, schedule, transit, weather
 from .config import DATA_DIR, FRONTEND_DIR, GOOGLE_MAPS_API_KEY, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT, VWORLD_API_KEY
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
@@ -284,6 +284,25 @@ def intro_content() -> Dict:
     if not path.exists():
         return {}
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+@app.get("/api/experiences")
+def get_experiences(latitude: float = 37.5665, longitude: float = 126.9780,
+                    radius_km: float = 10.0, theme: str | None = None) -> Dict:
+    """K-CULTURE·TRAVEL·ART 등 체험 테마 장소 안내."""
+    return experiences.response(latitude, longitude, radius_km, theme)
+
+
+@app.get("/api/movies")
+def get_movies(date: str | None = None, cinema: str | None = None) -> Dict:
+    """영화관 상영영화 목록(샘플)."""
+    return movies.response(date, cinema)
+
+
+@app.get("/api/events/calendar")
+def get_events_calendar(year: int = 2026, month: int = 11) -> Dict:
+    """날짜별 행사 캘린더(월 단위 그리드)."""
+    return events.calendar(year, month)
 
 
 @app.get("/api/events/report")

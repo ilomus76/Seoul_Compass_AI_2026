@@ -3,6 +3,7 @@
 실제 서울 열린데이터광장 API는 승인 전이므로, 현재는 샘플 데이터만 제공하고
 응답에 그 사실을 명시한다(AGENTS.md 13.6 · 22.6).
 """
+import calendar as pycalendar
 import json
 from pathlib import Path
 from typing import Dict, List
@@ -35,6 +36,28 @@ def response(date: str | None) -> Dict:
         "date": date,
         "events": events,
         "count": len(events),
+        "note": load_events()["meta"]["note"],
+        "source": load_events()["meta"]["source"],
+    }
+
+
+def calendar(year: int, month: int) -> Dict:
+    """월별 캘린더 그리드(주 단위)와 날짜별 행사를 반환한다."""
+    prefix = f"{year:04d}-{month:02d}-"
+    by_day: Dict[int, List[Dict]] = {}
+    all_items = load_events()["events"]
+    for e in all_items:
+        if e["date"].startswith(prefix):
+            day = int(e["date"][8:10])
+            by_day.setdefault(day, []).append(e)
+    weeks = pycalendar.Calendar(firstweekday=0).monthdayscalendar(year, month)
+    return {
+        "year": year, "month": month,
+        "weeks": [[day or 0 for day in week] for week in weeks],
+        "days": [{"day": d, "date": f"{year:04d}-{month:02d}-{d:02d}",
+                  "count": len(by_day.get(d, [])), "events": by_day.get(d, [])}
+                 for d in sorted(by_day)],
+        "month_total": sum(len(v) for v in by_day.values()),
         "note": load_events()["meta"]["note"],
         "source": load_events()["meta"]["source"],
     }

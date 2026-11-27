@@ -11,6 +11,8 @@ from typing import Dict
 
 from .config import DATA_DIR
 from . import events as events_api
+from . import experiences as experiences_api
+from . import movies as movies_api
 from . import social
 
 ALLOWED = ("data.seoul.go.kr", "english.seoul.go.kr", "api.visitkorea.or.kr",
@@ -117,6 +119,28 @@ def answer(question: str, context: Dict | None = None) -> Dict:
                     "source": "weather"}
         return {"text": "위치를 설정하면 실시간 날씨를 알려 드릴 수 있어요. 지도에서 출발지를 지정해 주세요.",
                 "source": "rule"}
+
+    # 영화관 상영 목록
+    if any(w in q for w in ("영화", "상영", "영화관", "극장")):
+        date = ctx.get("date") or ""
+        return {"text": "영화관 상영 목록(샘플):\n" + movies_api.summary(date),
+                "source": "sample_movies", "data": movies_api.response(date)}
+
+    # 체험 테마(K-CULTURE·TRAVEL·ART·K-POP·FOOD) 안내
+    theme_words = ("k컬처", "k-culture", "kculture", "한류", "체험", "아트", "예술",
+                   "미술관", "kpop", "k-pop", "공예", "전통문화", "전통 문화")
+    if any(w in q.lower() for w in theme_words):
+        theme = None
+        for t in ("kculture", "travel", "art", "kpopsolid", "foodmarket"):
+            if t in q.lower() or {"kculture": "전통", "travel": "여행", "art": "미술",
+                                  "kpopsolid": "음악", "foodmarket": "시장"}[t] in q:
+                theme = t
+                break
+        lat = float(ctx.get("latitude") or 37.5665)
+        lng = float(ctx.get("longitude") or 126.9780)
+        text = experiences_api.summary(lat, lng, theme)
+        return {"text": "체험 테마 안내:\n" + text, "source": "experience_themes",
+                "data": experiences_api.response(lat, lng, 10.0, theme)}
 
     # 행사 안내 리포트 (전체 집계)
     if "행사" in q and any(w in q for w in ("리포트", "전체", "모아", "집계", "요약", "정리")):

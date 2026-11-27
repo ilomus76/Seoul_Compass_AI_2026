@@ -87,6 +87,7 @@ PREF_RULES = {
     "attraction": {"attraction", "international_tourism_area"},
     "event": {"culture", "attraction"}, "night": {"night_view", "bar"},
     "short": set(), "indoor": set(), "transit": set(), "walk": set(),
+    "book": {"culture", "cafe"}, "movie": {"culture", "attraction"},
 }
 NOTE_KEYWORDS = {
     "조용": ("quiet", 5), "한적": ("quiet", 5), "사람": ("quiet", -4),
@@ -96,6 +97,8 @@ NOTE_KEYWORDS = {
     "등산": ("park", 7), "공원": ("park", 7), "산책": ("park", 6),
     "실내": ("indoor", 6), "짧": ("short", 6), "가까": ("short", 6),
     "대중교통": ("transit", 6), "택시": ("transit", 6), "도보": ("walk", 5),
+    "독서": ("book", 9), "도서": ("book", 7), "도서관": ("book", 9), "서점": ("book", 7), "책방": ("book", 7),
+    "영화": ("movie", 9), "영화관": ("movie", 9), "극장": ("movie", 8), "상영": ("movie", 7),
 }
 
 

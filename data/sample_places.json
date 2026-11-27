@@ -1247,6 +1247,116 @@
           "price_krw": 2000
         }
       ]
+    },
+    {
+      "id": "p105",
+      "name": "서울도서관",
+      "name_en": "Seoul Library",
+      "category": "culture",
+      "keywords": [
+        "독서",
+        "도서관",
+        "책",
+        "시청"
+      ],
+      "lat": 37.5665,
+      "lng": 126.9788,
+      "district": "중구",
+      "address": "서울 중구 세종대로 110",
+      "hours": "09:00~20:00",
+      "fee_krw": 0,
+      "rating": 4.5,
+      "confidence": 0.8,
+      "indoor": true,
+      "description": "시청 앞 공공도서관. 조용한 열람실과 카페가 있습니다.",
+      "crowd_by_hour": {
+        "10": 30,
+        "12": 45,
+        "14": 35,
+        "18": 55
+      }
+    },
+    {
+      "id": "p106",
+      "name": "CGV 명동역 씨네라이브러리",
+      "name_en": "CGV Myeongdong",
+      "category": "culture",
+      "keywords": [
+        "영화",
+        "영화관",
+        "극장",
+        "상영"
+      ],
+      "lat": 37.5636,
+      "lng": 126.9834,
+      "district": "중구",
+      "address": "서울 중구 명동길 73",
+      "hours": "10:00~23:00",
+      "fee_krw": 11000,
+      "rating": 4.4,
+      "confidence": 0.8,
+      "indoor": true,
+      "description": "명동의 영화관. 상영 시간표는 공식 홈페이지에서 확인하세요.",
+      "crowd_by_hour": {
+        "11": 35,
+        "14": 50,
+        "18": 75,
+        "21": 80
+      }
+    },
+    {
+      "id": "p107",
+      "name": "국립중앙도서관",
+      "name_en": "National Library of Korea",
+      "category": "culture",
+      "keywords": [
+        "독서",
+        "도서관",
+        "책"
+      ],
+      "lat": 37.4805,
+      "lng": 127.0569,
+      "district": "서초구",
+      "address": "서울 서초구 반포대로 201",
+      "hours": "09:00~18:00",
+      "fee_krw": 0,
+      "rating": 4.6,
+      "confidence": 0.8,
+      "indoor": true,
+      "description": "국립 도서관. 넓은 열람 공간과 전시가 있습니다.",
+      "crowd_by_hour": {
+        "10": 25,
+        "13": 40,
+        "16": 35
+      }
+    },
+    {
+      "id": "p108",
+      "name": "메가박스 코엑스",
+      "name_en": "Megabox COEX",
+      "category": "culture",
+      "keywords": [
+        "영화",
+        "영화관",
+        "극장",
+        "상영"
+      ],
+      "lat": 37.5125,
+      "lng": 127.0585,
+      "district": "강남구",
+      "address": "서울 강남구 영동대로 513",
+      "hours": "10:00~23:00",
+      "fee_krw": 12000,
+      "rating": 4.5,
+      "confidence": 0.8,
+      "indoor": true,
+      "description": "코엑스 내 영화관. 상영 정보는 공식 홈페이지에서 확인하세요.",
+      "crowd_by_hour": {
+        "12": 45,
+        "15": 55,
+        "19": 78,
+        "22": 60
+      }
     }
   ]
 }
