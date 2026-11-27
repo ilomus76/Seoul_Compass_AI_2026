@@ -11,8 +11,9 @@ from typing import Dict, List
 from .config import SEOUL_BUS_API_KEY
 from .direction import haversine
 
-BASE_STATION = "https://ws.bus.go.kr/api/rest/stationinfo"
-BASE_ROUTE = "https://ws.bus.go.kr/api/rest/busRouteInfo"
+# HTTPS는 이 환경에서 연결이 지연되므로 공식 문서의 HTTP 주소를 사용한다.
+BASE_STATION = "http://ws.bus.go.kr/api/rest/stationinfo"
+BASE_ROUTE = "http://ws.bus.go.kr/api/rest/busRouteInfo"
 SOURCE_URLS = {
     "station": "https://www.data.go.kr/data/15000303/openapi.do",
     "route": "https://www.data.go.kr/data/15000193/openapi.do",
@@ -57,6 +58,7 @@ def _items(data: Dict) -> List[Dict]:
 def nearby_stops(latitude: float = 37.5665, longitude: float = 126.9780,
                  radius_km: float = 1.0) -> Dict:
     """좌표 기반 근접 정류소(실제). tmX/tmY는 경도/위도(GRS80)라 WGS84와 거의 동일."""
+    global _last_error
     if not SEOUL_BUS_API_KEY:
         _last_error = "SEOUL_BUS_API_KEY가 설정되지 않았습니다."
         return {"stops": [], "count": 0, "status": status(),
