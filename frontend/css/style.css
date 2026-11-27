@@ -1764,3 +1764,13 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
 .official-data-body th { font-size:9px; color:#8ea8b5; text-transform:uppercase; }
 .official-data-body a { color:#6ee7d6; }
 
+
+.so-query { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0; }
+.so-query input { flex:1; min-width:90px; border:1px solid rgba(255,255,255,.16); border-radius:8px;
+  padding:6px 8px; background:rgba(255,255,255,.06); color:#fff; font-size:11px; }
+.so-query button { border:0; border-radius:8px; padding:0 14px; background:#4fd8ca;
+  color:#04141d; font-weight:800; font-size:11px; cursor:pointer; }
+.so-result { max-height:360px; overflow:auto; margin:0; padding:12px; border-radius:10px;
+  background:rgba(0,0,0,.35); color:#bcd2df; font:11px/1.5 ui-monospace,monospace;
+  white-space:pre-wrap; word-break:break-all; }
+

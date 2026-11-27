@@ -2850,6 +2850,52 @@
     $('vizStudio').hidden = true;
     $('vizStudioBtn').classList.remove('active');
   }
+  // 서울 열린데이터광장 (일반 키 / 지하철 키)
+  async function runSeoulOpenQuery(service, start, end, extra) {
+    const out = $('seoulOpenResult'); if (!out) return;
+    out.textContent = '조회 중입니다…';
+    const q = new URLSearchParams({ service, start, end, extra });
+    try {
+      const r = await request(`/api/seoul-open/query?${q.toString()}`);
+      out.textContent = r.ok
+        ? JSON.stringify(r.data, null, 2).slice(0, 5000)
+        : `연동 실패: ${r.error}\n목업 데이터는 사용하지 않습니다.`;
+    } catch (err) { out.textContent = `조회 실패: ${err.message}`; }
+  }
+  $('seoulOpenBtn').addEventListener('click', async () => {
+    $('seoulOpenPanel').hidden = false;
+    $('seoulOpenBody').innerHTML = '<p class="hint">연동 상태를 확인하는 중입니다…</p>';
+    try {
+      const st = await request('/api/seoul-open/status');
+      const services = st.services || [];
+      $('seoulOpenBody').innerHTML = `<p class="hint">일반 키: ${st.general_key_configured ? '설정됨' : '없음'} ·
+        지하철 키: ${st.subway_key_configured ? '설정됨' : '없음'} ·
+        <a href="${esc(st.portal_url)}" target="_blank" rel="noopener noreferrer">데이터광장 ↗</a></p>
+        ${st.general_key_configured || st.subway_key_configured ? '' :
+          '<p class="warn">키가 없습니다. .env에 SEOUL_OPEN_API_KEY(일반)와 SEOUL_SUBWAY_API_KEY(지하철)를 넣어 주세요. 목업 데이터는 출력하지 않습니다.</p>'}
+        <div class="er-tabs">${services.map(s =>
+          `<button type="button" data-service="${esc(s.id)}" title="${esc(s.note)}">${esc(s.label)}</button>`).join('')}</div>
+        <div class="so-query"><input id="soService" value="${esc(services[0] ? services[0].id : 'culturalEventInfo')}" aria-label="서비스명" />
+          <input id="soStart" type="number" value="1" min="1" aria-label="시작" />
+          <input id="soEnd" type="number" value="10" min="1" aria-label="끝" />
+          <input id="soExtra" placeholder="추가 경로(선택)" aria-label="추가 경로" />
+          <button id="soRun" class="primary" type="button">조회</button></div>
+        <pre id="seoulOpenResult" class="so-result">서비스를 선택하거나 조회를 누르세요.</pre>`;
+      $('soRun').addEventListener('click', () => runSeoulOpenQuery(
+        $('soService').value.trim(), Number($('soStart').value) || 1,
+        Number($('soEnd').value) || 10, $('soExtra').value.trim()));
+      $('seoulOpenBody').querySelectorAll('[data-service]').forEach(b =>
+        b.addEventListener('click', () => {
+          $('soService').value = b.dataset.service;
+          runSeoulOpenQuery(b.dataset.service, 1, 10, '');
+        }));
+      mapGuideSay('서울 열린데이터광장 연동 상태를 출력했습니다.');
+    } catch (err) {
+      $('seoulOpenBody').innerHTML = `<p class="warn">상태 확인 실패: ${esc(err.message)}</p>`;
+    }
+  });
+  $('seoulOpenClose').addEventListener('click', () => { $('seoulOpenPanel').hidden = true; });
+
   // 주변 응급의료기관 (실제 API 데이터만)
   function showEmergencyOnMap(f) {
     const pseudo = { id: `em-${f.id}`, name: f.name, category: 'hospital',

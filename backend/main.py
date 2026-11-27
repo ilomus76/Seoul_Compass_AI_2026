@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, assistant, budget, density, emergency, events, experiences, geocode, history, itinerary, llm, media_api, movies, optimizer, report, route_api, safety, schedule, today, transit, visitseoul, weather
+from . import ai_parser, assistant, budget, density, emergency, events, experiences, geocode, history, itinerary, llm, media_api, movies, optimizer, report, route_api, safety, schedule, seoul_open, today, transit, visitseoul, weather
 from .config import DATA_DIR, FRONTEND_DIR, GOOGLE_MAPS_API_KEY, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT, VWORLD_API_KEY
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
@@ -291,6 +291,19 @@ def get_experiences(latitude: float = 37.5665, longitude: float = 126.9780,
                     radius_km: float = 10.0, theme: str | None = None) -> Dict:
     """K-CULTURE·TRAVEL·ART 등 체험 테마 장소 안내."""
     return experiences.response(latitude, longitude, radius_km, theme)
+
+
+@app.get("/api/seoul-open/status")
+def seoul_open_status() -> Dict:
+    """서울 열린데이터광장 키·서비스 카탈로그 상태."""
+    return seoul_open.status()
+
+
+@app.get("/api/seoul-open/query")
+def seoul_open_query(service: str = "culturalEventInfo", start: int = 1,
+                     end: int = 10, extra: str = "") -> Dict:
+    """서울 열린데이터광장 범용 API 조회(목업 없음)."""
+    return seoul_open.request(service, start, end, extra)
 
 
 @app.get("/api/emergency/nearby")
