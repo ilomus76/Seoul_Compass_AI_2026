@@ -1,0 +1,15 @@
+{
+  "meta": {"note": "샘플 공공 편의시설 데이터입니다. 실제 위치와 다를 수 있습니다."},
+  "facilities": [
+    {"id":"f01","type":"restroom","name":"이촌역 공중화장실","address":"서울 용산구 이촌로 150","lat":37.5220,"lng":126.9660,"hours":"06:00~23:00","accessible":true,"detail":"지하철 이촌역 2번 출구 인근"},
+    {"id":"f02","type":"restroom","name":"여의도한강공원 화장실","address":"서울 영등포구 여의동로 330","lat":37.5285,"lng":126.9246,"hours":"06:00~22:00","accessible":true,"detail":"한강공원 산책로 중간"},
+    {"id":"f03","type":"restroom","name":"신림역 공중화장실","address":"서울 관악구 신림로 148","lat":37.4783,"lng":126.9514,"hours":"05:30~24:00","accessible":true,"detail":"신림역 1번 출구"},
+    {"id":"f04","type":"restroom","name":"관악산 등산로 입구 화장실","address":"서울 관악구 남부순환로 151길","lat":37.4780,"lng":126.9520,"hours":"07:00~19:00","accessible":false,"detail":"등산로 입구 매표소 옆"},
+    {"id":"f05","type":"restroom","name":"이태원역 공중화장실","address":"서울 용산구 이태원로 160","lat":37.5340,"lng":126.9945,"hours":"06:00~23:30","accessible":true,"detail":"이태원역 1번 출구"},
+    {"id":"f06","type":"restroom","name":"명동 공중화장실","address":"서울 중구 명동길 30","lat":37.5660,"lng":126.9780,"hours":"09:00~22:00","accessible":true,"detail":"명동 쇼핑거리 중심"},
+    {"id":"f07","type":"restroom","name":"서울역 공중화장실","address":"서울 중구 세종대로 405","lat":37.5547,"lng":126.9707,"hours":"24시간","accessible":true,"detail":"서울역 대합실"},
+    {"id":"f08","type":"restroom","name":"남산서울타워 화장실","address":"서울 용산구 남산공원길 105","lat":37.5512,"lng":126.9882,"hours":"10:00~23:00","accessible":true,"detail":"전망대 내부"},
+    {"id":"f09","type":"restroom","name":"광장시장 화장실","address":"서울 종로구 창경궁로 88","lat":37.5710,"lng":126.9990,"hours":"09:00~21:00","accessible":false,"detail":"시장 중앙 통로"},
+    {"id":"f10","type":"restroom","name":"사당역 공중화장실","address":"서울 서초구 남부순환로 2584","lat":37.4765,"lng":126.9814,"hours":"05:30~24:00","accessible":true,"detail":"사당역 4번 출구"}
+  ]
+}

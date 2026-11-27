@@ -279,5 +279,6 @@
   }
 
   global.SeoulMapHelper = { useCurrentLocation, watchPosition, stopWatch, screenToLatLng, ipFallback, useKakaoMap,
-    onPlaceClick: null, onEventClick: null, onMeClick: null, updateSimMarker, clearSimMarker };
+    onPlaceClick: null, onEventClick: null, onMeClick: null, updateSimMarker, clearSimMarker,
+    focusPlace: (lat, lng) => { if (kakaoMap) kakaoMap.setCenter(new window.kakao.maps.LatLng(lat, lng)); } };
 })(window);

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=90" />
+  <link rel="stylesheet" href="/css/style.css?v=93" />
 </head>
 <body data-theme="light">
   <!-- 첫 화면: AI 여행가이드 인트로 -->
@@ -134,6 +134,27 @@
     <!-- 중앙: 지도 -->
     <section id="map" class="map-stage">
       <div id="compass" class="compass"></div>
+      <div id="roadviewPanel" class="roadview-panel" hidden>
+        <header><b>360도 거리뷰</b><button id="roadviewClose" class="ghost" type="button">✕</button></header>
+        <div id="roadviewMap" class="roadview-map"></div>
+        <p id="roadviewStatus" class="hint">카카오맵 거리뷰를 불러오는 중입니다.</p>
+      </div>
+      <div id="mapChatPanel" class="map-chat-panel" hidden>
+        <header><b>✦ 지도 AI 대화</b><button id="mapChatClose" class="ghost" type="button">✕</button></header>
+        <div id="mapChatLog" class="map-chat-log"></div>
+        <div class="map-chat-chips">
+          <button type="button" data-q="이 근처 장소 추천">장소</button>
+          <button type="button" data-q="여기 행사 알려줘">행사</button>
+          <button type="button" data-q="날씨 어때?">날씨</button>
+        </div>
+        <form id="mapChatForm"><input id="mapChatInput" placeholder="지도에 대해 물어보세요" />
+          <button class="primary" type="submit">보내기</button></form>
+      </div>
+      <div id="me3dTemplate" class="me3d-character" hidden>
+        <div class="me3d-head"><i class="eye l"></i><i class="eye r"></i></div>
+        <div class="me3d-torso"></div><div class="me3d-arm l"></div><div class="me3d-arm r"></div>
+        <div class="me3d-leg l"></div><div class="me3d-leg r"></div><div class="me3d-shadow"></div>
+      </div>
       <div id="mapAiGuide" class="map-ai-guide" title="AI 가이드 안내 열기">
         <div class="mag-orb"><i class="mag-eye l"></i><i class="mag-eye r"></i><span class="mag-ring"></span></div>
         <label class="mag-upload" title="인물 사진 업로드">📷<input id="avatarUpload" type="file" accept="image/*" hidden /></label>
@@ -152,6 +173,10 @@
         <button id="pickStartBtn" type="button" title="지도에서 출발지 선택">⊙</button>
         <button id="planOnlyBtn" type="button" title="플랜 관련 장소만 표시">✦</button>
         <button id="sortListBtn" type="button" title="장소 정렬 리스트 보기">☰</button>
+        <button id="roadviewBtn" type="button" title="360도 거리뷰">👁 로드뷰</button>
+        <button id="mapChatBtn" type="button" title="지도에서 AI와 대화">💬 대화</button>
+        <select id="mapPlaceSelect" title="장소명 선택"><option value="">장소 선택…</option></select>
+        <select id="mapRouteSelect" title="경로 선택"><option value="">경로 선택…</option></select>
         <span id="zoomLabel">100%</span>
         <label class="map-radius">반경 <input id="radiusMap" type="number" min="0.1" max="50" step="0.1" placeholder="km" /></label>
         <label class="map-radius" title="경로 표시 방식">경로
@@ -254,6 +279,10 @@
             <button type="button" data-filter="cost">비용</button>
           </div>
           <div class="chart-box" data-cat="space"><div class="chart-title">주변 장소 목록 <span id="placeCount" class="badge">0곳</span></div><div id="placeListPanel" class="table-wrap"></div></div>
+          <div class="chart-box" data-cat="space"><div class="chart-title">반경 내 장소 · 거리순 <span id="radiusListCount" class="badge">0곳</span></div>
+            <p class="hint">현재 반경 설정에 따라 실시간 정렬됩니다.</p>
+            <div id="radiusCats" class="radius-cats"></div>
+            <div id="radiusList" class="table-wrap"></div></div>
           <div class="chart-box" data-cat="cost"><div class="chart-title">예산 내 장소 구성 <span id="budgetSummary" class="badge">예산 미설정</span></div><div id="budgetPlan" class="table-wrap"></div></div>
           <div class="chart-box" data-cat="space"><div class="chart-title">업종 분포</div><div id="categoryDonut"></div></div>
           <div class="chart-box" data-cat="space"><div class="chart-title">방향 오빗 링</div><div id="directionOrbit"></div></div>
@@ -321,6 +350,9 @@
               <button id="simNext" class="ghost" type="button">다음 ▶</button>
               <button id="simReset" class="danger" type="button">초기화</button>
               <button id="voiceGuide" class="ghost" type="button" title="구간 음성 안내 켜기/끄기">🔊 안내</button>
+              <button id="simEdit" class="ghost" type="button" title="실행 중 경로 편집">✎ 편집</button>
+              <button id="simAddPlace" class="ghost" type="button" title="장소 추가">＋ 장소</button>
+              <button id="simRecalc" class="ghost" type="button" title="경로 재계산">↻ 재계산</button>
             </div>
             <div id="simStatus" class="sim-status">경로를 분석하면 시뮬레이션할 수 있습니다.</div>
             <div class="bar-track"><div id="simProgress" class="bar-fill" style="width:0%;--bar-color:#b8914e"></div></div>
@@ -442,14 +474,15 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=90"></script>
-  <script src="/js/compass.js?v=90"></script>
-  <script src="/js/map.js?v=90"></script>
-  <script src="/js/map3d.js?v=90"></script>
-  <script src="/js/schedule.js?v=90"></script>
-  <script src="/js/route.js?v=90"></script>
-  <script src="/js/history.js?v=90"></script>
-  <script src="/js/i18n.js?v=90"></script>
-  <script src="/js/app.js?v=90"></script>
+  <script src="/js/charts.js?v=93"></script>
+  <script src="/js/compass.js?v=93"></script>
+  <script src="/js/map.js?v=93"></script>
+  <script src="/js/roadview.js?v=93"></script>
+  <script src="/js/map3d.js?v=93"></script>
+  <script src="/js/schedule.js?v=93"></script>
+  <script src="/js/route.js?v=93"></script>
+  <script src="/js/history.js?v=93"></script>
+  <script src="/js/i18n.js?v=93"></script>
+  <script src="/js/app.js?v=93"></script>
 </body>
 </html>

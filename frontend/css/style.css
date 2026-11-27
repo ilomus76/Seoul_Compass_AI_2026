@@ -1337,3 +1337,69 @@ body.split-mode .map-ai-guide { right:12px; bottom:84px; }
 .mag-orb.avatar3d.talking { animation:avatarTalk .4s 3; }
 @keyframes avatarTalk { 50%{transform:scale(1.07) translateY(-3px)} }
 
+
+.radius-cats { display:flex; gap:4px; flex-wrap:wrap; margin:4px 0 7px; }
+.radius-cats button { font-size:8px; padding:3px 8px; border-radius:999px; border:1px solid var(--line);
+  background:#fff; color:var(--muted); font-weight:700; }
+body[data-theme="dark"] .radius-cats button { background:#14243a; }
+.radius-cats button.active { border-color:#0d8f86; color:#0d8f86; background:rgba(13,143,134,.13); }
+.rank-num { display:inline-grid; place-items:center; width:18px; height:18px; border-radius:6px;
+  background:linear-gradient(135deg,#0d8f86,#0c1b2a); color:#fff; font:800 8px ui-monospace,monospace; }
+
+
+.map3d-stage.maplibregl-map { position:absolute !important; inset:0 !important;
+  width:100% !important; height:100% !important; }
+.map3d-stage .maplibregl-canvas-container,
+.map3d-stage .maplibregl-canvas { width:100% !important; height:100% !important; }
+
+
+.me3d-character { position:relative; width:56px; height:104px; pointer-events:none;
+  filter:drop-shadow(0 8px 12px rgba(12,27,42,.35)); transform-style:preserve-3d; }
+.me3d-head { position:absolute; left:14px; top:0; width:28px; height:28px; border-radius:50%;
+  background:linear-gradient(145deg,#ffd9b8,#c98b5e); border:2px solid #fff; z-index:3;
+  box-shadow:inset -4px -4px 8px rgba(0,0,0,.18); }
+.me3d-head.avatar { background-image:var(--me-avatar); background-size:cover; background-position:center; }
+.me3d-head .eye { position:absolute; top:12px; width:4px; height:4px; border-radius:50%; background:#16233c; }
+.me3d-head .eye.l { left:7px } .me3d-head .eye.r { right:7px }
+.me3d-torso { position:absolute; left:13px; top:28px; width:30px; height:38px; border-radius:12px 12px 8px 8px;
+  background:linear-gradient(145deg,#2f8f83,#0d5a55); box-shadow:inset -6px -4px 10px rgba(0,0,0,.22); }
+.me3d-arm { position:absolute; top:31px; width:9px; height:36px; border-radius:8px;
+  background:linear-gradient(145deg,#2f8f83,#0d5a55); transform-origin:top center; }
+.me3d-arm.l { left:5px; transform:rotate(12deg) } .me3d-arm.r { right:5px; transform:rotate(-12deg) }
+.me3d-leg { position:absolute; top:62px; width:11px; height:34px; border-radius:6px;
+  background:linear-gradient(145deg,#243b57,#101f33); }
+.me3d-leg.l { left:15px } .me3d-leg.r { right:15px }
+.me3d-shadow { position:absolute; left:8px; bottom:0; width:40px; height:8px; border-radius:50%;
+  background:rgba(12,27,42,.24); filter:blur(3px); }
+.me3d-character.walking .me3d-leg.l { animation:stepL .7s ease-in-out infinite alternate; }
+.me3d-character.walking .me3d-leg.r { animation:stepR .7s ease-in-out infinite alternate; }
+@keyframes stepL { to{transform:rotate(-18deg)} }
+@keyframes stepR { to{transform:rotate(18deg)} }
+.me3d-pin-label { position:absolute; top:-18px; left:50%; transform:translateX(-50%);
+  font:800 8px ui-monospace,monospace; color:#fff; background:#0c1b2a;
+  border-radius:999px; padding:2px 6px; white-space:nowrap; }
+
+
+.roadview-panel,.map-chat-panel { position:absolute; z-index:26; right:14px; bottom:14px;
+  width:min(330px,92vw); max-height:70vh; display:flex; flex-direction:column;
+  border-radius:16px; border:1px solid var(--line); background:rgba(255,255,255,.96);
+  backdrop-filter:blur(16px); box-shadow:0 18px 44px rgba(12,27,42,.24); overflow:hidden; }
+.roadview-panel[hidden],.map-chat-panel[hidden] { display:none; }
+body[data-theme="dark"] .roadview-panel,body[data-theme="dark"] .map-chat-panel { background:rgba(16,29,45,.96); }
+.roadview-panel header,.map-chat-panel header { display:flex; justify-content:space-between; align-items:center;
+  padding:9px 11px; background:linear-gradient(135deg,#0c1b2a,#14364a); color:#fff; }
+.roadview-panel header b,.map-chat-panel header b { font-size:10px; }
+.roadview-panel header button,.map-chat-panel header button { font-size:9px; padding:3px 8px; }
+.roadview-map { height:260px; flex:0 0 auto; background:#dfe8ee; }
+.roadview-panel .hint { padding:6px 11px; margin:0; font-size:8px; }
+.map-chat-log { flex:1; overflow-y:auto; padding:8px; display:flex; flex-direction:column; gap:6px; max-height:260px; }
+.map-chat-chips { display:flex; gap:4px; padding:0 8px 6px; }
+.map-chat-chips button { font-size:8px; padding:3px 7px; border-radius:999px; border:1px solid var(--line);
+  background:#fff; color:var(--muted); }
+.map-chat-panel form { display:flex; gap:4px; padding:8px; border-top:1px solid var(--line); }
+.map-chat-panel form input { flex:1; font-size:9px; padding:5px 7px; }
+.map-chat-panel form button { font-size:9px; padding:5px 9px; }
+#mapRouteSelect,#mapPlaceSelect { max-width:130px; font-size:8px; padding:4px; }
+#mapChatBtn.active,#roadviewBtn.active { border-color:#0d8f86; color:#0d8f86; }
+.route-line.selected { stroke-width:4 !important; opacity:1; }
+

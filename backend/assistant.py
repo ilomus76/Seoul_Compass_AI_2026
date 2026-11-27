@@ -1,0 +1,140 @@
+"""자연어 여행 비서 (규칙 기반 + 샘플 데이터 + 선택적 웹 조회).
+
+LLM 키가 없어도 다양한 문장에 근거 있는 답을 만든다. 존재하지 않는 장소는 만들지 않는다.
+"""
+import html
+import json
+import re
+import urllib.parse
+import urllib.request
+from typing import Dict
+
+from .config import DATA_DIR
+
+ALLOWED = ("data.seoul.go.kr", "english.seoul.go.kr", "api.visitkorea.or.kr",
+           "www.visitkorea.or.kr", "map.kakao.com", "place.map.kakao.com")
+
+
+def _load(name: str) -> list:
+    with open(DATA_DIR / name, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if isinstance(data, list):
+        return data
+    for key in ("places", "facilities", "events"):
+        if key in data:
+            return data[key]
+    return []
+
+
+def nearby_facilities(lat: float, lng: float, kind: str = "restroom", limit: int = 5) -> list:
+    from .direction import haversine
+    items = _load("sample_facilities.json")
+    matches = [f for f in items if f.get("type") == kind]
+    for f in matches:
+        f["distance_km"] = round(haversine(lat, lng, f["lat"], f["lng"]), 2)
+    return sorted(matches, key=lambda f: f["distance_km"])[:limit]
+
+
+def crawl(url: str) -> Dict:
+    """허용된 도메인의 페이지 제목·본문 일부를 가져온다."""
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "http" and parsed.scheme != "https":
+        return {"error": "http(s) URL만 지원합니다."}
+    if not any(parsed.netloc.endswith(d) for d in ALLOWED):
+        return {"error": "허용되지 않은 도메인입니다.", "allowed": list(ALLOWED)}
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "SeoulCompassAI/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as res:
+            raw = res.read(200000).decode("utf-8", "ignore")
+        title = re.search(r"<title[^>]*>(.*?)</title>", raw, re.S | re.I)
+        text = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S | re.I)
+        text = html.unescape(re.sub(r"<[^>]+>", " ", text))
+        text = re.sub(r"\s+", " ", text).strip()
+        return {"title": html.unescape(title.group(1).strip()) if title else parsed.netloc,
+                "text": text[:600], "source": url}
+    except Exception as exc:
+        return {"error": str(exc)[:160]}
+
+
+def answer(question: str, context: Dict | None = None) -> Dict:
+    q = (question or "").strip()
+    if not q:
+        return {"text": "궁금한 여행 질문을 적어 주세요.", "source": "rule"}
+
+    # 웹 조회 요청
+    url_match = re.search(r"https?://\S+", q)
+    if url_match or "웹" in q and ("찾" in q or "크롤" in q):
+        if url_match:
+            result = crawl(url_match.group(0))
+            if "error" in result:
+                return {"text": f"웹 조회를 할 수 없습니다: {result['error']}", "source": "crawl"}
+            return {"text": f"'{result['title']}' 페이지에서 가져온 내용입니다. {result['text'][:320]}",
+                    "source": "crawl", "data": result}
+
+    places = _load("sample_places.json")
+    events = _load("sample_events.json")
+    ctx = context or {}
+
+    # 화장실·편의시설
+    if any(w in q for w in ("화장실", "화장실위치", "toilet", "restroom", "용변")):
+        lat = float(ctx.get("latitude") or 37.5665)
+        lng = float(ctx.get("longitude") or 126.9780)
+        found = nearby_facilities(lat, lng, "restroom")
+        if not found:
+            return {"text": "주변 샘플 화장실 데이터가 없습니다.", "source": "sample_facilities"}
+        text = "내 위치 주변 화장실: " + ", ".join(
+            f"{f['name']}({f['distance_km']}km, {f['hours']}{', 휠체어 가능' if f.get('accessible') else ''})"
+            for f in found)
+        return {"text": text, "source": "sample_facilities", "data": found}
+
+    # 날씨
+    if any(w in q for w in ("날씨", "기온", "비 오", "weather")):
+        w = ctx.get("weather") or {}
+        if w:
+            return {"text": f"현재 기온은 {w.get('temperature')}도 {w.get('condition')}입니다. "
+                    f"{'실내 중심을 권장합니다.' if w.get('indoor_recommended') else '야외 일정도 가능합니다.'}",
+                    "source": "weather"}
+        return {"text": "위치를 설정하면 실시간 날씨를 알려 드릴 수 있어요. 지도에서 출발지를 지정해 주세요.",
+                "source": "rule"}
+
+    # 행사
+    if any(w in q for w in ("행사", "전시", "공연", "축제", "이벤트")):
+        date = (ctx.get("date") or "")
+        found = [e for e in events if not date or e["date"] == date]
+        if not found:
+            found = events[:4]
+        text = "계획 날짜 근처 행사: " + ", ".join(
+            f"{e['name']}({e['date']} {e['start']}, {e['venue']})" for e in found[:4])
+        return {"text": text, "source": "sample_events", "data": found[:4]}
+
+    # 장소 추천 / 카테고리
+    cat_words = {"카페": "cafe", "커피": "cafe", "등산": "hiking", "산": "hiking",
+                 "쇼핑": "shopping", "명동": "shopping", "공원": "park", "한강": "park",
+                 "박물관": "culture", "미술관": "culture", "야경": "night_view",
+                 "볼링": "bowling", "샤워": "shower", "식사": "restaurant", "맛집": "restaurant"}
+    matched = [cat for word, cat in cat_words.items() if word in q]
+    if matched or any(w in q for w in ("장소", "추천", "어디", "places")):
+        pool = [p for p in places if not matched or p["category"] in matched]
+        pool = sorted(pool, key=lambda p: p.get("rating", 0), reverse=True)[:5]
+        if pool:
+            text = "샘플 장소 기준 추천: " + ", ".join(
+                f"{p['name']}({p['category']}, 평점 {p['rating']}, {p.get('fee_krw', 0)}원)" for p in pool)
+            return {"text": text, "source": "sample_places", "data": pool}
+
+    # 예산
+    if any(w in q for w in ("예산", "돈", "비용", "가격")):
+        priced = [p for p in places if p.get("products")][:5]
+        text = "제품 가격이 있는 장소: " + ", ".join(
+            f"{p['name']} " + "/".join(f"{x['name']} {x['price_krw']}원" for x in p["products"][:2])
+            for p in priced)
+        return {"text": text, "source": "sample_places"}
+
+    # 이동수단
+    if any(w in q for w in ("지하철", "버스", "택시", "이동", "교통")):
+        return {"text": "도보·버스·전철·택시·KTX 조합을 구간별로 비교해 표시합니다. 경로 분석을 실행하면 구간별 최적 수단이 리스트로 나옵니다.",
+                "source": "rule"}
+
+    # 일반 안내
+    return {"text": f"'{q}'에 대해 도와드릴 수 있어요. 장소 추천, 행사, 날씨, 예산, 이동수단 중 원하시는 내용을 말씀해 주세요. "
+            "예: '조용한 카페 추천해 줘', '이번 주 행사 알려줘', '서울 날씨 어때?'.",
+            "source": "rule"}

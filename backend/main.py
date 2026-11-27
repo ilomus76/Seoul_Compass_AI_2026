@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, budget, density, events, geocode, history, itinerary, llm, media_api, optimizer, report, route_api, safety, schedule, weather
+from . import ai_parser, assistant, budget, density, events, geocode, history, itinerary, llm, media_api, optimizer, report, route_api, safety, schedule, transit, weather
 from .config import FRONTEND_DIR, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
@@ -153,6 +153,12 @@ def schedule_validate(req: ScheduleValidateRequest) -> Dict:
     return schedule.validate_schedule([a.dict() for a in req.activities], req.route)
 
 
+@app.post("/api/assistant")
+def assistant_answer(payload: Dict) -> Dict:
+    """분석 여부와 무관하게 자연어에 답하는 여행 비서."""
+    return assistant.answer(payload.get("question", ""), payload.get("context"))
+
+
 @app.post("/api/chat")
 def chat(payload: Dict) -> Dict:
     """LLM 설명/번역. 키가 없으면 프론트 규칙 기반 폴백을 사용한다."""
@@ -254,6 +260,13 @@ def media_video(payload: Dict) -> Dict:
                                payload.get("provider", "pollinations"),
                                int(payload.get("duration", 6)),
                                payload.get("aspect", "16:9"))
+
+
+@app.get("/api/transit")
+def get_transit(latitude: float = 37.5665, longitude: float = 126.9780,
+                radius_km: float = 5.0) -> Dict:
+    """반경 내 버스정류장·지하철 출구(샘플)."""
+    return transit.nearby(latitude, longitude, radius_km)
 
 
 @app.get("/api/events")

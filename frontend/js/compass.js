@@ -191,6 +191,26 @@
           <circle r="9" fill="#f0665a" stroke="#fff" stroke-width="2.5"/>
           <text y="3" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">✦</text>
           <title>${esc(e.name)} · ${esc(e.venue)} · ${esc(e.start)}~${esc(e.end)}</title></g>`;
+      }).join('')}${(data.transit || []).map(t => {
+        const s = data.start || {};
+        const lat1 = Number(s.latitude != null ? s.latitude : 37.5665);
+        const lng1 = Number(s.longitude != null ? s.longitude : 126.9780);
+        const rad = Math.PI / 180, dLng = (t.lng - lng1) * rad;
+        const y = Math.sin(dLng) * Math.cos(t.lat * rad);
+        const x = Math.cos(lat1 * rad) * Math.sin(t.lat * rad)
+          - Math.sin(lat1 * rad) * Math.cos(t.lat * rad) * Math.cos(dLng);
+        const b = (Math.atan2(y, x) / rad + 360) % 360;
+        const R = 6371, a = Math.sin((t.lat - lat1) * rad / 2) ** 2
+          + Math.cos(lat1 * rad) * Math.cos(t.lat * rad) * Math.sin(dLng / 2) ** 2;
+        const d = 2 * R * Math.asin(Math.sqrt(a));
+        const r = Math.min(maxR, d / Math.max(1, radius) * maxR);
+        const [px, py] = point(cx, cy, r, b);
+        const subway = t.type === 'subway';
+        return `<g class="transit-marker" data-transit="${esc(t.id)}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
+          ${subway
+            ? `<circle r="6" fill="#2f6fd0" stroke="#fff" stroke-width="1.5"/><text y="3" text-anchor="middle" font-size="6" fill="#fff">M</text>`
+            : `<rect x="-5" y="-5" width="10" height="10" rx="2" fill="#b8914e" stroke="#fff" stroke-width="1.5"/><text y="3" text-anchor="middle" font-size="6" fill="#fff">B</text>`}
+          <title>${esc(t.name)} · ${esc((t.lines || t.routes || []).join(', '))} · ${t.distance_km}km</title></g>`;
       }).join('')}
       ${meMarker(cx, cy, data.accuracy, data.theme === 'dark')}
       <polyline id="simTrail" class="sim-trail" points=""/>
@@ -292,13 +312,16 @@
 
     // TOP3 경로를 모두 지도에 겹쳐 표시한다(GyuHyeon.md 14번).
     const allRoutes = data.routes && data.routes.length ? data.routes : (route ? [route] : []);
+    const selIdx = (data.routes && data.selectedRoute) ? data.routes.indexOf(data.selectedRoute) : 0;
     const routeColors = ['#b8914e', '#2f8f83', '#b45f54'];
     let routePath = '', routeNodes = '';
     allRoutes.forEach((r, idx) => {
       const pts = (r.nodes || []).map((n) => geoProject(n.place.lat, n.place.lng, center, radius, extent));
       if (pts.length < 2) return;
       const pointString = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-      routePath += `<polyline class="route-line" style="stroke:${routeColors[idx % 3]}" points="${pointString}"/>`;
+      routePath += `<polyline class="route-line${idx === selIdx ? ' selected' : ''}" data-route="${idx}"
+        style="stroke:${routeColors[idx % 3]};stroke-width:${idx === 0 ? 3.4 : 2.2};cursor:pointer" points="${pointString}">
+        <title>${idx + 1}위 경로 · ${(r.score || 0)}점 · 클릭하여 선택</title></polyline>`;
       if (idx === 0) {
         routePath += `<circle class="flow-dot" r="3.5" fill="${routeColors[idx % 3]}"><animateMotion dur="3.2s" repeatCount="indefinite"
           path="M${pointString.replace(/ /g, ' L')}"/></circle>`;
@@ -328,6 +351,14 @@
           <circle r="9" fill="#f0665a" stroke="#fff" stroke-width="2.5"/>
           <text y="3" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">✦</text>
           <title>${esc(e.name)} · ${esc(e.venue)} · ${esc(e.start)}~${esc(e.end)}</title></g>`;
+      }).join('')}${(data.transit || []).map(t => {
+        const p = geoProject(t.lat, t.lng, center, radius, extent);
+        const subway = t.type === 'subway';
+        return `<g class="transit-marker" data-transit="${esc(t.id)}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
+          ${subway
+            ? `<circle r="6" fill="#2f6fd0" stroke="#fff" stroke-width="1.5"/><text y="3" text-anchor="middle" font-size="6" fill="#fff">M</text>`
+            : `<rect x="-5" y="-5" width="10" height="10" rx="2" fill="#b8914e" stroke="#fff" stroke-width="1.5"/><text y="3" text-anchor="middle" font-size="6" fill="#fff">B</text>`}
+          <title>${esc(t.name)} · ${esc((t.lines || t.routes || []).join(', '))} · ${t.distance_km}km</title></g>`;
       }).join('')}
       <polyline id="simTrail" class="sim-trail" points=""/>
       ${(() => { const g = data.gps || {}; const p = g.latitude != null
