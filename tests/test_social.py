@@ -26,6 +26,11 @@ class SocialRecognitionTests(unittest.TestCase):
         self.assertIsNotNone(cat)
         self.assertEqual(cat["id"], "emergency_health")
 
+    def test_environment_not_safety(self):
+        cat = social.recognize("미세먼지가 심한데 신고할 곳 있나요?")
+        self.assertIsNotNone(cat)
+        self.assertEqual(cat["id"], "environment")
+
     def test_politics_neutral(self):
         result = social.response("정치 문제 어떻게 해결해야 하나요?")
         self.assertEqual(result["source"], "social_rules")

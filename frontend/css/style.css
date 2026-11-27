@@ -1610,6 +1610,9 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
 .global-chat-head-actions button:hover { border-color:#4fd8ca; color:#6ee7d6; }
 #globalChatClose { width:auto; padding:0 7px; font-size:10px; color:#cfe0ea; }
 .assistant-restore { border-color:rgba(79,216,202,.45) !important; color:#6ee7d6 !important; }
+.mag-clear { position:absolute; right:-4px; top:-6px; z-index:4; width:16px; height:16px;
+  border-radius:50%; border:1px solid rgba(255,255,255,.5); background:#c4665a; color:#fff;
+  font-size:9px; line-height:1; cursor:pointer; padding:0; }
 .global-chat-panel.minimized { height:44px; max-height:44px; }
 .global-chat-panel.minimized > :not(header) { display:none !important; }
 .global-chat-panel.minimized header { cursor:pointer; }

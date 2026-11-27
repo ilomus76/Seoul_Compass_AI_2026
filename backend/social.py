@@ -139,12 +139,17 @@ def recognize(text: str) -> Optional[Dict]:
     if not q:
         return None
     has_problem = any(w in q for w in ("문제", "어떻게", "해결", "대책", "도와", "힘들", "불편", "신고", "상담", "차별", "사기", "폭력", "위험", "안전"))
+    # 두 글자여도 도메인을 강하게 특정하는 단어는 가중치를 높인다.
+    strong_short = {"정치", "선거", "소송", "계약", "세금", "법률", "판결", "전시",
+                    "축제", "공연", "영화", "독서", "도서", "차별", "폭력", "사기",
+                    "응급", "병원", "월세", "주거", "실업", "노동", "환경", "오염", "소음"}
     scored = []
     for cat in CATEGORIES:
         hits = [w for w in cat["keywords"] if w in q]
         if not hits:
             continue
-        score = len(hits) + (1 if has_problem else 0)
+        # 구체적인 키워드(3자 이상)에 가중치를 줘 '신고' 같은 일반어가 오인되지 않게 한다.
+        score = sum(2 if len(w) >= 3 or w in strong_short else 1 for w in hits) + (1 if has_problem else 0)
         if cat["id"] == "general_social" and not has_problem:
             continue
         scored.append((score, len(hits), cat))

@@ -1776,16 +1776,39 @@
     orb.style.setProperty('--avatar-url', `url(${dataUrl})`);
     orb.classList.add('has-avatar', 'avatar3d');
     localStorage.setItem('sc-avatar', dataUrl);
+    $('avatarClear').hidden = false;
     mapGuideSay('인물 사진이 적용되었습니다. 마우스를 올리면 3D처럼 기울어집니다.');
   }
+  function clearAvatar() {
+    try { localStorage.removeItem('sc-avatar'); } catch (err) { /* 저장소 접근 불가 */ }
+    const orb = document.querySelector('#mapAiGuide .mag-orb');
+    if (orb) {
+      orb.style.removeProperty('--avatar-url');
+      orb.classList.remove('has-avatar', 'avatar3d');
+      orb.style.transform = '';
+    }
+    ['me3dCharacter', 'me3dCharacter3d'].forEach(id => {
+      const el = $(id); if (!el) return;
+      const head = el.querySelector('.me3d-head');
+      if (head) head.classList.remove('avatar');
+      const img = el.querySelector('.me3d-avatar-img');
+      if (img) img.setAttribute('href', '');
+    });
+    const input = $('avatarUpload'); if (input) input.value = '';
+    $('avatarClear').hidden = true;
+    mapGuideSay('업로드한 사진을 지웠습니다.');
+  }
+  $('avatarClear').addEventListener('click', clearAvatar);
   $('avatarUpload').addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0]; if (!file) return;
     const reader = new FileReader();
     reader.onload = () => applyAvatar(String(reader.result));
     reader.readAsDataURL(file);
   });
-  try { const saved = localStorage.getItem('sc-avatar'); if (saved) applyAvatar(saved); }
-  catch (err) { /* 저장된 아바타 없음 */ }
+  try {
+    const saved = localStorage.getItem('sc-avatar');
+    if (saved) { applyAvatar(saved); $('avatarClear').hidden = false; }
+  } catch (err) { /* 저장된 아바타 없음 */ }
   document.addEventListener('mousemove', (e) => {
     const orb = document.querySelector('#mapAiGuide .mag-orb');
     if (!orb || !orb.classList.contains('avatar3d')) return;
@@ -2203,6 +2226,7 @@
   // 기분 설문 → 맞춤 안내 & 경로 조건
   $('onboardingReset').addEventListener('click', () => {
     ['sc-intro', 'sc-seoul-video', 'sc-mood'].forEach(k => localStorage.removeItem(k));
+    clearAvatar();
     $('introScreen').hidden = false;
     $('seoulVideo').hidden = true;
     $('moodSurvey').hidden = true;
