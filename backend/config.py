@@ -1,6 +1,5 @@
 """설정: 환경변수와 기본값을 한 곳에서 관리한다."""
 import os
-import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,13 +26,11 @@ HOST = os.getenv("HOST", "127.0.0.1")
 KAKAO_REST_API_KEY = os.getenv("KAKAO_REST_API_KEY", "")
 KAKAO_JAVASCRIPT_KEY = os.getenv("KAKAO_JAVASCRIPT_KEY", "")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
-# 기능별 키를 .env의 key1~key9 이름으로 직접 참조한다.
-# (key1~8: 서울 열린데이터광장, key9: 국립중앙의료원 응급의료 - 인코딩 키는 자동 디코딩)
-SEOUL_OPEN_API_KEY = os.getenv("key1") or os.getenv("SEOUL_OPEN_API_KEY", "")
-SEOUL_SUBWAY_API_KEY = os.getenv("key2") or os.getenv("SEOUL_SUBWAY_API_KEY", "")
+# 기능별 키 이름을 .env에서 직접 읽는다.
+SEOUL_OPEN_API_KEY = os.getenv("SEOUL_OPEN_API_KEY", "")
+SEOUL_SUBWAY_API_KEY = os.getenv("SEOUL_SUBWAY_API_KEY", "")
 SEOUL_BUS_API_KEY = os.getenv("SEOUL_BUS_API_KEY", "")
-EMERGENCY_MEDICAL_API_KEY = (urllib.parse.unquote(os.getenv("key9", ""))
-                             or os.getenv("EMERGENCY_MEDICAL_API_KEY", ""))
+EMERGENCY_MEDICAL_API_KEY = os.getenv("EMERGENCY_MEDICAL_API_KEY", "")
 POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "")
 GOOGLE_AI_API_KEY = os.getenv("GOOGLE_AI_API_KEY", "")
 HF_TOKEN = os.getenv("HF_TOKEN", "")
