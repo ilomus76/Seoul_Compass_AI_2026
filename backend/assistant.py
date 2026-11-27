@@ -10,6 +10,7 @@ import urllib.request
 from typing import Dict
 
 from .config import DATA_DIR
+from . import social
 
 ALLOWED = ("data.seoul.go.kr", "english.seoul.go.kr", "api.visitkorea.or.kr",
            "www.visitkorea.or.kr", "map.kakao.com", "place.map.kakao.com")
@@ -75,6 +76,24 @@ def answer(question: str, context: Dict | None = None) -> Dict:
     events = _load("sample_events.json")
     ctx = context or {}
 
+    # 사회 문제(안전·차별·접근성·응급·주거·환경·정치·일반) 인식
+    social_result = social.response(q)
+    if social_result:
+        return social_result
+
+    # 내 위치 확인 요청
+    if any(w in q for w in ("내 위치", "현재 위치", "지금 어디", "어디 있어", "내가 어디", "현위치")):
+        lat = float(ctx.get("latitude") or 37.5665)
+        lng = float(ctx.get("longitude") or 126.9780)
+        src = ctx.get("location_source") or "설정된 위치"
+        acc = ctx.get("accuracy")
+        detail = f" · 오차 약 {acc}m" if acc else ""
+        name = ctx.get("location_name")
+        where = f" ({name})" if name else ""
+        return {"text": f"현재 기준 위치는 위도 {lat:.4f}, 경도 {lng:.4f}{where}입니다. "
+                f"위치 출처: {src}{detail}. 이 좌표를 기준으로 주변 장소와 경로를 안내합니다.",
+                "source": "context"}
+
     # 화장실·편의시설
     if any(w in q for w in ("화장실", "화장실위치", "toilet", "restroom", "용변")):
         lat = float(ctx.get("latitude") or 37.5665)
@@ -82,7 +101,8 @@ def answer(question: str, context: Dict | None = None) -> Dict:
         found = nearby_facilities(lat, lng, "restroom")
         if not found:
             return {"text": "주변 샘플 화장실 데이터가 없습니다.", "source": "sample_facilities"}
-        text = "내 위치 주변 화장실: " + ", ".join(
+        src = ctx.get("location_source") or "내 위치"
+        text = f"{src} 기준 주변 화장실: " + ", ".join(
             f"{f['name']}({f['distance_km']}km, {f['hours']}{', 휠체어 가능' if f.get('accessible') else ''})"
             for f in found)
         return {"text": text, "source": "sample_facilities", "data": found}

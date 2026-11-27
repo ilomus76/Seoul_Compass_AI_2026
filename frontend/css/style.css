@@ -1596,3 +1596,6 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
   color:#d8ecef; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.05); }
 .intro-video-links a:hover { border-color:#4fd8ca; color:#6ee7d6; }
 
+
+.chat-row .bubble { white-space: pre-line; }
+

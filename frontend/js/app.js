@@ -952,6 +952,23 @@
     return true;
   }
 
+  // AI 비서가 사용할 위치 컨텍스트: 실제 GPS > 지도 출발지 > 기본값 순으로 우선한다.
+  function chatContext() {
+    const g = state.gps || {};
+    const useGps = g.used && g.latitude != null && g.longitude != null;
+    const lat = useGps ? g.latitude : (Number($('lat').value) || 37.5665);
+    const lng = useGps ? g.longitude : (Number($('lng').value) || 126.9780);
+    let source = '기본값(서울시청)';
+    if (useGps) source = g.source === 'gps' ? '실시간 GPS'
+      : (g.source === 'ip' ? 'IP 추정 위치' : '현재 위치');
+    else if ($('lat').value && $('lng').value) source = '지도에서 지정한 출발지';
+    return { weather: state.weather, date: state.startDate || $('date').value,
+      latitude: lat, longitude: lng, location_source: source,
+      location_name: $('locationName') ? $('locationName').value : '',
+      accuracy: g.accuracy || null,
+      places: (state.selectedRoute && state.selectedRoute.nodes || []).map(n => n.place.name) };
+  }
+
   async function sendChat(text) {
     text = (text || '').trim(); if (!text) return;
     if (state.routeWizard && state.routeWizard.active) { wizardAdvance(text); return; }
@@ -961,9 +978,7 @@
     chatBroadcast('user', text);
     $('chatThinking').hidden = false;
     let answer = chatReply(text);
-    const ctx = { weather: state.weather, date: state.startDate || $('date').value,
-      latitude: Number($('lat').value) || 37.5665, longitude: Number($('lng').value) || 126.9780,
-      places: (state.selectedRoute && state.selectedRoute.nodes || []).map(n => n.place.name) };
+    const ctx = chatContext();
     try {
       const r = await post('/api/assistant', { question: text, context: ctx });
       if (r.text) answer = r.text;
@@ -2333,8 +2348,14 @@
   $('globalChatForm').addEventListener('submit', (e) => {
     e.preventDefault(); sendChat($('globalChatInput').value);
   });
-  document.querySelectorAll('#globalChatPanel .map-chat-chips button').forEach(b =>
-    b.addEventListener('click', () => sendChat(b.dataset.q)));
+  document.querySelectorAll('#globalChatPanel .map-chat-chips button').forEach(b => {
+    if (b.id === 'globalUseGeo') return;
+    b.addEventListener('click', () => sendChat(b.dataset.q));
+  });
+  $('globalUseGeo').addEventListener('click', () => {
+    $('geoBtn').click();
+    chatBroadcast('bot', '현재 위치를 확인하고 있습니다. 위치가 잡히면 "내 위치 알려줘"로 다시 물어보세요.');
+  });
 
   // 지도 반경을 버튼으로 확장·축소 (입력창·지도 축척과 연동)
   function stepRadius(delta) {
