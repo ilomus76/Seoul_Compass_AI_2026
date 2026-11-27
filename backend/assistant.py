@@ -15,6 +15,7 @@ from . import experiences as experiences_api
 from . import movies as movies_api
 from . import social
 from . import today as today_api
+from . import visitseoul as visitseoul_api
 
 ALLOWED = ("data.seoul.go.kr", "english.seoul.go.kr", "api.visitkorea.or.kr",
            "www.visitkorea.or.kr", "map.kakao.com", "place.map.kakao.com")
@@ -120,6 +121,13 @@ def answer(question: str, context: Dict | None = None) -> Dict:
                     "source": "weather"}
         return {"text": "위치를 설정하면 실시간 날씨를 알려 드릴 수 있어요. 지도에서 출발지를 지정해 주세요.",
                 "source": "rule"}
+
+    # 서울관광재단 공식 데이터셋
+    if any(w in q for w in ("서울관광재단", "비짓서울", "visitseoul", "공식 관광 데이터", "관광 재단")):
+        lat = float(ctx.get("latitude") or 37.5665)
+        lng = float(ctx.get("longitude") or 126.9780)
+        return {"text": visitseoul_api.summary(lat, lng), "source": "visitseoul_official",
+                "data": visitseoul_api.nearby(lat, lng, 10.0)}
 
     # 오늘의 추천 코스
     if any(w in q for w in ("오늘의 코스", "오늘 코스", "오늘 추천", "오늘 뭐", "추천 코스")):

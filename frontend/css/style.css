@@ -1756,3 +1756,11 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
 .mtp-buttons button { flex:1; border:1px solid rgba(79,216,202,.3); border-radius:8px;
   background:rgba(79,216,202,.08); color:#6ee7d6; font-size:11px; padding:6px 4px; cursor:pointer; }
 
+
+.official-data-body { margin-top:12px; }
+.official-data-body table { width:100%; border-collapse:collapse; font-size:11px; }
+.official-data-body th, .official-data-body td { text-align:left; padding:7px 8px;
+  border-bottom:1px solid rgba(255,255,255,.07); vertical-align:top; }
+.official-data-body th { font-size:9px; color:#8ea8b5; text-transform:uppercase; }
+.official-data-body a { color:#6ee7d6; }
+

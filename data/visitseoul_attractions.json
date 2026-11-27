@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "source_name": "서울관광재단 · 비짓서울 (Visit Seoul)",
+    "source_url": "https://korean.visitseoul.net/attractions",
+    "note": "서울관광재단 공식 관광정보 웹사이트의 명소 목록에서 가져온 실제 장소입니다. 설명·리뷰수는 공식 사이트 표기이며, 좌표는 앱 지도 표시용 근사값입니다.",
+    "updated": "2026-11-27",
+    "license": "서울관광재단 공식 웹사이트 출처 표기"
+  },
+  "attractions": [
+    {"id":"vs001","name":"경복궁","category":"고궁","description":"조선시대의 중심 궁궐로, 한국 전통 건축의 아름다움과 역사적 가치를 간직한 서울의 대표적인 문화유산","reviews":11164,"lat":37.5796,"lng":126.9770,"area":"종로구"},
+    {"id":"vs002","name":"남산서울타워","category":"랜드마크","description":"서울시를 360도 파노라마 뷰로 조망할 수 있는 최고의 전망대","reviews":9694,"lat":37.5512,"lng":126.9882,"area":"용산구"},
+    {"id":"vs003","name":"익선동 한옥거리","category":"역사적 장소","description":"전통 한옥과 감성 카페가 어우러진 종로의 매력적인 복고풍 거리","reviews":124,"lat":37.5722,"lng":126.9942,"area":"종로구"},
+    {"id":"vs004","name":"국립중앙박물관","category":"미술관&박물관","description":"한국 역사와 문화의 정수가 살아 숨 쉬는 국립중앙박물관","reviews":2527,"lat":37.5240,"lng":126.9805,"area":"용산구"},
+    {"id":"vs005","name":"북악스카이웨이 북악팔각정","category":"랜드마크","description":"서울 전경을 한눈에 내려다볼 수 있는 전망 명소, 드라이브와 야경 감상","reviews":35,"lat":37.5915,"lng":126.9813,"area":"종로구","coord_approx":true},
+    {"id":"vs006","name":"롯데월드타워","category":"랜드마크","description":"서울의 스카이라인을 대표하는 초고층 랜드마크로, 쇼핑, 전망, 문화시설이 한데 모인 복합 공간","reviews":909,"lat":37.5125,"lng":127.1025,"area":"송파구"},
+    {"id":"vs007","name":"별마당 도서관","category":"미술관&박물관","description":"천장까지 이어진 책장이 인상적인, 책과 문화가 어우러진 열린 복합 문화 공간","reviews":485,"lat":37.5125,"lng":127.0585,"area":"강남구","coord_approx":true},
+    {"id":"vs008","name":"서울 한양도성","category":"역사적 장소","description":"조선시대 수도 한양을 둘러싸던 성곽으로, 도심 속에서 역사와 자연을 함께 느낄 수 있는 산책 명소","reviews":196,"lat":37.5810,"lng":126.9960,"area":"종로구","coord_approx":true}
+  ]
+}

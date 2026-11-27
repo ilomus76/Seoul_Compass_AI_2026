@@ -2850,6 +2850,43 @@
     $('vizStudio').hidden = true;
     $('vizStudioBtn').classList.remove('active');
   }
+  // 서울관광재단(비짓서울) 공식 데이터셋
+  function showOfficialOnMap(a) {
+    const cats = { '고궁':'attraction', '랜드마크':'night_view', '역사적 장소':'culture', '미술관&박물관':'culture' };
+    const pseudo = { id: a.id, name: a.name, category: cats[a.category] || 'attraction',
+      lat: a.lat, lng: a.lng, fee_krw: 0, hours: '확인 필요', rating: 0,
+      description: a.description, source: 'visitseoul.net', tags: [a.category, '서울관광재단'] };
+    if (!lastPlaces.some(p => p.id === pseudo.id)) lastPlaces.push(pseudo);
+    renderCurrentMap();
+    SeoulMapHelper.focusPlace(a.lat, a.lng);
+    $('officialDataPanel').hidden = true;
+    mapGuideSay(`${a.name}을 지도에 표시했습니다. 출처: 서울관광재단 비짓서울`);
+  }
+  $('officialDataBtn').addEventListener('click', async () => {
+    $('officialDataPanel').hidden = false;
+    $('officialDataBody').innerHTML = '<p class="hint">서울관광재단 데이터를 불러오는 중입니다…</p>';
+    try {
+      const lat = Number($('lat').value) || 37.5665, lng = Number($('lng').value) || 126.9780;
+      const r = await request(`/api/visitseoul/attractions?latitude=${lat}&longitude=${lng}&radius_km=20`);
+      $('officialDataBody').innerHTML = `<p class="hint">${esc(r.source_name)} · 반경 내 ${r.count}곳
+        <a href="${esc(r.source_url)}" target="_blank" rel="noopener noreferrer">공식 사이트 ↗</a></p>
+        <table><thead><tr><th>명소</th><th>분류</th><th>리뷰</th><th>거리</th><th>소개</th><th></th></tr></thead><tbody>
+        ${(r.attractions || []).map(a => `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.category)}</td>
+          <td>${a.reviews}</td><td>${a.distance_km}km</td><td>${esc(a.description)}</td>
+          <td><button type="button" class="ec-map" data-official="${esc(a.id)}">지도 표시</button></td></tr>`).join('')}
+        </tbody></table><p class="hint">※ ${esc(r.note)} · 업데이트 ${esc(r.updated)}</p>`;
+      $('officialDataBody').querySelectorAll('[data-official]').forEach(b =>
+        b.addEventListener('click', () => {
+          const a = (r.attractions || []).find(x => x.id === b.dataset.official);
+          if (a) showOfficialOnMap(a);
+        }));
+      mapGuideSay('서울관광재단 공식 관광 명소 데이터를 불러왔습니다.');
+    } catch (err) {
+      $('officialDataBody').innerHTML = `<p class="warn">불러오지 못했습니다: ${esc(err.message)}</p>`;
+    }
+  });
+  $('officialDataClose').addEventListener('click', () => { $('officialDataPanel').hidden = true; });
+
   // 오늘의 추천 코스 (날짜·위치·샘플 행사/상영 기반)
   let todayCourseData = null;
   function showCourseOnMap(item) {

@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, assistant, budget, density, events, experiences, geocode, history, itinerary, llm, media_api, movies, optimizer, report, route_api, safety, schedule, today, transit, weather
+from . import ai_parser, assistant, budget, density, events, experiences, geocode, history, itinerary, llm, media_api, movies, optimizer, report, route_api, safety, schedule, today, transit, visitseoul, weather
 from .config import DATA_DIR, FRONTEND_DIR, GOOGLE_MAPS_API_KEY, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT, VWORLD_API_KEY
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
@@ -291,6 +291,13 @@ def get_experiences(latitude: float = 37.5665, longitude: float = 126.9780,
                     radius_km: float = 10.0, theme: str | None = None) -> Dict:
     """K-CULTURE·TRAVEL·ART 등 체험 테마 장소 안내."""
     return experiences.response(latitude, longitude, radius_km, theme)
+
+
+@app.get("/api/visitseoul/attractions")
+def get_visitseoul_attractions(latitude: float = 37.5665, longitude: float = 126.9780,
+                               radius_km: float = 10.0) -> Dict:
+    """서울관광재단(비짓서울) 공식 관광 명소 데이터셋."""
+    return visitseoul.nearby(latitude, longitude, radius_km)
 
 
 @app.get("/api/today/course")
