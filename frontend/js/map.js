@@ -163,6 +163,31 @@
         };
         setTimeout(bindMarkerNodes, 300);
         if (km.event && km.event.addListener) km.event.addListener(kakaoMap, 'idle', bindMarkerNodes);
+        // 행사 마커 (빨간 별) — 클릭 시 상세 팝업
+        (data.events || []).forEach(ev => {
+          const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">'
+            + '<circle cx="13" cy="13" r="11" fill="#f0665a" stroke="#fff" stroke-width="2.5"/>'
+            + '<text x="13" y="17" text-anchor="middle" font-size="12" fill="#fff">★</text></svg>';
+          const image = new km.MarkerImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg),
+            new km.Size(26, 26), { offset: new km.Point(13, 13) });
+          const marker = new km.Marker({ position: new km.LatLng(ev.lat, ev.lng), image, title: ev.name });
+          marker.setMap(kakaoMap); kakaoOverlays.push(marker);
+          const open = (e) => {
+            if (e && e.stopPropagation) e.stopPropagation();
+            if (global.SeoulMapHelper.onEventClick) global.SeoulMapHelper.onEventClick(ev);
+          };
+          if (km.event && km.event.addListener) km.event.addListener(marker, 'click', open);
+          setTimeout(() => {
+            const icons = Array.from(mapEl.querySelectorAll('img'))
+              .filter(i => i.src.indexOf('data:image/svg') >= 0 && i.width === 26);
+            const idx = (data.events || []).indexOf(ev);
+            const img = icons[idx];
+            if (img && !img.dataset.eventBound) {
+              img.dataset.eventBound = '1'; img.style.cursor = 'pointer';
+              img.addEventListener('click', open);
+            }
+          }, 350);
+        });
         // 시간/혼잡도는 앱의 정보 스트립에서 표시한다(카카오 CustomOverlay는
         // 지도 생성 직후 반영되지 않아 경로 색상만 여기서 처리한다).
         // 실제 경로 API 좌표가 있으면 도로를 따라 폴리라인을 그린다.
@@ -236,5 +261,5 @@
   }
 
   global.SeoulMapHelper = { useCurrentLocation, watchPosition, stopWatch, screenToLatLng, ipFallback, useKakaoMap,
-    onPlaceClick: null, updateSimMarker, clearSimMarker };
+    onPlaceClick: null, onEventClick: null, updateSimMarker, clearSimMarker };
 })(window);

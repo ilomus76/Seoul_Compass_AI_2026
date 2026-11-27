@@ -104,8 +104,11 @@
         ? `${p.leader ? `<line class="leader" x1="0" y1="0" x2="${(p.lx - p.x).toFixed(1)}" y2="${(p.ly - p.y).toFixed(1)}"/>` : ''}
            <text class="place-label" x="${(p.lx - p.x).toFixed(1)}" y="${(p.ly - p.y).toFixed(1)}" text-anchor="${p.anchor}">${esc(p.displayName || p.name)}</text>`
         : '';
+      const order = p.order != null
+        ? `<g class="marker-order"><circle cx="13" cy="-11" r="8" fill="#0c1b2a" stroke="#4fd8ca" stroke-width="1.5"/>
+             <text x="13" y="-8" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">${p.order}</text></g>` : '';
       return `<g class="marker" data-id="${esc(p.id)}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
-        ${circle}${label}<title>${esc(p.displayName || p.name)} · ${p.distance_km}km · ${p.score || 0}점</title></g>`;
+        ${circle}${order}${label}<title>${p.order ? `${p.order}순서 · ` : ''}${esc(p.displayName || p.name)} · ${p.distance_km}km · ${esc(p.direction || '')} · ${p.score || 0}점</title></g>`;
     }).join('');
   }
 
@@ -162,7 +165,26 @@
       ${sectors}${rings}
       <line x1="${cx}" y1="24" x2="${cx}" y2="576" stroke="rgba(255,255,255,.12)"/>
       <line x1="24" y1="${cy}" x2="576" y2="${cy}" stroke="rgba(255,255,255,.12)"/>
-      ${labels}${routePath}${routeNodes}${markers}
+      ${labels}${routePath}${routeNodes}${markers}${(data.events || []).map(e => {
+        const s = data.start || {};
+        const lat1 = Number(s.latitude != null ? s.latitude : 37.5665);
+        const lng1 = Number(s.longitude != null ? s.longitude : 126.9780);
+        const rad = Math.PI / 180;
+        const dLng = (e.lng - lng1) * rad;
+        const y = Math.sin(dLng) * Math.cos(e.lat * rad);
+        const x = Math.cos(lat1 * rad) * Math.sin(e.lat * rad)
+          - Math.sin(lat1 * rad) * Math.cos(e.lat * rad) * Math.cos(dLng);
+        const b = (Math.atan2(y, x) / rad + 360) % 360;
+        const R = 6371, a = Math.sin((e.lat - lat1) * rad / 2) ** 2
+          + Math.cos(lat1 * rad) * Math.cos(e.lat * rad) * Math.sin(dLng / 2) ** 2;
+        const d = 2 * R * Math.asin(Math.sqrt(a));
+        const r = Math.min(maxR, d / Math.max(1, radius) * maxR);
+        const [px, py] = point(cx, cy, r, b);
+        return `<g class="event-marker" data-event="${esc(e.id)}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
+          <circle r="9" fill="#f0665a" stroke="#fff" stroke-width="2.5"/>
+          <text y="3" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">✦</text>
+          <title>${esc(e.name)} · ${esc(e.venue)} · ${esc(e.start)}~${esc(e.end)}</title></g>`;
+      }).join('')}
       ${meMarker(cx, cy, data.accuracy, data.theme === 'dark')}
       <polyline id="simTrail" class="sim-trail" points=""/>
       <circle id="simMarker" class="sim-marker" cx="${cx}" cy="${cy}" r="7" hidden/>
@@ -290,7 +312,13 @@
       <rect x="-900" y="-900" width="2400" height="2400" rx="18" style="fill:var(--panel)" opacity=".9"/>
       ${grid}${sectors}${rings}
       <path class="map-river" d="${riverPath}"/><text class="map-water-label" x="330" y="300">한강</text>
-      ${labels}${dirs}${roadPath}${routePath}${routeNodes}${markers}
+      ${labels}${dirs}${roadPath}${routePath}${routeNodes}${markers}${(data.events || []).map(e => {
+        const p = geoProject(e.lat, e.lng, center, radius, extent);
+        return `<g class="event-marker" data-event="${esc(e.id)}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
+          <circle r="9" fill="#f0665a" stroke="#fff" stroke-width="2.5"/>
+          <text y="3" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">✦</text>
+          <title>${esc(e.name)} · ${esc(e.venue)} · ${esc(e.start)}~${esc(e.end)}</title></g>`;
+      }).join('')}
       <polyline id="simTrail" class="sim-trail" points=""/>
       ${(() => { const g = data.gps || {}; const p = g.latitude != null
         ? geoProject(g.latitude, g.longitude, center, radius, extent) : { x: 300, y: 300 };

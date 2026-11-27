@@ -10,7 +10,7 @@
     parsed: null, routes: [], selectedRoute: null, startDate: null, tripId: null,
     mapMode: 'geo', gps: { used: false, source: null, accuracy: null },
     watchId: null, scrubTimer: null, voice: null, listening: false,
-    density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [], planCandidates: [], budgetPlan: null,
+    density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [], planCandidates: [], budgetPlan: null, events: [],
     sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
     kakaoKey: null, kakaoFailed: false, routeProvider: 'auto', routeGeometry: null, voiceGuide: false, map3dOn: false,
     mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false, planOnly: false
@@ -58,6 +58,25 @@
     if (lastPlaces.length) renderCurrentMap();  // 줌 수준에 따라 라벨/클러스터 재배치
   }
 
+  // GPS 기준 실시간 거리·방위 계산 (Haversine)
+  function geoDistance(lat1, lng1, lat2, lng2) {
+    const R = 6371, rad = Math.PI / 180;
+    const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+    const a = Math.sin(dLat / 2) ** 2
+      + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+  function geoBearing(lat1, lng1, lat2, lng2) {
+    const rad = Math.PI / 180;
+    const dLng = (lng2 - lng1) * rad;
+    const y = Math.sin(dLng) * Math.cos(lat2 * rad);
+    const x = Math.cos(lat1 * rad) * Math.sin(lat2 * rad)
+      - Math.sin(lat1 * rad) * Math.cos(lat2 * rad) * Math.cos(dLng);
+    return (Math.atan2(y, x) / rad + 360) % 360;
+  }
+  const DIRECTION_NAMES = ['북','북동','동','남동','남','남서','서','북서'];
+  function directionOf(bearing) { return DIRECTION_NAMES[Math.round(bearing / 45) % 8]; }
+
   function renderCurrentMap() {
     // 입력값이 없으면 분석용 기본값만 사용하고 화면에는 비워둔다.
     const lat = Number($('lat').value) || 37.5665;
@@ -70,10 +89,18 @@
         ((state.density && state.density.sectors) || []).forEach(s =>
           (s.clusters || []).forEach(c => (c.places || []).forEach(p => ids.add(p.id))));
         return lastPlaces.filter(p => !state.planOnly || ids.has(p.id))
-          .map(p => ({ ...p, planMatched: ids.has(p.id) }));
+          .map(p => {
+            const d = geoDistance(lat, lng, p.lat, p.lng);
+            const b = geoBearing(lat, lng, p.lat, p.lng);
+            return { ...p, distance_km: Math.round(d * 100) / 100,
+                     bearing: Math.round(b), direction: directionOf(b),
+                     planMatched: ids.has(p.id) };
+          })
+          .sort((a, b) => a.distance_km - b.distance_km)
+          .map((p, i) => ({ ...p, order: i + 1 }));
       })(), scores: lastScores, route: state.selectedRoute, routes: state.routes,
       zoom: state.mapZoom, accuracy: state.gps.accuracy, theme: document.body.dataset.theme,
-      gps: state.gps,
+      gps: state.gps, events: state.events,
       pathSegments: (state.routeGeometry && state.routeGeometry.segments) || [],
       scheduleTimeline: ((state.selectedRoute && state.selectedRoute.schedule || {}).timeline) || [],
       chunkLabels: (state.parsed && state.parsed.activities || []).reduce((acc, a) => {
@@ -1039,6 +1066,12 @@
       // 문장에서 인식한 날짜가 UI 날짜보다 우선한다.
       state.startDate = state.parsed.travel_date || cfg.date;
       $('parseWarnings').textContent = (state.parsed.warnings || []).join(' ');
+      // 계획 날짜의 서울 행사를 조회해 목록과 지도에 함께 표시한다.
+      try {
+        const ev = await request(`/api/events?date=${encodeURIComponent(state.startDate || '')}`);
+        state.events = ev.events || [];
+        renderEvents(ev);
+      } catch (err) { state.events = []; renderEvents(null); }
       const activities = state.parsed.activities;
       if (!activities.length) {
         toast('활동을 인식하지 못했습니다. "9시 등산 후 2시 약속"처럼 시간과 활동을 적어 주세요.');
@@ -1206,6 +1239,46 @@
     $('pickStartBtn').classList.toggle('active', state.pickStart);
     toast(state.pickStart ? '지도를 클릭해 출발지를 선택하세요.' : '출발지 선택 모드를 종료했습니다.');
   });
+  // 계획 날짜의 서울 행사 목록과 지도 연동
+  function renderEvents(data) {
+    const box = $('eventList'); if (!box) return;
+    const count = $('eventCount');
+    if (count) count.textContent = `${(data && data.events || []).length}건`;
+    if (!data || !data.events.length) {
+      box.innerHTML = '<p class="hint">선택한 날짜에 샘플 행사가 없습니다.</p>';
+      return;
+    }
+    box.innerHTML = `<table class="place-table"><thead><tr><th>행사</th><th>시간</th><th>장소</th><th>요금</th></tr></thead><tbody>
+      ${data.events.map(e => `<tr data-event="${esc(e.id)}"><td><b>${esc(e.name)}</b><br><small>${esc(e.category)}</small></td>
+        <td>${esc(e.start)}~${esc(e.end)}</td><td>${esc(e.venue)}</td>
+        <td>${e.fee_krw ? `${e.fee_krw}원` : '무료'}</td></tr>`).join('')}</tbody></table>
+      <p class="hint">${esc(data.note)}</p>`;
+    box.querySelectorAll('tr[data-event]').forEach(row => row.addEventListener('click', () => {
+      const ev = data.events.find(e => e.id === row.dataset.event);
+      if (ev) showEventPopover(ev);
+    }));
+  }
+
+  function showEventPopover(ev) {
+    const box = $('eventPopover'); if (!box || !ev) return;
+    box.hidden = false;
+    box.innerHTML = `<button type="button" class="pop-close" aria-label="닫기">×</button>
+      <b>${esc(ev.name)}</b><div class="pop-sub">${esc(ev.category)} · ${esc(ev.date)}</div>
+      <div class="detail-grid">
+        <div><b>장소</b><span>${esc(ev.venue)}</span></div>
+        <div><b>시간</b><span>${esc(ev.start)}~${esc(ev.end)}</span></div>
+        <div><b>요금</b><span>${ev.fee_krw ? `${ev.fee_krw}원` : '무료'}</span></div>
+        <div><b>주최</b><span>${esc(ev.organizer)}</span></div>
+        <div><b>주소</b><span>${esc(ev.address)}</span></div>
+        <div><b>태그</b><span>${(ev.tags || []).join(' · ')}</span></div>
+      </div>
+      <p class="pop-desc">${esc(ev.description)}</p>
+      <p class="hint">샘플 행사 데이터입니다.</p>
+      <div class="detail-actions"><button type="button" class="ghost pop-close">닫기</button></div>`;
+    box.querySelectorAll('.pop-close').forEach(b => b.addEventListener('click', () => { box.hidden = true; }));
+  }
+  SeoulMapHelper.onEventClick = showEventPopover;
+
   // 지도 마커를 클릭하면 장소 상세를 띄운다(출발지 선택 모드에서는 제외).
   function showPlacePopover(place) {
     const box = $('placePopover'); if (!box || !place) return;
@@ -1251,6 +1324,12 @@
   SeoulMapHelper.onPlaceClick = showPlacePopover;
 
   $('compass').addEventListener('click', (e) => {
+    const eventMarker = e.target.closest && e.target.closest('.event-marker');
+    if (eventMarker && !state.pickStart) {
+      const ev = state.events.find(x => x.id === eventMarker.dataset.event);
+      if (ev) showEventPopover(ev);
+      return;
+    }
     const marker = e.target.closest && e.target.closest('.marker');
     if (marker && !state.pickStart) {
       const place = lastPlaces.find(p => p.id === marker.dataset.id);

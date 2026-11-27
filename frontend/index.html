@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=77" />
+  <link rel="stylesheet" href="/css/style.css?v=79" />
 </head>
 <body data-theme="light">
   <!-- 상단: 인라인 질문 -->
@@ -120,6 +120,7 @@
       <div class="map-caption"><span class="dot"></span><span id="mapCaption">출발지 미설정 · GPS 또는 지도 선택</span><span id="routeProviderBadge" class="route-badge"></span></div>
       <div id="routeInfoStrip" class="route-info-strip"></div>
       <div id="placePopover" class="place-popover" hidden></div>
+      <div id="eventPopover" class="place-popover event-popover" hidden></div>
       <div id="compassLegend" class="compass-legend"></div>
     </section>
 
@@ -167,6 +168,8 @@
           <div class="chart-box" data-cat="route"><div class="chart-title">산키 이동 흐름</div><div id="sankeyFlow"></div></div>
           <div class="chart-box" data-cat="time"><div class="chart-title">원형 타임라인</div><div id="radialTimeline"></div></div>
           <div class="chart-box" data-cat="time"><div class="chart-title">시간대 혼잡 스트림</div><div id="streamProfile"></div></div>
+          <div class="chart-box" data-cat="space"><div class="chart-title">서울 행사 <span id="eventCount" class="badge">0건</span></div>
+            <p class="hint">계획 날짜 기준 · 샘플 데이터</p><div id="eventList" class="table-wrap"></div></div>
           <div id="vizStudioOrigin" hidden></div>
         </div>
         <div class="view-panel" data-panel="planner" hidden>
@@ -302,14 +305,14 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=77"></script>
-  <script src="/js/compass.js?v=77"></script>
-  <script src="/js/map.js?v=77"></script>
-  <script src="/js/map3d.js?v=77"></script>
-  <script src="/js/schedule.js?v=77"></script>
-  <script src="/js/route.js?v=77"></script>
-  <script src="/js/history.js?v=77"></script>
-  <script src="/js/i18n.js?v=77"></script>
-  <script src="/js/app.js?v=77"></script>
+  <script src="/js/charts.js?v=79"></script>
+  <script src="/js/compass.js?v=79"></script>
+  <script src="/js/map.js?v=79"></script>
+  <script src="/js/map3d.js?v=79"></script>
+  <script src="/js/schedule.js?v=79"></script>
+  <script src="/js/route.js?v=79"></script>
+  <script src="/js/history.js?v=79"></script>
+  <script src="/js/i18n.js?v=79"></script>
+  <script src="/js/app.js?v=79"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, budget, density, history, itinerary, llm, optimizer, report, route_api, safety, schedule, weather
+from . import ai_parser, budget, density, events, history, itinerary, llm, optimizer, report, route_api, safety, schedule, weather
 from .config import FRONTEND_DIR, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
@@ -226,6 +226,12 @@ def remove_visit(trip_id: str, visit_id: int) -> Dict:
 def get_weather(latitude: float = 37.5665, longitude: float = 126.9780, date: str | None = None) -> Dict:
     """날씨를 조회하고 실내/실외 권장 여부를 반환한다."""
     return weather.get_weather(latitude, longitude, date)
+
+
+@app.get("/api/events")
+def get_events(date: str | None = None) -> Dict:
+    """계획 날짜 기준 서울 행사 목록(샘플 데이터)."""
+    return events.response(date)
 
 
 @app.post("/api/density/analyze")
