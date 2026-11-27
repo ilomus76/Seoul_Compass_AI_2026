@@ -3,6 +3,9 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
+  // 기본값은 켜짐: 새로고침마다 첫 화면을 다시 보여준다. 설정에서 끌 수 있다.
+  const INTRO_REPEAT_KEY = 'sc-intro-repeat';
+  const repeatIntro = () => localStorage.getItem(INTRO_REPEAT_KEY) !== '0';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 
@@ -18,6 +21,7 @@
   };
   let lastPlaces = [], lastScores = [];
   let reportCache = {};
+  let introContent = null;
 
   async function post(path, body) {
     const res = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'},
@@ -2166,6 +2170,16 @@
     setTimeout(() => renderCurrentMap(), 250);
   });
 
+  // 새로고침 시 첫 화면 다시 보기 설정
+  const introRepeat = $('introRepeat');
+  if (introRepeat) {
+    introRepeat.checked = repeatIntro();
+    introRepeat.addEventListener('change', () => {
+      localStorage.setItem(INTRO_REPEAT_KEY, introRepeat.checked ? '1' : '0');
+      toast(introRepeat.checked ? '새로고침마다 첫 화면을 표시합니다.' : '첫 화면을 한 번만 표시합니다.');
+    });
+  }
+
   // 기분 설문 → 맞춤 안내 & 경로 조건
   $('onboardingReset').addEventListener('click', () => {
     ['sc-intro', 'sc-seoul-video', 'sc-mood'].forEach(k => localStorage.removeItem(k));
@@ -2343,7 +2357,17 @@
       chatBroadcast('bot', '여행 장소·날씨·행사·화장실·경로까지 물어보세요. 우측 패널과 대화가 같이 저장됩니다.');
     }
   }
+  function setGlobalChatMinimized(min) {
+    const panel = $('globalChatPanel');
+    panel.classList.toggle('minimized', min);
+    $('globalChatMin').hidden = min;
+    $('globalChatRestore').hidden = !min;
+    if (!min) { const log = $('globalChatLog'); log.scrollTop = log.scrollHeight; }
+  }
   $('globalChatFab').addEventListener('click', () => openGlobalChat($('globalChatPanel').hidden));
+  $('globalChatMin').addEventListener('click', () => setGlobalChatMinimized(true));
+  $('globalChatRestore').addEventListener('click', () => setGlobalChatMinimized(false));
+  $('globalChatTitle').addEventListener('click', () => setGlobalChatMinimized(false));
   $('globalChatClose').addEventListener('click', () => openGlobalChat(false));
   $('globalChatForm').addEventListener('submit', (e) => {
     e.preventDefault(); sendChat($('globalChatInput').value);
@@ -2447,6 +2471,7 @@
   async function loadIntroContent() {
     try {
       const c = await request('/api/intro/content');
+      introContent = c;
       const box = $('introPromo');
       if (!box || !c || !c.promoVideos) return;
       const stats = (c.stats || []).map(s =>
@@ -2501,31 +2526,50 @@
     clearInterval(svTimer);
     $('seoulVideo').hidden = true;
     localStorage.setItem(SEOUL_VIDEO_KEY, '1');
-    if (!state.mood) $('moodSurvey').hidden = false;
+    if (repeatIntro() || !state.mood) $('moodSurvey').hidden = false;
   }
   $('svNext').addEventListener('click', () => {
     if (svIndex >= seoulScenes.length - 1) { closeSeoulVideo(); return; }
     svIndex++; showSeoulScene();
   });
   $('svSkip').addEventListener('click', closeSeoulVideo);
+  // 공식 서울 홍보영상(YouTube) — 모션 안내 장면에서 전환해 재생한다.
+  function openSeoulPromo(open) {
+    const box = $('svPromo'); if (!box) return;
+    box.hidden = !open;
+    $('svPromoBtn').classList.toggle('active', open);
+    if (open) {
+      clearInterval(svTimer);  // 영상 보는 동안 자동 장면 전환 중지
+      const v = (introContent && introContent.featuredVideo) || {};
+      $('svPromoTitle').textContent = v.title || '서울 관광 홍보영상';
+      $('svPromoProvider').textContent = v.provider || '';
+      $('svPromoNote').textContent = (v.note || '') + ' · 샘플 모션 대신 공식 영상입니다.';
+      $('svPromoLink').href = v.url || 'https://www.youtube.com/@VisitSeoulTV';
+      $('svPromoFrame').src = v.embed || '';
+    } else {
+      $('svPromoFrame').src = '';
+    }
+  }
+  $('svPromoBtn').addEventListener('click', () => openSeoulPromo($('svPromo').hidden));
+  $('svPromoClose').addEventListener('click', () => openSeoulPromo(false));
   function closeIntro() {
     clearInterval(introTimer);
     $('introScreen').hidden = true;
     localStorage.setItem(INTRO_KEY, '1');
-    if (!localStorage.getItem(SEOUL_VIDEO_KEY)) {
+    if (repeatIntro() || !localStorage.getItem(SEOUL_VIDEO_KEY)) {
       $('seoulVideo').hidden = false; svIndex = 0; showSeoulScene();
       svTimer = setInterval(() => {
         if (svIndex >= seoulScenes.length - 1) { closeSeoulVideo(); return; }
         svIndex++; showSeoulScene();
       }, 3800);
-    } else if (!state.mood) $('moodSurvey').hidden = false;
+    } else if (repeatIntro() || !state.mood) $('moodSurvey').hidden = false;
   }
   $('introNext').addEventListener('click', () => {
     if (introIndex >= introSteps.length - 1) { closeIntro(); return; }
     introIndex++; showIntroStep();
   });
   $('introSkip').addEventListener('click', closeIntro);
-  if (!localStorage.getItem(INTRO_KEY)) {
+  if (repeatIntro() || !localStorage.getItem(INTRO_KEY)) {
     $('introScreen').hidden = false;
     showIntroStep();
     introTimer = setInterval(() => {

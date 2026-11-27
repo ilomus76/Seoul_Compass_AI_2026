@@ -21,6 +21,14 @@
     { "id": "namsan", "title": "N서울타워", "caption": "서울 전경을 한눈에 담는 전망대", "category": "관광명소" },
     { "id": "dongdaemun", "title": "동대문", "caption": "패션과 야시장이 살아있는 상권", "category": "쇼핑" }
   ],
+  "featuredVideo": {
+    "id": "sJfVZwwsrCQ",
+    "title": "[Seoul & Jin of BTS] Feel Soul Good - Episode 1. LOVE",
+    "provider": "VisitSeoul TV · 서울관광재단 공식",
+    "url": "https://www.youtube.com/watch?v=sJfVZwwsrCQ",
+    "embed": "https://www.youtube.com/embed/sJfVZwwsrCQ?autoplay=1&mute=1&rel=0&playsinline=1",
+    "note": "2024 서울 관광 글로벌 캠페인 공식 영상 (약 1분)"
+  },
   "promoVideos": [
     {
       "id": "visitseoul-tv",

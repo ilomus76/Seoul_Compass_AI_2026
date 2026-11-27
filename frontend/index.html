@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=110" />
+  <link rel="stylesheet" href="/css/style.css?v=112" />
 </head>
 <body data-theme="light">
   <!-- 첫 화면: AI 여행가이드 인트로 -->
@@ -37,8 +37,18 @@
       <p id="svText">출발지 주변의 관심 시설을 8개 방향으로 분석합니다.</p>
       <div class="sv-progress"><i id="svBar"></i></div>
       <div class="sv-actions">
+        <button id="svPromoBtn" class="ghost" type="button">📺 서울 홍보영상</button>
         <button id="svNext" class="primary" type="button">다음</button>
         <button id="svSkip" class="ghost" type="button">건너뛰기</button>
+      </div>
+      <div id="svPromo" class="sv-promo" hidden>
+        <div class="sv-promo-head"><b id="svPromoTitle">서울 관광 홍보영상</b>
+          <span id="svPromoProvider"></span>
+          <button id="svPromoClose" type="button" aria-label="영상 닫기">✕</button></div>
+        <div class="sv-promo-frame"><iframe id="svPromoFrame" title="서울 관광 홍보영상"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+        <p class="hint" id="svPromoNote"></p>
+        <a id="svPromoLink" class="primary" target="_blank" rel="noopener noreferrer">유튜브에서 보기</a>
       </div>
     </div>
   </div>
@@ -448,6 +458,7 @@
               </div>
             </div>
             <div class="chart-box" data-cat="space"><div class="chart-title">연동 상태</div><div id="apiStatus" class="status-list"></div>
+              <label class="intro-repeat-toggle"><input id="introRepeat" type="checkbox" checked /> 새로고침 시 첫 화면 다시 보기</label>
               <button id="onboardingReset" class="ghost" type="button">첫 화면부터 다시 보기</button></div>
             <div class="chart-box" data-cat="space"><div class="chart-title">실사 3D 엔진</div>
               <p class="hint">Google·V-World는 키가 필요하며, 3DGS는 스캔 파일을 직접 넣습니다.</p>
@@ -505,7 +516,12 @@
   <!-- 전역 AI 비서: 모든 화면·레이아웃에서 사용 가능 -->
   <button id="globalChatFab" class="global-chat-fab" type="button" aria-label="AI 여행 비서 열기">✦ <span>AI 비서</span></button>
   <section id="globalChatPanel" class="global-chat-panel" hidden aria-label="AI 여행 비서">
-    <header><b>✦ AI 여행 비서</b><button id="globalChatClose" class="ghost" type="button" aria-label="닫기">✕</button></header>
+    <header><b id="globalChatTitle">✦ AI 여행 비서</b>
+      <span class="global-chat-head-actions">
+        <button id="globalChatMin" type="button" title="창 축소" aria-label="창 축소">－</button>
+        <button id="globalChatRestore" type="button" title="창 펼치기" aria-label="창 펼치기" hidden>＋</button>
+        <button id="globalChatClose" class="ghost" type="button" aria-label="닫기">✕</button>
+      </span></header>
     <div id="globalChatLog" class="global-chat-log"></div>
     <div class="map-chat-chips">
       <button id="globalUseGeo" type="button">◎ 내 위치 사용</button>
@@ -519,16 +535,16 @@
       <button class="primary" type="submit">보내기</button></form>
   </section>
 
-  <script src="/js/charts.js?v=110"></script>
-  <script src="/js/compass.js?v=110"></script>
-  <script src="/js/map.js?v=110"></script>
-  <script src="/js/roadview.js?v=110"></script>
-  <script src="/js/real3d.js?v=110"></script>
-  <script src="/js/map3d.js?v=110"></script>
-  <script src="/js/schedule.js?v=110"></script>
-  <script src="/js/route.js?v=110"></script>
-  <script src="/js/history.js?v=110"></script>
-  <script src="/js/i18n.js?v=110"></script>
-  <script src="/js/app.js?v=110"></script>
+  <script src="/js/charts.js?v=112"></script>
+  <script src="/js/compass.js?v=112"></script>
+  <script src="/js/map.js?v=112"></script>
+  <script src="/js/roadview.js?v=112"></script>
+  <script src="/js/real3d.js?v=112"></script>
+  <script src="/js/map3d.js?v=112"></script>
+  <script src="/js/schedule.js?v=112"></script>
+  <script src="/js/route.js?v=112"></script>
+  <script src="/js/history.js?v=112"></script>
+  <script src="/js/i18n.js?v=112"></script>
+  <script src="/js/app.js?v=112"></script>
 </body>
 </html>

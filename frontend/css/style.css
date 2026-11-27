@@ -1276,7 +1276,7 @@ body[data-theme="dark"] .deviation-popup { background:linear-gradient(145deg,#2a
 .seoul-video { position:fixed; inset:0; z-index:95; display:grid; place-items:center;
   background:linear-gradient(135deg,#07121f,#14364a 55%,#07121f); }
 .seoul-video[hidden] { display:none; }
-.sv-stage { width:min(560px,92vw); text-align:center; color:#fff; padding:20px; }
+.sv-stage { position:relative; width:min(560px,92vw); text-align:center; color:#fff; padding:20px; }
 .sv-scene { position:relative; height:220px; margin-bottom:14px; border-radius:20px; overflow:hidden;
   background:radial-gradient(circle at 50% 50%,rgba(79,216,202,.18),transparent 60%),#0c1b2a;
   box-shadow:0 18px 50px rgba(0,0,0,.35); display:grid; place-items:center; }
@@ -1598,4 +1598,34 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
 
 
 .chat-row .bubble { white-space: pre-line; }
+
+
+/* AI 여행비서 창 축소/펼치기 */
+.global-chat-head-actions { display:flex; align-items:center; gap:3px; }
+.global-chat-head-actions button { width:22px; height:22px; line-height:1; border-radius:6px;
+  border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.05); color:#9fb8c2;
+  cursor:pointer; font-size:13px; padding:0; }
+.global-chat-head-actions button:hover { border-color:#4fd8ca; color:#6ee7d6; }
+.global-chat-panel.minimized { height:44px; max-height:44px; }
+.global-chat-panel.minimized > :not(header) { display:none !important; }
+.global-chat-panel.minimized header { cursor:pointer; }
+.intro-repeat-toggle { display:flex; align-items:center; gap:6px; font-size:11px; color:#cfe0ea; margin:8px 0; }
+.intro-repeat-toggle input { accent-color:#4fd8ca; }
+
+
+/* 서울 안내영상: 공식 홍보영상(YouTube) 패널 */
+.sv-actions button.active { border-color:#4fd8ca; color:#6ee7d6; }
+.sv-stage:has(.sv-promo:not([hidden])) { width:min(760px,94vw); }
+.sv-promo { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; gap:8px;
+  padding:16px; background:rgba(6,18,28,.98); border-radius:16px; align-items:center; }
+.sv-promo-head { display:flex; align-items:center; gap:8px; width:100%; max-width:680px; font-size:12px; }
+.sv-promo-head b { color:#fff; }
+.sv-promo-head span { flex:1; color:#8ea8b5; font-size:10px; }
+.sv-promo-head button { border:0; background:transparent; color:#9fb8c2; cursor:pointer; font-size:14px; }
+.sv-promo-frame { width:100%; max-width:680px; aspect-ratio:16/9; border-radius:12px; overflow:hidden;
+  background:#000; box-shadow:0 12px 40px rgba(0,0,0,.45); }
+.sv-promo-frame iframe { width:100%; height:100%; border:0; display:block; }
+.sv-promo .hint { margin:0; font-size:10px; color:#8ea8b5; text-align:center; }
+.sv-promo > a.primary { text-decoration:none; font-size:11px; padding:7px 14px; border-radius:8px; }
+@media (max-width:700px){ .sv-promo { padding:10px; } }
 
