@@ -1439,6 +1439,9 @@
   function syncRadius(source, target) {
     $(target).value = $(source).value;
     renderCurrentMap();
+    SeoulMapHelper.fitRadius($(source).value);
+    const c = $('mapCaption');
+    if (c) c.textContent = `${c.textContent.split(' · 반경')[0]} · 반경 ${$(source).value}km`;
     if (state.parsed && $('question').value.trim()) analyze();
   }
   // 입력하는 즉시 지도 반경 원·라벨에 반영 (change는 분석 재실행)
@@ -1446,7 +1449,12 @@
   function liveRadius(source, target) {
     $(target).value = $(source).value;
     clearTimeout(radiusLiveTimer);
-    radiusLiveTimer = setTimeout(() => renderCurrentMap(), 120);
+    radiusLiveTimer = setTimeout(() => {
+      renderCurrentMap();
+      SeoulMapHelper.fitRadius($(source).value);
+      const c = $('mapCaption');
+      if (c) c.textContent = `${c.textContent.split(' · 반경')[0]} · 반경 ${$(source).value}km`;
+    }, 120);
   }
   $('radius').addEventListener('input', () => liveRadius('radius', 'radiusMap'));
   $('radiusMap').addEventListener('input', () => liveRadius('radiusMap', 'radius'));

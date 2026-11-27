@@ -280,5 +280,10 @@
 
   global.SeoulMapHelper = { useCurrentLocation, watchPosition, stopWatch, screenToLatLng, ipFallback, useKakaoMap,
     onPlaceClick: null, onEventClick: null, onMeClick: null, updateSimMarker, clearSimMarker,
-    focusPlace: (lat, lng) => { if (kakaoMap) kakaoMap.setCenter(new window.kakao.maps.LatLng(lat, lng)); } };
+    focusPlace: (lat, lng) => { if (kakaoMap) kakaoMap.setCenter(new window.kakao.maps.LatLng(lat, lng)); },
+    fitRadius: (km) => {
+      if (!kakaoMap || !window.kakao) return;
+      const level = Math.max(1, Math.min(9, Math.round(Math.log2(Math.max(1, Number(km) || 5)) * 1.2)));
+      kakaoMap.setLevel(level);
+    } };
 })(window);

@@ -1427,3 +1427,10 @@ body[data-theme="dark"] .roadview-panel,body[data-theme="dark"] .map-chat-panel 
   background:linear-gradient(90deg,rgba(12,27,42,.9),rgba(12,27,42,.6)); font-size:13px; }
 .nav3d-bottom span:last-child { font-family:ui-monospace,monospace; color:#4fd8ca; }
 
+
+#me3dCharacter { position:absolute; left:50%; top:50%; transform:translate(-50%,-100%);
+  z-index:20; pointer-events:none; }
+#me3dCharacter::before { content:'내 위치'; position:absolute; top:-18px; left:50%;
+  transform:translateX(-50%); font:800 8px ui-monospace,monospace; color:#fff;
+  background:#0c1b2a; border-radius:999px; padding:2px 7px; white-space:nowrap; }
+
