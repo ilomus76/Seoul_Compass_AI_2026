@@ -12,6 +12,7 @@
     watchId: null, scrubTimer: null, voice: null, listening: false,
     density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [], planCandidates: [], budgetPlan: null, events: [],
     sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
+    deviation: { lastAlert: 0, nearest: 0 },
     kakaoKey: null, kakaoFailed: false, routeProvider: 'auto', routeGeometry: null, voiceGuide: false, map3dOn: false,
     mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false, planOnly: false
   };
@@ -993,6 +994,37 @@
     }
   }
 
+  // 실제 이동 위치가 경로를 이탈했는지 감지
+  function checkDeviation() {
+    if (!state.sim.playing || !state.deviation) return;
+    const segs = (state.routeGeometry && state.routeGeometry.segments) || [];
+    const path = [];
+    segs.forEach(s => (s.path || []).forEach(c => path.push({ lat: c[0], lng: c[1] })));
+    if (path.length < 2) return;
+    const g = state.gps || {};
+    const lat = g.used && g.latitude != null ? g.latitude : Number($('lat').value);
+    const lng = g.used && g.longitude != null ? g.longitude : Number($('lng').value);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    let best = Infinity, bestIndex = 0;
+    path.forEach((p, i) => {
+      const d = geoDistance(lat, lng, p.lat, p.lng) * 1000;
+      if (d < best) { best = d; bestIndex = i; }
+    });
+    const now = Date.now();
+    if (best > 120 && now - state.deviation.lastAlert > 15000) {
+      state.deviation.lastAlert = now;
+      state.deviation.nearest = bestIndex / Math.max(1, path.length - 1);
+      const box = $('deviationPopup');
+      if (box) {
+        $('deviationText').textContent = `현재 위치가 경로에서 약 ${Math.round(best)}m 벗어났습니다. 안전한 경로로 복귀해 주세요.`;
+        box.hidden = false;
+      }
+      const msg = `경로를 이탈했습니다. 현재 위치가 경로에서 ${Math.round(best)}미터 벗어났습니다. 경로로 복귀해 주세요.`;
+      announce(msg, true);
+      toast(msg);
+    }
+  }
+
   function simTick() {
     state.sim.progress = Math.min(1, state.sim.progress + 0.012 * state.sim.speed);
     if (state.sim.progress >= 1) {
@@ -1000,6 +1032,7 @@
       speakGuide('전체 경로를 완료했습니다.');
     }
     if (state.map3dOn) SeoulMap3D.follow(state.sim.progress);
+    checkDeviation();
     updateSimUI();
   }
   function simPlay() {
@@ -1506,6 +1539,52 @@
   });
 
   /* ---------- 음성 입력 ---------- */
+  // 화면 낭독 & 접근성 알림
+  function announce(text, speakToo) {
+    const live = $('a11yLive');
+    if (live) live.textContent = text;
+    if (speakToo && 'speechSynthesis' in window) {
+      const lang = ({ ko:'ko-KR', en:'en-US', ja:'ja-JP', zh:'zh-CN' })[$('uiLang').value] || 'ko-KR';
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }
+  }
+  function runVoiceCommand(raw) {
+    const t = String(raw || '').toLowerCase();
+    const has = (...w) => w.some(x => t.includes(x));
+    if (has('접근성', 'accessibility')) { $('a11yBtn').click(); announce('접근성 모드를 전환했습니다.', true); return true; }
+    if (has('지도', 'map')) { document.querySelector('.rail-nav [data-view="console"]').click(); announce('지도 화면입니다.', true); return true; }
+    if (has('컴패스', 'compass')) { $('mapModePolar').click(); announce('컴패스 모드로 전환했습니다.', true); return true; }
+    if (has('플랜', 'plan')) { document.querySelector('.rail-nav [data-view="planner"]').click(); announce('플랜 분석 화면입니다.', true); return true; }
+    if (has('일정', 'schedule')) { document.querySelector('.rail-nav [data-view="plan"]').click(); announce('일정 화면입니다.', true); return true; }
+    if (has('3d', '삼디')) { $('sim3dBtn').click(); announce('3D 내비게이션을 시작합니다.', true); return true; }
+    if (has('몰입형', 'hud')) { $('hudBtn').click(); announce('몰입형 화면으로 전환했습니다.', true); return true; }
+    if (has('시뮬레이션 시작', '재생', 'play')) { simPlay(); announce('경로 시뮬레이션을 시작합니다.', true); return true; }
+    if (has('음성 안내', 'voice guide')) { $('voiceGuide').click(); announce('구간 음성 안내를 전환했습니다.', true); return true; }
+    if (has('저장', 'save')) { $('rmSave').click(); announce('현재 경로를 저장했습니다.', true); return true; }
+    if (has('날씨')) { sendChat('날씨 어때?'); return true; }
+    if (has('분석해', 'analyze')) { analyze(); announce('분석을 시작합니다.', true); return true; }
+    return false;
+  }
+
+  $('a11yBtn').addEventListener('click', () => {
+    const on = document.body.classList.toggle('accessible-mode');
+    $('a11yBtn').classList.toggle('active', on);
+    announce(on ? '접근성 모드가 켜졌습니다. 큰 글씨와 고대비가 적용됩니다.'
+                : '접근성 모드가 꺼졌습니다.', true);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input,textarea,select')) return;
+    const k = e.key.toLowerCase();
+    if (k === '/') { e.preventDefault(); $('question').focus(); announce('질문 입력란으로 이동했습니다.', true); }
+    else if (k === 'a') { $('a11yBtn').click(); }
+    else if (k === 'm') { document.querySelector('.rail-nav [data-view="console"]').click(); }
+    else if (k === 'c') { $('mapModePolar').click(); }
+    else if (k === 'v') { $('micBtn').click(); }
+  });
+
   function initVoice() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { $('micBtn').disabled = true; $('micBtn').title = '이 브라우저는 음성 인식을 지원하지 않습니다.'; return; }
@@ -1515,8 +1594,9 @@
     rec.interimResults = false; rec.maxAlternatives = 1;
     rec.onresult = (event) => {
       const text = event.results[0][0].transcript;
-      $('question').value = text;
       toast('음성 인식 완료: ' + text);
+      if (runVoiceCommand(text)) return;
+      $('question').value = text;
       analyze();
     };
     rec.onerror = (e) => toast('음성 인식 오류: ' + e.error);
@@ -1674,6 +1754,17 @@
       ['updateSimUI()','경로 시뮬레이션 · 음성 안내'],
     ].map(([fn, desc]) => `<div class="pipeline-node"><div><b>${esc(fn)}</b><em>${esc(desc)}</em></div></div>`).join('');
   }
+
+  $('deviationBack').addEventListener('click', () => {
+    state.sim.progress = Math.max(0, Math.min(1, state.deviation.nearest || 0));
+    $('deviationPopup').hidden = true;
+    announce('가장 가까운 경로 지점으로 복귀했습니다.', true);
+    updateSimUI();
+  });
+  $('deviationClose').addEventListener('click', () => {
+    $('deviationPopup').hidden = true;
+    state.deviation.lastAlert = Date.now();
+  });
 
   // 저장 경로 & 안내 환경
   const RM_KEY = 'sc-saved-routes';

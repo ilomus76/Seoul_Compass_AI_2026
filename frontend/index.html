@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=86" />
+  <link rel="stylesheet" href="/css/style.css?v=87" />
 </head>
 <body data-theme="light">
   <!-- 첫 화면: AI 여행가이드 인트로 -->
+  <div id="a11yLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <div id="introScreen" class="intro-screen" hidden>
     <div class="intro-card">
       <div class="intro-character" aria-hidden="true">
@@ -45,6 +46,7 @@
       <button id="mapModeGeo" class="ghost active" type="button">지도</button>
       <button id="mapModePolar" class="ghost" type="button">컴패스</button>
       <button id="sim3dBtn" class="ghost" type="button">3D 시뮬</button>
+      <button id="a11yBtn" class="ghost" type="button" title="접근성 모드 (고대비·큰 글씨)">♿ 접근성</button>
       <button id="splitBtn" class="ghost" type="button" title="분할 내비게이션 전환">⇄ 분할</button>
       <button id="routeManagerBtn" class="ghost" type="button" title="저장 경로 실행">💾 경로</button>
       <button id="hudBtn" class="ghost" type="button" title="몰입형 HUD 전환">◎ 몰입형</button>
@@ -175,6 +177,14 @@
             <button id="moodStart" class="primary" type="button">안내 추천 받기</button>
             <button id="moodSkip" class="ghost" type="button">건너뛰기</button>
           </div>
+        </div>
+      </div>
+      <div id="deviationPopup" class="deviation-popup" hidden>
+        <b>⚠ 경로 이탈 감지</b>
+        <p id="deviationText">현재 위치가 경로에서 벗어났습니다.</p>
+        <div class="detail-actions">
+          <button id="deviationBack" class="primary" type="button">경로로 복귀</button>
+          <button id="deviationClose" class="ghost" type="button">계속 이동</button>
         </div>
       </div>
       <div id="routeManager" class="route-manager" hidden>
@@ -401,14 +411,14 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=86"></script>
-  <script src="/js/compass.js?v=86"></script>
-  <script src="/js/map.js?v=86"></script>
-  <script src="/js/map3d.js?v=86"></script>
-  <script src="/js/schedule.js?v=86"></script>
-  <script src="/js/route.js?v=86"></script>
-  <script src="/js/history.js?v=86"></script>
-  <script src="/js/i18n.js?v=86"></script>
-  <script src="/js/app.js?v=86"></script>
+  <script src="/js/charts.js?v=87"></script>
+  <script src="/js/compass.js?v=87"></script>
+  <script src="/js/map.js?v=87"></script>
+  <script src="/js/map3d.js?v=87"></script>
+  <script src="/js/schedule.js?v=87"></script>
+  <script src="/js/route.js?v=87"></script>
+  <script src="/js/history.js?v=87"></script>
+  <script src="/js/i18n.js?v=87"></script>
+  <script src="/js/app.js?v=87"></script>
 </body>
 </html>
