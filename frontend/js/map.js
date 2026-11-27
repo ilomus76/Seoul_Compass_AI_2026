@@ -129,7 +129,12 @@
             + '<circle cx="14" cy="14" r="7" fill="#2f8f83" stroke="#fff" stroke-width="2.5"/></svg>';
           const image = new km.MarkerImage('data:image/svg+xml;charset=utf-8,'
             + encodeURIComponent(svg), new km.Size(28, 28), { offset: new km.Point(14, 14) });
-          const me = new km.Marker({ position: mePos, image, title: '내 위치 · 실시간' });
+          const me = new km.Marker({ position: mePos, image, title: '내 위치 · 드래그하여 이동', draggable: true });
+          if (km.event && km.event.addListener) km.event.addListener(me, 'dragend', () => {
+            const p = me.getPosition();
+            if (global.SeoulMapHelper.onMovePosition)
+              global.SeoulMapHelper.onMovePosition(p.lat(), p.lng());
+          });
           me.setMap(kakaoMap); kakaoOverlays.push(me);
           const openMe = (ev) => {
             if (ev && ev.stopPropagation) ev.stopPropagation();

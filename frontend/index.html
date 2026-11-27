@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=81" />
+  <link rel="stylesheet" href="/css/style.css?v=83" />
 </head>
 <body data-theme="light">
   <!-- 상단: 인라인 질문 -->
@@ -25,6 +25,7 @@
       <button id="mapModeGeo" class="ghost active" type="button">지도</button>
       <button id="mapModePolar" class="ghost" type="button">컴패스</button>
       <button id="sim3dBtn" class="ghost" type="button">3D 시뮬</button>
+      <button id="routeManagerBtn" class="ghost" type="button" title="저장 경로 실행">💾 경로</button>
       <button id="hudBtn" class="ghost" type="button" title="몰입형 HUD 전환">◎ 몰입형</button>
       <button id="vizStudioBtn" class="ghost" type="button" title="시각화 스튜디오 열기">▦ 시각화</button>
       <button id="layoutBtn" class="ghost" type="button" title="스튜디오 레이아웃 전환">◫ 스튜디오</button>
@@ -125,6 +126,20 @@
       <div id="placePopover" class="place-popover" hidden></div>
       <div id="eventPopover" class="place-popover event-popover" hidden></div>
       <div id="mePopover" class="place-popover me-popover" hidden></div>
+      <div id="routeManager" class="route-manager" hidden>
+        <header><b>저장 경로 · 안내 환경</b><button id="routeManagerClose" class="ghost" type="button">✕</button></header>
+        <div class="rm-modes">
+          <button type="button" data-mode="map" class="active">전체 지도 안내</button>
+          <button type="button" data-mode="3d">실시간 3D 안내</button>
+          <button type="button" data-mode="text">텍스트 안내</button>
+        </div>
+        <div class="rm-actions">
+          <button id="rmSave" class="primary" type="button">현재 경로 저장</button>
+          <button id="rmRun" class="primary" type="button">선택 경로 실행</button>
+        </div>
+        <div id="rmGuide" class="rm-guide"></div>
+        <div id="rmList" class="rm-list"></div>
+      </div>
       <div id="sortListPopup" class="sort-list-popup" hidden>
         <header><b>장소 정렬 리스트</b><button id="sortListClose" class="ghost" type="button">✕</button></header>
         <nav id="sortTabs">
@@ -324,14 +339,14 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/charts.js?v=81"></script>
-  <script src="/js/compass.js?v=81"></script>
-  <script src="/js/map.js?v=81"></script>
-  <script src="/js/map3d.js?v=81"></script>
-  <script src="/js/schedule.js?v=81"></script>
-  <script src="/js/route.js?v=81"></script>
-  <script src="/js/history.js?v=81"></script>
-  <script src="/js/i18n.js?v=81"></script>
-  <script src="/js/app.js?v=81"></script>
+  <script src="/js/charts.js?v=83"></script>
+  <script src="/js/compass.js?v=83"></script>
+  <script src="/js/map.js?v=83"></script>
+  <script src="/js/map3d.js?v=83"></script>
+  <script src="/js/schedule.js?v=83"></script>
+  <script src="/js/route.js?v=83"></script>
+  <script src="/js/history.js?v=83"></script>
+  <script src="/js/i18n.js?v=83"></script>
+  <script src="/js/app.js?v=83"></script>
 </body>
 </html>

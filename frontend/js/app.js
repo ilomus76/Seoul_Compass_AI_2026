@@ -1386,6 +1386,43 @@
   }
   SeoulMapHelper.onPlaceClick = showPlacePopover;
 
+  // 내 위치 마커 드래그로 위치 이동
+  let meDragging = null;
+  $('compass').addEventListener('pointerdown', (e) => {
+    if (!e.target.closest || !e.target.closest('.me-marker')) return;
+    const svg = $('compass').querySelector('svg'); if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const vb = state.viewBox || { x: 0, y: 0, w: 600, h: 600 };
+    meDragging = { svg, rect, vb };
+    const marker = e.target.closest('.me-marker');
+    marker.setPointerCapture && marker.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  $('compass').addEventListener('pointermove', (e) => {
+    if (!meDragging) return;
+    const { svg, rect, vb } = meDragging;
+    const x = vb.x + ((e.clientX - rect.left) / rect.width) * vb.w;
+    const y = vb.y + ((e.clientY - rect.top) / rect.height) * vb.h;
+    const cfg = inputs();
+    meDragging.target = SeoulMapHelper.screenToLatLng(x, y, 600, cfg.lat, cfg.lng, cfg.radius);
+    const marker = svg.querySelector('.me-marker');
+    if (marker) marker.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+  });
+  $('compass').addEventListener('pointerup', () => {
+    if (!meDragging) return;
+    const target = meDragging.target;
+    meDragging = null;
+    if (target) {
+      applyPosition({ latitude: target.latitude, longitude: target.longitude,
+                      accuracy: 0, source: 'manual', city: '이동한 위치' }, false);
+      toast('내 위치를 이동했습니다.');
+    }
+  });
+  SeoulMapHelper.onMovePosition = (latitude, longitude) => {
+    applyPosition({ latitude, longitude, accuracy: 0, source: 'manual', city: '이동한 위치' }, false);
+    toast('내 위치를 이동했습니다.');
+  };
+
   $('compass').addEventListener('click', (e) => {
     const meMarkerEl = e.target.closest && e.target.closest('.me-marker');
     if (meMarkerEl && !state.pickStart) { showMePopover(); return; }
@@ -1586,6 +1623,85 @@
       ['updateSimUI()','경로 시뮬레이션 · 음성 안내'],
     ].map(([fn, desc]) => `<div class="pipeline-node"><div><b>${esc(fn)}</b><em>${esc(desc)}</em></div></div>`).join('');
   }
+
+  // 저장 경로 & 안내 환경
+  const RM_KEY = 'sc-saved-routes';
+  let rmMode = 'map', rmSelected = null;
+  function loadSavedRoutes() {
+    try { return JSON.parse(localStorage.getItem(RM_KEY) || '[]'); }
+    catch (err) { return []; }
+  }
+  function persistSavedRoutes(list) {
+    localStorage.setItem(RM_KEY, JSON.stringify(list.slice(0, 20)));
+  }
+  function guidanceText(entry) {
+    const steps = (entry.itinerary || {}).steps || [];
+    if (steps.length) return steps.map((s, i) =>
+      `<div><b>${i + 1}. ${esc(s.label || s.mode)}</b> · ${esc(s.place || '')} · ${s.minutes}분 · ${s.fare_krw}원</div>`).join('');
+    const nodes = (entry.route && entry.route.nodes) || [];
+    return nodes.map((n, i) => `<div><b>${i + 1}</b> · ${esc(n.place.name)} · ${n.distance_km}km</div>`).join('')
+      || '<div>저장된 안내 데이터가 없습니다.</div>';
+  }
+  function renderRouteManager() {
+    const list = $('rmList'); if (!list) return;
+    const saved = loadSavedRoutes();
+    if (rmSelected && !saved.some(s => s.id === rmSelected)) rmSelected = null;
+    list.innerHTML = saved.length ? saved.map(s => {
+      const nodes = (s.route && s.route.nodes) || [];
+      return `<div class="rm-row${rmSelected === s.id ? ' selected' : ''}" data-rm="${esc(s.id)}">
+        <div><b>${esc(s.name)}</b><small>${esc(s.date)} · ${nodes.length}곳 · ${(s.route && s.route.total_distance_km) || 0}km</small></div>
+        <button type="button" class="ghost rm-load">불러오기</button>
+        <button type="button" class="danger rm-delete">삭제</button></div>`;
+    }).join('') : '<p class="hint">저장된 경로가 없습니다.</p>';
+    list.querySelectorAll('.rm-row').forEach(row => {
+      row.querySelector('.rm-load').addEventListener('click', () => { rmSelected = row.dataset.rm; renderRouteManager(); });
+      row.querySelector('.rm-delete').addEventListener('click', () => {
+        persistSavedRoutes(loadSavedRoutes().filter(s => s.id !== row.dataset.rm));
+        if (rmSelected === row.dataset.rm) rmSelected = null;
+        renderRouteManager(); toast('저장 경로를 삭제했습니다.');
+      });
+    });
+    const entry = saved.find(s => s.id === rmSelected);
+    const guide = $('rmGuide');
+    if (guide) guide.innerHTML = entry ? guidanceText(entry)
+      : '<div>경로를 저장하면 구간별 안내가 여기에 표시됩니다.</div>';
+  }
+  $('routeManagerBtn').addEventListener('click', () => {
+    const box = $('routeManager');
+    if (!box.hidden) { box.hidden = true; $('routeManagerBtn').classList.remove('active'); return; }
+    box.hidden = false; $('routeManagerBtn').classList.add('active'); renderRouteManager();
+  });
+  $('routeManagerClose').addEventListener('click', () => {
+    $('routeManager').hidden = true; $('routeManagerBtn').classList.remove('active');
+  });
+  document.querySelectorAll('.rm-modes button').forEach(btn =>
+    btn.addEventListener('click', () => {
+      rmMode = btn.dataset.mode;
+      document.querySelectorAll('.rm-modes button').forEach(b => b.classList.toggle('active', b === btn));
+      toast({ map:'전체 지도 안내 모드', '3d':'실시간 3D 안내 모드', text:'텍스트 안내 모드' }[rmMode]);
+    }));
+  $('rmSave').addEventListener('click', () => {
+    if (!state.selectedRoute) { toast('저장할 경로가 없습니다.'); return; }
+    const list = loadSavedRoutes();
+    const entry = { id: 'r' + Date.now(), name: `${(state.selectedRoute.nodes || []).length}구간 경로`,
+      date: new Date().toLocaleString('ko-KR'), route: state.selectedRoute,
+      geometry: state.routeGeometry, itinerary: (state.transport || {}).itinerary };
+    list.unshift(entry); persistSavedRoutes(list);
+    rmSelected = entry.id; renderRouteManager();
+    toast('현재 경로를 저장했습니다.');
+  });
+  $('rmRun').addEventListener('click', () => {
+    const entry = loadSavedRoutes().find(s => s.id === rmSelected);
+    if (!entry) { toast('실행할 경로를 선택해 주세요.'); return; }
+    state.routes = [entry.route]; state.selectedRoute = entry.route;
+    state.routeGeometry = entry.geometry || null; state.transport = { itinerary: entry.itinerary || {} };
+    if (rmMode === '3d' && !document.body.classList.contains('hud-mode')) $('hudBtn').click();
+    if (rmMode === 'map') { document.body.classList.remove('hud-mode'); $('hudBtn').classList.remove('active'); }
+    $('routeManager').hidden = true; $('routeManagerBtn').classList.remove('active');
+    renderCurrentMap(); renderSchedule(); simReset(); simPlay();
+    if (rmMode === 'text') toast(guidanceText(entry).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160));
+    else toast(`${rmMode === '3d' ? '3D' : '지도'} 안내로 경로를 실행합니다.`);
+  });
 
   // 지도 마커가 겹칠 때 쓰는 정렬 리스트 팝업
   let sortMode = 'distance';
