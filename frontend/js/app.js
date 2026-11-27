@@ -1460,6 +1460,14 @@
     }
   });
   // 줌/팬 컨트롤
+  // 지도 도구 팝업 (장소/경로 선택·반경 조절)
+  $('mapToolsBtn').addEventListener('click', () => {
+    const p = $('mapToolsPopup'); p.hidden = !p.hidden;
+    $('mapToolsBtn').classList.toggle('active', !p.hidden);
+  });
+  $('mapToolsClose').addEventListener('click', () => {
+    $('mapToolsPopup').hidden = true; $('mapToolsBtn').classList.remove('active');
+  });
   $('zoomIn').addEventListener('click', () => setZoom(state.mapZoom * 1.25));
   $('zoomOut').addEventListener('click', () => setZoom(state.mapZoom / 1.25));
   $('zoomReset').addEventListener('click', () => {
