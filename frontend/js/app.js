@@ -1221,6 +1221,8 @@
       if (pos.seg > 0) toast(`${from}에 도착했습니다.`);
       const step = timeline[pos.seg];
       speakGuide(`${from}에서 ${to}까지 ${modeWord} ${step ? step.duration_minutes + '분' : ''} 이동합니다. ${crowd ? `혼잡도 ${crowd}퍼센트입니다.` : ''}`);
+      if (simMode === 'subway')
+        speakGuide(`${from}역 내부 안내: 승강장에서 ${to} 방면 열차를 타고, 도착 후 출구 안내를 확인하세요.`);
     }
     const nav3d = $('nav3dHud');
     if (nav3d && !nav3d.hidden && state.selectedRoute) {
@@ -1348,6 +1350,29 @@
     state.sim.progress = Math.min(1, (Math.floor(state.sim.progress * (n - 1)) + 1) / Math.max(1, n - 1));
     updateSimUI();
   });
+  // 지하철 내부(출구·환승) 안내
+  $('subwayNaviBtn').addEventListener('click', async () => {
+    $('subwayNaviPanel').hidden = false;
+    $('subwayNaviBody').innerHTML = '<p class="hint">역 내부 동선을 만드는 중입니다…</p>';
+    try {
+      const nodes = simNodes(), pos = simPosition();
+      const from = nodes[pos && pos.seg] ? nodes[pos.seg].place.name : ($('locationName').value || '현재 위치');
+      const to = nodes[pos && pos.seg + 1] ? nodes[pos.seg + 1].place.name : '목적지';
+      const lat = pos && pos.lat != null ? pos.lat : (Number($('lat').value) || 37.5665);
+      const lng = pos && pos.lng != null ? pos.lng : (Number($('lng').value) || 126.9780);
+      const q = new URLSearchParams({ from_name: from, to_name: to, latitude: lat, longitude: lng });
+      const r = await request(`/api/subway/navi?${q.toString()}`);
+      $('subwayNaviBody').innerHTML = `<div class="tc-stops">${r.steps.map(s =>
+        `<div class="tc-stop"><span class="tc-time">${esc(s.icon)}</span>
+          <div><b>${esc(s.title)}</b><small>${esc(s.detail)}</small></div></div>`).join('')}</div>
+        <p class="hint">※ ${esc(r.note)} · 출처: ${esc(r.source)}</p>`;
+      mapGuideSay(`지하철 내부 안내를 출력했습니다. ${r.steps[0] ? r.steps[0].title : ''}`);
+    } catch (err) {
+      $('subwayNaviBody').innerHTML = `<p class="warn">안내를 불러오지 못했습니다: ${esc(err.message)}</p>`;
+    }
+  });
+  $('subwayNaviClose').addEventListener('click', () => { $('subwayNaviPanel').hidden = true; });
+
   // 속도 선택은 하단 타임라인과 시뮬레이션 패널에서 공유한다.
   function setSimSpeed(v) {
     state.sim.speed = Number(v) || 1;

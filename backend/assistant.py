@@ -16,6 +16,7 @@ from . import events as events_api
 from . import experiences as experiences_api
 from . import movies as movies_api
 from . import social
+from . import subway_navi
 from . import today as today_api
 from . import visitseoul as visitseoul_api
 
@@ -144,6 +145,13 @@ def answer(question: str, context: Dict | None = None) -> Dict:
         lng = float(ctx.get("longitude") or 126.9780)
         data = today_api.course(lat, lng, ctx.get("date") or "")
         return {"text": today_api.summary(data), "source": "today_course", "data": data}
+
+    # 지하철역 내부 안내
+    if any(w in q for w in ("지하철 내부", "출구 안내", "환승 안내", "지하철 안내", "지하철 출구")):
+        lat = float(ctx.get("latitude") or 37.5665)
+        lng = float(ctx.get("longitude") or 126.9780)
+        return {"text": subway_navi.summary("", q, lat, lng), "source": "subway_navi_sample",
+                "data": subway_navi.guide("", q, lat, lng)}
 
     # 영화관 상영 목록
     if any(w in q for w in ("영화", "상영", "영화관", "극장")):
