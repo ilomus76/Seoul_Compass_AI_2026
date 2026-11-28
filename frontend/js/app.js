@@ -14,10 +14,11 @@
     mapMode: 'geo', gps: { used: false, source: null, accuracy: null },
     watchId: null, scrubTimer: null, voice: null, listening: false,
     density: null, transport: null, alarms: [], chat: [], weather: null, planPlaces: [], planCandidates: [], budgetPlan: null, events: [],
-    sim: { playing:false, progress:0, speed:1, mode:'walking', timer:null, logged:-1 },
+    sim: { playing:false, progress:0, speed:1, mode:'walking', modeOverride:null, timer:null, logged:-1 },
     deviation: { lastAlert: 0, nearest: 0 }, routeWizard: null, catFilter: new Set(), transitStops: [],
     kakaoKey: null, kakaoFailed: false, routeProvider: 'auto', routeGeometry: null, voiceGuide: false, map3dOn: false,
-    mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false, planOnly: false
+    mapZoom: 1, mapPan: { x: 0, y: 0 }, mapDragged: false, pickStart: false, planOnly: false,
+    showCrowd: false, crowdHour: null
   };
   let lastPlaces = [], lastScores = [];
   let reportCache = {};
@@ -244,7 +245,57 @@
       ? `${current.category} · ${current.place || ''} · ${current.estimated_start}~${current.estimated_end}`
       : '이동 또는 대기 구간';
     document.querySelectorAll('#compass .route-node').forEach((n, i) => n.classList.toggle('active', i === active));
+    state.crowdHour = Math.floor(minute / 60) % 24;
+    renderCrowdLayer();
   }
+
+  // 시간별 혼잡 구역 오버레이 (지도 종류와 무관하게 좌표를 투영한다)
+  function crowdProject(lat, lng, rect) {
+    if (SeoulMapHelper.isKakao && SeoulMapHelper.isKakao() && SeoulMapHelper.getMap()) {
+      const map = SeoulMapHelper.getMap(), b = map.getBounds && map.getBounds();
+      const mapEl = document.querySelector('#compass .kakao-map');
+      if (b && mapEl) {
+        const ne = b.getNorthEast(), sw = b.getSouthWest();
+        const neLat = ne.getLat ? ne.getLat() : ne.lat();
+        const neLng = ne.getLng ? ne.getLng() : ne.lng();
+        const swLat = sw.getLat ? sw.getLat() : sw.lat();
+        const swLng = sw.getLng ? sw.getLng() : sw.lng();
+        const mr = mapEl.getBoundingClientRect();
+        return { x: mr.left - rect.left + (lng - swLng) / Math.max(1e-9, neLng - swLng) * mr.width,
+                 y: mr.top - rect.top + (neLat - lat) / Math.max(1e-9, neLat - swLat) * mr.height };
+      }
+    }
+    const cfg = inputs();
+    const p = SeoulCompassMap.projectForSim({ lat, lng },
+      { latitude: cfg.lat, longitude: cfg.lng }, cfg.radius);
+    const vb = state.viewBox || { x: 0, y: 0, w: 600, h: 600 };
+    return { x: (p.x - vb.x) / vb.w * rect.width, y: (p.y - vb.y) / vb.h * rect.height };
+  }
+  function renderCrowdLayer() {
+    const layer = $('crowdLayer'); if (!layer) return;
+    layer.hidden = !state.showCrowd;
+    if (!state.showCrowd) return;
+    const hour = state.crowdHour != null ? state.crowdHour : new Date().getHours();
+    const rect = $('map').getBoundingClientRect();
+    const circles = (state.currentPlaces || []).filter(p =>
+      p.crowd_by_hour && p.crowd_by_hour[hour] != null).map(p => {
+      const pt = crowdProject(p.lat, p.lng, rect);
+      const c = Number(p.crowd_by_hour[hour]);
+      const color = c >= 70 ? '#c4665a' : c >= 40 ? '#d9a441' : '#3ba58e';
+      const r = 10 + c * 0.32;
+      return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${r.toFixed(1)}"
+        fill="${color}" fill-opacity=".2" stroke="${color}" stroke-opacity=".7" stroke-width="1.5"/>
+        <text x="${pt.x.toFixed(1)}" y="${(pt.y + 3).toFixed(1)}">${c}%</text>`;
+    }).join('');
+    layer.innerHTML = `<svg viewBox="0 0 ${Math.max(1, rect.width)} ${Math.max(1, rect.height)}">${circles}</svg>`;
+  }
+  $('crowdBtn').addEventListener('click', () => {
+    state.showCrowd = !state.showCrowd;
+    $('crowdBtn').classList.toggle('active', state.showCrowd);
+    renderCrowdLayer();
+    mapGuideSay(state.showCrowd ? '시간별 혼잡 구역을 지도에 표시했습니다.'
+      : '혼잡 구역 표시를 끄겠습니다.');
+  });
 
   $('simHelpBtn').addEventListener('click', () => {
     const pop = $('simHelpPop'); pop.hidden = !pop.hidden;
@@ -276,7 +327,7 @@
     $('scrubPlay').textContent = '❚❚ 정지';
     state.sim.playing = true;
     state.scrubTimer = setInterval(() => {
-      let v = Number($('scrubSlider').value) + 5;
+      let v = Number($('scrubSlider').value) + 5 * (state.sim.speed || 1);
       if (v > hi) v = lo;
       $('scrubSlider').value = v;
       updateScrub(v);
@@ -1122,10 +1173,12 @@
     const from = nodes[pos.seg].place.name;
     const to = nodes[pos.seg + 1] ? nodes[pos.seg + 1].place.name : from;
     const itSteps = (((state.transport || {}).itinerary || {}).steps) || [];
+    const geoSeg = (((state.routeGeometry || {}).segments) || [])[pos.seg] || {};
     const planStep = itSteps[pos.seg] || {};
-    const simMode = planStep.mode || state.sim.mode;
-    const modeWord = planStep.label || ({ walking:'도보', bus:'버스', subway:'전철',
-      taxi:'택시', ktx:'KTX' })[simMode] || simMode;
+    const rawMode = state.sim.modeOverride || geoSeg.mode || planStep.mode || state.sim.mode || 'walking';
+    const simMode = ({ car:'taxi', driving:'taxi', automobile:'taxi' })[rawMode] || rawMode;
+    const modeWord = ({ walking:'도보', bus:'버스', subway:'전철',
+      taxi:'택시·자가용', ktx:'KTX' })[simMode] || planStep.label || simMode;
     state.sim.currentMode = simMode;
     const meEl = $('me3dCharacter');
     if (meEl) {
@@ -1295,8 +1348,20 @@
     state.sim.progress = Math.min(1, (Math.floor(state.sim.progress * (n - 1)) + 1) / Math.max(1, n - 1));
     updateSimUI();
   });
-  $('simSpeed').addEventListener('change', () => { state.sim.speed = Number($('simSpeed').value); });
-  $('simMode').addEventListener('change', () => { state.sim.mode = $('simMode').value; updateSimUI(); });
+  // 속도 선택은 하단 타임라인과 시뮬레이션 패널에서 공유한다.
+  function setSimSpeed(v) {
+    state.sim.speed = Number(v) || 1;
+    if ($('scrubSpeed')) $('scrubSpeed').value = String(state.sim.speed);
+    if ($('simSpeed')) $('simSpeed').value = String(state.sim.speed);
+    toast(`시뮬레이션 속도 ${state.sim.speed}x`);
+  }
+  $('simSpeed').addEventListener('change', () => setSimSpeed($('simSpeed').value));
+  $('scrubSpeed').addEventListener('change', () => setSimSpeed($('scrubSpeed').value));
+  $('simMode').addEventListener('change', () => {
+    state.sim.mode = $('simMode').value;
+    state.sim.modeOverride = $('simMode').value;
+    updateSimUI();
+  });
 
   /* ---------- 분석 ---------- */
   function inputs() {
@@ -2584,7 +2649,7 @@
     el.style.top = `${((svgY - vb.y) / vb.h) * rect.height}px`;
   }
   // 지도가 다시 그려지며 캐릭터 노드가 제거돼도 항상 다시 만들어 위치를 되돌린다.
-  SeoulMapHelper.onMapMove = () => updateMe3D();
+  SeoulMapHelper.onMapMove = () => { updateMe3D(); renderCrowdLayer(); };
   // 커스텀 라벨 오버레이 클릭 → 해당 장소 상세
   SeoulMapHelper.onPlaceLabelClick = (p) => showPlacePopover(p);
   // 카카오맵 기본 라벨을 클릭해도 가장 가까운 데이터 장소의 상세를 출력한다.

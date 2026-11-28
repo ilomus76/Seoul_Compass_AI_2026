@@ -1841,6 +1841,11 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
 #me3dCharacter.walking .me3d-arm.r { transform-origin:50% 0; animation:armR .7s ease-in-out infinite; }
 
 
+.crowd-layer { position:absolute; inset:0; z-index:12; pointer-events:none; }
+.crowd-layer svg { width:100%; height:100%; display:block; }
+.crowd-layer text { font:800 9px ui-monospace,monospace; fill:#fff; text-anchor:middle; }
+#crowdBtn.active { border-color:#4fd8ca !important; color:#6ee7d6 !important; }
+
 .sim-help-pop { position:fixed; left:14px; bottom:92px; z-index:70; width:min(360px,90vw);
   padding:14px 16px; border:1px solid rgba(79,216,202,.35); border-radius:14px;
   background:rgba(8,22,34,.97); color:#e8f4f7; box-shadow:0 14px 40px rgba(0,0,0,.5); }
