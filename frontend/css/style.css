@@ -1841,6 +1841,9 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
 #me3dCharacter.walking .me3d-arm.r { transform-origin:50% 0; animation:armR .7s ease-in-out infinite; }
 
 
+.sim-video-preview { width:100%; max-height:52vh; border-radius:12px; background:#000; }
+#simVideoDownload { text-decoration:none; display:inline-block; padding:8px 14px; }
+
 .crowd-layer { position:absolute; inset:0; z-index:12; pointer-events:none; }
 .crowd-layer svg { width:100%; height:100%; display:block; }
 .crowd-layer text { font:800 9px ui-monospace,monospace; fill:#fff; text-anchor:middle; }

@@ -1350,6 +1350,88 @@
     state.sim.progress = Math.min(1, (Math.floor(state.sim.progress * (n - 1)) + 1) / Math.max(1, n - 1));
     updateSimUI();
   });
+  // 시뮬레이션 영상 (Canvas + MediaRecorder, 외부 API 불필요)
+  function simVideoData() {
+    const segs = ((state.routeGeometry || {}).segments) || [];
+    const paths = segs.map(s => (s.path || []).map(c => ({ lng: c[0], lat: c[1], mode: s.mode })))
+      .filter(p => p.length > 1);
+    if (!paths.length) {
+      const nodes = simNodes();
+      paths.push(nodes.map(n => ({ lng: n.place.lng, lat: n.place.lat, mode: 'walking' })));
+    }
+    const all = paths.flat();
+    if (!all.length) return null;
+    const lngs = all.map(p => p.lng), lats = all.map(p => p.lat);
+    return { paths, minLng: Math.min(...lngs), maxLng: Math.max(...lngs),
+      minLat: Math.min(...lats), maxLat: Math.max(...lats) };
+  }
+  function drawSimVideoFrame(ctx, w, h, data, t) {
+    const colors = { walking:'#6ee7d6', bus:'#4a9c7a', subway:'#4b74ae',
+      taxi:'#d7a93f', ktx:'#1f5f8f' };
+    ctx.fillStyle = '#0b1b28'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y < h; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    if (!data) { ctx.fillStyle = '#cfe0ea'; ctx.font = '20px sans-serif';
+      ctx.fillText('경로를 분석해 주세요', 40, 60); return; }
+    const pad = 70, sx = (p) => pad + (p.lng - data.minLng) / Math.max(1e-9, data.maxLng - data.minLng) * (w - pad * 2);
+    const sy = (p) => h - pad - (p.lat - data.minLat) / Math.max(1e-9, data.maxLat - data.minLat) * (h - pad * 2);
+    data.paths.forEach(path => {
+      ctx.beginPath(); path.forEach((p, i) => i ? ctx.lineTo(sx(p), sy(p)) : ctx.moveTo(sx(p), sy(p)));
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.strokeStyle = colors[path[0].mode] || '#4fd8ca'; ctx.lineWidth = 5; ctx.stroke();
+    });
+    const flat = data.paths.flat();
+    const idx = Math.min(flat.length - 1, Math.floor(t * (flat.length - 1)));
+    const p = flat[idx];
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx(p), sy(p), 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = colors[p.mode] || '#4fd8ca';
+    ctx.beginPath(); ctx.arc(sx(p), sy(p), 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6ee7d6'; ctx.font = '700 22px ui-monospace,monospace';
+    ctx.fillText('SEOUL COMPASS AI · SIMULATION', 28, 40);
+    ctx.fillStyle = '#cfe0ea'; ctx.font = '16px ui-monospace,monospace';
+    ctx.fillText(`진행률 ${(t * 100).toFixed(0)}% · 수단 ${p.mode || 'walking'}`, 28, h - 24);
+  }
+  $('simVideoBtn').addEventListener('click', async () => {
+    const modal = $('simVideoModal'); modal.hidden = false;
+    const status = $('simVideoStatus'), preview = $('simVideoPreview'), link = $('simVideoDownload');
+    preview.hidden = true; link.hidden = true;
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+      status.textContent = '이 브라우저는 영상 녹화를 지원하지 않습니다.'; return;
+    }
+    const canvas = document.createElement('canvas'); canvas.width = 960; canvas.height = 540;
+    const ctx = canvas.getContext('2d'), data = simVideoData();
+    const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+      .find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+    const rec = new MediaRecorder(canvas.captureStream(24), { mimeType: mime });
+    const chunks = []; rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    try {
+      rec.start();
+      const start = performance.now(), duration = 8000;
+      await new Promise(resolve => {
+        const tick = () => {
+          const t = Math.min(1, (performance.now() - start) / duration);
+          drawSimVideoFrame(ctx, canvas.width, canvas.height, data, t);
+          if (t >= 1) { resolve(); return; }
+          requestAnimationFrame(tick);
+        };
+        tick();
+      });
+      await new Promise(resolve => { rec.onstop = resolve; rec.stop(); });
+      const url = URL.createObjectURL(new Blob(chunks, { type: mime }));
+      preview.src = url; preview.hidden = false;
+      link.href = url; link.hidden = false;
+      status.textContent = '영상이 생성되었습니다. 재생하거나 다운로드하세요.';
+      mapGuideSay('시뮬레이션 영상을 생성했습니다.');
+    } catch (err) {
+      status.textContent = `영상 생성 실패: ${err.message}`;
+    }
+  });
+  $('simVideoClose').addEventListener('click', () => {
+    const v = $('simVideoPreview'); if (v.src) { v.pause(); URL.revokeObjectURL(v.src); }
+    $('simVideoModal').hidden = true;
+  });
+
   // 지하철 내부(출구·환승) 안내
   $('subwayNaviBtn').addEventListener('click', async () => {
     $('subwayNaviPanel').hidden = false;
