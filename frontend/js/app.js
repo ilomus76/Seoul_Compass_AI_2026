@@ -36,6 +36,52 @@
     theme: ['체험 테마', 'K-CULTURE·TRAVEL·ART 등 테마 장소 목록입니다.'],
   };
 
+  // 사용자 기본값 설정 (localStorage 영구 저장)
+  const PREF_KEY = 'sc-prefs';
+  function applySavedPrefs() {
+    let p = {};
+    try { p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch (err) { p = {}; }
+    if (p.radius != null && $('radius')) $('radius').value = p.radius;
+    if (p.radius != null && $('radiusMap')) $('radiusMap').value = p.radius;
+    if (p.provider && $('routeProvider')) $('routeProvider').value = p.provider;
+    if (p.mapMode) state.mapMode = p.mapMode;
+    if (p.voice != null) state.voiceGuide = p.voice === 'on';
+    if (p.speed != null) { state.sim.speed = Number(p.speed) || 1; }
+    if (p.lang && $('uiLang')) $('uiLang').value = p.lang;
+    if (p.crowd != null) state.showCrowd = !!p.crowd;
+  }
+  function savePrefs() {
+    const p = {
+      radius: Number($('prefRadius').value) || 5,
+      provider: $('prefProvider').value,
+      mapMode: $('prefMapMode').value,
+      voice: $('prefVoice').value,
+      speed: Number($('prefSpeed').value) || 1,
+      lang: $('prefLang').value,
+      crowd: $('prefCrowd').checked,
+    };
+    localStorage.setItem(PREF_KEY, JSON.stringify(p));
+    applySavedPrefs();
+    if ($('scrubSpeed')) $('scrubSpeed').value = String(p.speed);
+    if ($('simSpeed')) $('simSpeed').value = String(p.speed);
+    if ($('voiceGuide')) $('voiceGuide').classList.toggle('active', state.voiceGuide);
+    $('prefStatus').textContent = `저장됨 · 반경 ${p.radius}km · ${p.provider} · ${p.mapMode} · 음성 ${p.voice} · ${p.speed}x`;
+    toast('설정을 저장했습니다.');
+    renderCurrentMap();
+  }
+  $('prefSave').addEventListener('click', savePrefs);
+  (function initPrefInputs() {
+    let p = {};
+    try { p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch (err) { p = {}; }
+    if (p.radius != null) $('prefRadius').value = p.radius;
+    if (p.provider) $('prefProvider').value = p.provider;
+    if (p.mapMode) $('prefMapMode').value = p.mapMode;
+    if (p.voice) $('prefVoice').value = p.voice;
+    if (p.speed) $('prefSpeed').value = p.speed;
+    if (p.lang) $('prefLang').value = p.lang;
+    if (p.crowd != null) $('prefCrowd').checked = !!p.crowd;
+  })();
+
   // 도구 버튼 호출 도움말 + 전체 기능 안내 팝업
   function showFeatureTip(el) {
     const help = FEATURE_HELP[el.id]; if (!help) return;
@@ -1543,6 +1589,61 @@
       $('indoorHubBody').innerHTML = `<p class="warn">상태 확인 실패: ${esc(err.message)}</p>`;
     }
   }
+  async function renderExitRouting() {
+    $('indoorHubBody').innerHTML = '<p class="hint">출구별 경로를 비교하는 중입니다…</p>';
+    try {
+      const st = await request('/api/exit/stations');
+      const places = state.currentPlaces || [];
+      const stationOptions = (st.stations || []).map(s =>
+        `<option value="${esc(s)}">${esc(s)}역</option>`).join('');
+      const placeOptions = places.map(p =>
+        `<option value="${p.id}">${esc(p.name)} (${p.distance_km}km)</option>`).join('');
+      $('indoorHubBody').innerHTML = `<div class="so-query">
+          <select id="exitStation">${stationOptions}</select>
+          <select id="exitDest">${placeOptions || '<option value="">장소 없음</option>'}</select>
+          <select id="exitMode"><option value="walking">도보</option><option value="driving">차량</option></select>
+          <button id="exitGo" class="primary" type="button">경로 비교</button></div>
+        <div id="exitResults"><p class="hint">역과 목적지를 선택하고 경로 비교를 누르세요.</p></div>`;
+      $('exitGo').addEventListener('click', async () => {
+        const p = places.find(x => x.id === $('exitDest').value);
+        if (!p) { toast('먼저 장소를 분석해 주세요.'); return; }
+        const box = $('exitResults');
+        box.innerHTML = '<p class="hint">출구 경로를 계산하는 중입니다…</p>';
+        const q = new URLSearchParams({ station: $('exitStation').value,
+          destination_lat: p.lat, destination_lng: p.lng,
+          destination_name: p.name, mode: $('exitMode').value });
+        const r = await request(`/api/exit/routes?${q.toString()}`);
+        box.innerHTML = `<p class="hint">${esc(r.note)} · ${esc(r.source)}</p>
+          ${(r.routes || []).map(x => `<div class="tc-stop ${x.recommended ? 'best' : ''}">
+            <span class="tc-time">${x.recommended ? '★' : x.rank}</span>
+            <div><b>${esc(x.name)} · ${esc(x.distance_km)}km / ${esc(x.duration_min)}분</b>
+              <small>${esc(x.signpost)} · ${x.verified ? '실제 경로' : '추정 경로'} · ${esc(x.provider || '')}</small>
+              <small>${x.steps.map(s => `${s.icon} ${esc(s.text)}`).join(' → ')}</small></div>
+            <button type="button" class="ec-map" data-exit="${esc(x.id)}">지도 표시</button></div>`).join('')}`;
+        box.querySelectorAll('[data-exit]').forEach(b => b.addEventListener('click', () => {
+          const x = r.routes.find(v => v.id === b.dataset.exit);
+          if (!x) return;
+          const pseudo = { id: `exit-${x.id}`, name: x.name, category: 'subway',
+            lat: x.path && x.path[0] ? x.path[0][1] : 37.5665,
+            lng: x.path && x.path[0] ? x.path[0][0] : 126.978, rating: 0,
+            description: x.signpost };
+          if (!state.transitStops.some(v => v.id === pseudo.id)) state.transitStops.push(pseudo);
+          renderCurrentMap();
+          SeoulMapHelper.focusPlace(pseudo.lat, pseudo.lng);
+          mapGuideSay(`${x.name} 이정표 안내를 지도에 표시했습니다.`);
+        }));
+      });
+    } catch (err) {
+      $('indoorHubBody').innerHTML = `<p class="warn">불러오지 못했습니다: ${esc(err.message)}</p>`;
+    }
+  }
+  $('indoorTabExit').addEventListener('click', () => {
+    ['indoorTabMap', 'indoorTabFacility', 'indoorTabVworld', 'indoorTabExit']
+      .forEach(id => $(id).classList.remove('active'));
+    $('indoorTabExit').classList.add('active');
+    renderExitRouting();
+  });
+
   $('indoorHubBtn').addEventListener('click', async () => {
     $('indoorHubPanel').hidden = false;
     ['indoorTabMap', 'indoorTabFacility', 'indoorTabVworld'].forEach(id => $(id).classList.remove('active'));
@@ -3956,6 +4057,7 @@
         .catch(start);
     } else start();
   }
+  applySavedPrefs();
   autoLocate();
 
   initVoice();

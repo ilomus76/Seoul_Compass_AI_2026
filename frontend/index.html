@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=143" />
+  <link rel="stylesheet" href="/css/style.css?v=144" />
 </head>
 <body data-theme="light">
   <!-- 첫 화면: AI 여행가이드 인트로 -->
@@ -522,6 +522,19 @@
                 <div>V <input id="swV" type="range" min="0" max="100" value="15" /></div>
               </div>
             </div>
+            <div class="chart-box" data-cat="space"><div class="chart-title">기본값 · 동작 설정</div>
+              <div class="grid-form">
+                <div>기본 반경(km)<input id="prefRadius" type="number" min="0.1" max="50" step="0.1" value="5" /></div>
+                <div>경로 제공자<select id="prefProvider"><option value="auto">자동</option><option value="osrm">OSRM 실제 도로</option><option value="kakao">카카오모빌리티</option><option value="external">외부 링크</option><option value="estimate">추정</option></select></div>
+                <div>기본 지도<select id="prefMapMode"><option value="geo">카카오맵</option><option value="polar">컴패스</option></select></div>
+                <div>음성 안내<select id="prefVoice"><option value="off">끄기</option><option value="on">켜기</option></select></div>
+                <div>시뮬 속도<select id="prefSpeed"><option value="0.5">0.5x</option><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select></div>
+                <div>화면 언어<select id="prefLang"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option></select></div>
+              </div>
+              <label class="intro-repeat-toggle"><input id="prefCrowd" type="checkbox" /> 지도에 혼잡 구역 기본 표시</label>
+              <button id="prefSave" class="primary" type="button">설정 저장</button>
+              <div id="prefStatus" class="hint"></div>
+            </div>
             <div class="chart-box" data-cat="space"><div class="chart-title">연동 상태</div><div id="apiStatus" class="status-list"></div>
               <label class="intro-repeat-toggle"><input id="introRepeat" type="checkbox" checked /> 새로고침 시 첫 화면 다시 보기</label>
               <button id="onboardingReset" class="ghost" type="button">첫 화면부터 다시 보기</button>
@@ -583,6 +596,7 @@
       <button id="indoorTabMap" class="active" type="button">🗺 도식 실내지도</button>
       <button id="indoorTabFacility" type="button">♿ 편의시설·빠른하차</button>
       <button id="indoorTabVworld" type="button">🌐 V-World 3D</button>
+      <button id="indoorTabExit" type="button">🚪 출구별 경로</button>
     </div>
     <div id="indoorHubBody" class="official-data-body"></div>
   </section>
@@ -726,16 +740,16 @@
       <button class="primary" type="submit">보내기</button></form>
   </section>
 
-  <script src="/js/charts.js?v=143"></script>
-  <script src="/js/compass.js?v=143"></script>
-  <script src="/js/map.js?v=143"></script>
-  <script src="/js/roadview.js?v=143"></script>
-  <script src="/js/real3d.js?v=143"></script>
-  <script src="/js/map3d.js?v=143"></script>
-  <script src="/js/schedule.js?v=143"></script>
-  <script src="/js/route.js?v=143"></script>
-  <script src="/js/history.js?v=143"></script>
-  <script src="/js/i18n.js?v=143"></script>
-  <script src="/js/app.js?v=143"></script>
+  <script src="/js/charts.js?v=144"></script>
+  <script src="/js/compass.js?v=144"></script>
+  <script src="/js/map.js?v=144"></script>
+  <script src="/js/roadview.js?v=144"></script>
+  <script src="/js/real3d.js?v=144"></script>
+  <script src="/js/map3d.js?v=144"></script>
+  <script src="/js/schedule.js?v=144"></script>
+  <script src="/js/route.js?v=144"></script>
+  <script src="/js/history.js?v=144"></script>
+  <script src="/js/i18n.js?v=144"></script>
+  <script src="/js/app.js?v=144"></script>
 </body>
 </html>

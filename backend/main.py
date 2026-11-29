@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, assistant, budget, bus_transit, density, emergency, events, experiences, geocode, history, indoor_map, itinerary, key_probe, llm, media_api, metro_facilities, movies, optimizer, report, route_api, safety, schedule, seoul_open, subway_navi, today, transit, visitseoul, vworld_viewer, weather
+from . import ai_parser, assistant, budget, bus_transit, density, emergency, events, exit_routing, experiences, geocode, history, indoor_map, itinerary, key_probe, llm, media_api, metro_facilities, movies, optimizer, report, route_api, safety, schedule, seoul_open, subway_navi, today, transit, visitseoul, vworld_viewer, weather
 from .config import DATA_DIR, FRONTEND_DIR, GOOGLE_MAPS_API_KEY, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT, VWORLD_API_KEY
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
@@ -297,6 +297,21 @@ def get_experiences(latitude: float = 37.5665, longitude: float = 126.9780,
 def probe_api_key(payload: Dict) -> Dict:
     """입력한 API 키가 어느 서비스에 등록됐는지 진단한다(저장하지 않음)."""
     return key_probe.probe(payload.get("key"), bool(payload.get("check_configured")))
+
+
+@app.get("/api/exit/stations")
+def get_exit_stations() -> Dict:
+    """샘플 데이터에 등록된 지하철역 목록."""
+    return {"stations": exit_routing.stations()}
+
+
+@app.get("/api/exit/routes")
+def get_exit_routes(station: str = "신림역", destination_lat: float = 37.5665,
+                    destination_lng: float = 126.9780, destination_name: str = "목적지",
+                    mode: str = "walking", provider: str = "auto") -> Dict:
+    """출구별 이정표 안내 + 목적지까지 경로 비교."""
+    return exit_routing.guide(station, destination_lat, destination_lng,
+                              mode, provider, destination_name)
 
 
 @app.get("/api/indoor/map")
