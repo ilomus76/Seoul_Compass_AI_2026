@@ -36,6 +36,18 @@
     theme: ['체험 테마', 'K-CULTURE·TRAVEL·ART 등 테마 장소 목록입니다.'],
   };
 
+  // 공통 프리미엄 데이터 카드 렌더러
+  function dataCard(o) {
+    return `<article class="data-card ${o.best ? 'best' : ''}">
+      <div class="dc-head"><span class="dc-badge">${esc(o.badge || '•')}</span>
+        <div class="dc-title"><b>${esc(o.title || '')}</b><small>${esc(o.sub || '')}</small></div></div>
+      ${o.quote ? `<div class="dc-quote">${esc(o.quote)}</div>` : ''}
+      ${o.metrics && o.metrics.length ? `<div class="dc-metrics">${o.metrics.map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
+      ${o.chips && o.chips.length ? `<div class="dc-chips">${o.chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
+      ${o.actions ? `<div class="dc-actions">${o.actions}</div>` : ''}
+    </article>`;
+  }
+
   // 사용자 기본값 설정 (localStorage 영구 저장)
   const PREF_KEY = 'sc-prefs';
   function applySavedPrefs() {
@@ -1539,18 +1551,13 @@
       const r = await request(`/api/metro/facilities?station=${encodeURIComponent(station)}&fast=${fast ? 1 : 0}`);
       const rows = fast ? r.exits : r.facilities;
       $('indoorHubBody').innerHTML = `<p class="hint">${esc(r.note)} · ${esc(r.status.source)}</p>
-        ${r.count ? `<table><thead><tr><th>#</th><th>${fast ? '열차칸·출입문' : '시설'}</th><th>위치·층</th><th>상세</th></tr></thead><tbody>
-          ${rows.slice(0, 30).map((x, i) => {
-            const name = fast
-              ? `${esc(x.qcCarNo || '')}칸 ${esc(x.qcDoorNo || '')}번 출입문`
-              : `${esc(x._facility_type || '')} · ${esc(x.fcltNm || '')}`;
-            const place = fast ? esc(x.facPstnNm || '') : esc(x.stnFlr || '');
-            const detail = fast ? esc(x.lineNm || '')
-              : [x.dtlPstn, x.oprtngSitu, x.vcntEntrcNo && `${x.vcntEntrcNo}번 출구 근처`]
-                .filter(Boolean).map(esc).join(' · ');
-            return `<tr><td>${i + 1}</td><td>${name}</td><td>${place}</td><td>${detail}</td></tr>`;
-          }).join('')}
-          </tbody></table>` : '<p class="warn">실제 데이터가 없습니다. API 키와 서비스 경로를 확인하세요.</p>'}
+        ${r.count ? `<div class="data-card-grid">${rows.slice(0, 30).map((x, i) => dataCard({
+          badge: String(i + 1).padStart(2, '0'),
+          title: fast ? `${x.qcCarNo || ''}칸 ${x.qcDoorNo || ''}번 출입문` : (x.fcltNm || '시설'),
+          sub: fast ? (x.lineNm || '') : (x._facility_type || '편의시설'),
+          quote: fast ? (x.facPstnNm || '') : ([x.dtlPstn, x.vcntEntrcNo && `${x.vcntEntrcNo}번 출구 근처`].filter(Boolean).join(' · ')),
+          chips: fast ? ['빠른 하차'] : [x.stnFlr || '층 정보 없음', x.oprtngSitu || '운영 정보 확인 필요'],
+        })).join('')}</div>` : '<p class="warn">실제 데이터가 없습니다. API 키와 서비스 경로를 확인하세요.</p>'}
         <p class="hint">편의시설 키: ${r.status.facility_key_configured ? '설정됨' : '없음'} ·
           빠른하차 키: ${r.status.fastexit_key_configured ? '설정됨' : '없음'}</p>`;
     } catch (err) {
@@ -1614,12 +1621,16 @@
           destination_name: p.name, mode: $('exitMode').value });
         const r = await request(`/api/exit/routes?${q.toString()}`);
         box.innerHTML = `<p class="hint">${esc(r.note)} · ${esc(r.source)}</p>
-          ${(r.routes || []).map(x => `<div class="tc-stop ${x.recommended ? 'best' : ''}">
-            <span class="tc-time">${x.recommended ? '★' : x.rank}</span>
-            <div><b>${esc(x.name)} · ${esc(x.distance_km)}km / ${esc(x.duration_min)}분</b>
-              <small>${esc(x.signpost)} · ${x.verified ? '실제 경로' : '추정 경로'} · ${esc(x.provider || '')}</small>
-              <small>${x.steps.map(s => `${s.icon} ${esc(s.text)}`).join(' → ')}</small></div>
-            <button type="button" class="ec-map" data-exit="${esc(x.id)}">지도 표시</button></div>`).join('')}`;
+          <div class="data-card-grid">${(r.routes || []).map(x => dataCard({
+            badge: x.recommended ? '★' : `0${x.rank}`,
+            best: x.recommended,
+            title: x.name,
+            sub: `${x.lines ? x.lines.join(' · ') : '노선 정보 없음'} · 첫차 ${x.first || '-'} · 막차 ${x.last || '-'}`,
+            quote: x.signpost,
+            metrics: [`${x.distance_km}km`, `${x.duration_min}분`, x.verified ? '실제 경로' : '추정 경로', x.provider || ''],
+            chips: x.steps.map(s => `${s.icon} ${s.text}`),
+            actions: `<button type="button" data-exit="${esc(x.id)}">지도에 경로 표시 →</button>`
+          })).join('')}</div>`;
         box.querySelectorAll('[data-exit]').forEach(b => b.addEventListener('click', () => {
           const x = r.routes.find(v => v.id === b.dataset.exit);
           if (!x) return;
@@ -3853,13 +3864,15 @@
   function renderEventReport(r) {
     const cats = (r.by_category || []).map(c =>
       `<span class="er-chip">${esc(c.name)} ${c.count}건</span>`).join('');
-    const days = (r.by_date || []).map(d => `<div class="er-day">
+    const days = (r.by_date || []).slice(0, 10).map(d => `<div class="er-day">
       <h3>${esc(d.date)} <small>${d.count}건</small></h3>
-      <table><thead><tr><th>행사</th><th>분류</th><th>장소</th><th>시간</th><th>비용</th><th>주최</th></tr></thead><tbody>
-      ${d.events.map(e => `<tr><td><b>${esc(e.name)}</b></td><td>${esc(e.category)}</td>
-        <td>${esc(e.venue)}</td><td>${esc(e.start)}~${esc(e.end)}</td>
-        <td>${e.fee_krw ? e.fee_krw + '원' : '무료'}</td><td>${esc(e.organizer)}</td></tr>`).join('')}
-      </tbody></table></div>`).join('');
+      <div class="data-card-grid">${d.events.slice(0, 6).map(e => dataCard({
+        badge: esc(e.category || '행사').slice(0, 2),
+        title: e.name, sub: `${e.venue} · ${e.start}~${e.end}`,
+        quote: e.description || '',
+        metrics: [e.fee_krw ? `${e.fee_krw}원` : '무료', esc(e.organizer || '')],
+        chips: (e.tags || []).slice(0, 4),
+      })).join('')}</div></div>`).join('');
     const range = (r.date_range || []).join(' ~ ');
     $('eventReportBody').innerHTML = `<div class="er-kpis">
         <span><b>${r.count}</b><small>전체 행사</small></span>

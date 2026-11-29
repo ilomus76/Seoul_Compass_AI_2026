@@ -1931,3 +1931,39 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
 .chart-title { letter-spacing:-.01em; font-weight:800; }
 @media (max-width:900px){ .metric-ribbon { overflow-x:auto; gap:12px; } }
 
+
+/* 프리미엄 데이터 카드 그리드 */
+.data-card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:12px; margin-top:12px; }
+.data-card { position:relative; overflow:hidden; padding:14px 15px 13px 17px;
+  border:1px solid rgba(255,255,255,.09); border-radius:14px;
+  background:linear-gradient(155deg,rgba(255,255,255,.065),rgba(255,255,255,.015));
+  box-shadow:0 10px 30px rgba(0,0,0,.2); transition:transform .18s ease,border-color .18s ease; }
+.data-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px;
+  background:linear-gradient(180deg,#4fd8ca,#b8914e); }
+.data-card:hover { transform:translateY(-3px); border-color:rgba(79,216,202,.45); }
+.data-card.best { border-color:rgba(79,216,202,.55);
+  background:linear-gradient(155deg,rgba(79,216,202,.14),rgba(255,255,255,.02)); }
+.data-card.best::before { background:linear-gradient(180deg,#6ee7d6,#4fd8ca); }
+.dc-head { display:flex; align-items:flex-start; gap:9px; }
+.dc-badge { flex:0 0 auto; min-width:26px; height:26px; padding:0 7px; border-radius:8px;
+  display:grid; place-items:center; font:800 10px ui-monospace,monospace;
+  background:rgba(79,216,202,.14); color:#6ee7d6; border:1px solid rgba(79,216,202,.3); }
+.data-card.best .dc-badge { background:#4fd8ca; color:#04141d; }
+.dc-title { flex:1; min-width:0; }
+.dc-title b { display:block; font-size:12px; color:#fff; line-height:1.35; }
+.dc-title small { display:block; font-size:9px; color:#8ea8b5; margin-top:2px; }
+.dc-quote { margin:9px 0 7px; padding:7px 9px; border-radius:8px;
+  background:rgba(79,216,202,.07); border-left:2px solid #4fd8ca;
+  color:#cfe0ea; font-size:10px; line-height:1.5; }
+.dc-metrics { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.dc-metrics span { font:800 10px ui-monospace,monospace; color:#e8f4f7;
+  background:rgba(255,255,255,.06); border-radius:6px; padding:4px 7px; }
+.dc-chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:7px; }
+.dc-chips span { font-size:9px; color:#9fb8c2; border:1px solid rgba(255,255,255,.1);
+  border-radius:999px; padding:3px 7px; }
+.dc-actions { margin-top:10px; display:flex; gap:6px; }
+.dc-actions button { border:1px solid rgba(79,216,202,.35); border-radius:8px;
+  background:rgba(79,216,202,.09); color:#6ee7d6; font-size:10px; padding:5px 10px; cursor:pointer; }
+.dc-actions button:hover { background:#4fd8ca; color:#04141d; }
+
