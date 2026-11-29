@@ -75,8 +75,12 @@ body[data-theme="dark"] .route-info-strip span { background:#141d30; border-colo
 body[data-theme="dark"] .kakao-time-label { background:#141d30; border-color:#4a5368; color:#eef3ff; }
 .route-badge { color:#2f8f83; font-weight:700; cursor:help; }
 body[data-theme="dark"] .route-badge { color:#4fe0c4; }
-.map-controls { position:absolute; right:14px; top:12px; z-index:5; display:flex; align-items:center; gap:4px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px; backdrop-filter:blur(8px); }
-.map-controls button { width:26px; height:26px; border-radius:7px; border:1px solid var(--line); background:var(--solid); color:var(--ink); font-size:14px; line-height:1; }
+.map-controls { position:absolute; right:14px; top:12px; z-index:5; display:flex; align-items:center;
+  gap:4px; max-width:calc(100% - 28px); overflow-x:auto; scrollbar-width:thin;
+  background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px; backdrop-filter:blur(8px); }
+.map-controls button { min-width:26px; width:auto; height:26px; padding:0 7px; border-radius:7px;
+  border:1px solid var(--line); background:var(--solid); color:var(--ink); font-size:12px;
+  line-height:1; white-space:nowrap; flex-shrink:0; overflow:hidden; text-overflow:ellipsis; }
 .map-controls button:hover { border-color:var(--gold); color:var(--gold); }
 #zoomLabel { font-family:ui-monospace,monospace; font-size:9px; color:var(--muted); min-width:34px; text-align:center; }
 #pickStartBtn.active,#planOnlyBtn.active { border-color:var(--gold); color:var(--gold); background:color-mix(in srgb,var(--gold) 15%,transparent); }

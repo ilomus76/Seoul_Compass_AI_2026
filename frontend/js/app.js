@@ -73,6 +73,7 @@
       crowd: $('prefCrowd').checked,
     };
     localStorage.setItem(PREF_KEY, JSON.stringify(p));
+    if (window.SeoulI18n && SeoulI18n.lang !== p.lang) SeoulI18n.setLang(p.lang);
     applySavedPrefs();
     if ($('scrubSpeed')) $('scrubSpeed').value = String(p.speed);
     if ($('simSpeed')) $('simSpeed').value = String(p.speed);
@@ -4030,7 +4031,9 @@
   $('refreshTripsBtn').addEventListener('click', refreshTrips);
 
   // 화면 언어 전환 (전체 텍스트 자동 번역)
-  $('uiLang').value = SeoulI18n.lang;
+  if ($('uiLang').value && $('uiLang').value !== SeoulI18n.lang)
+    SeoulI18n.setLang($('uiLang').value);
+  else $('uiLang').value = SeoulI18n.lang;
   SeoulI18n.apply();
   $('uiLang').addEventListener('change', () => {
     const lang = $('uiLang').value;

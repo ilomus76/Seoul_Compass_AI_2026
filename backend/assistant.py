@@ -65,8 +65,35 @@ def crawl(url: str) -> Dict:
         return {"error": str(exc)[:160]}
 
 
+# 외국어 질문의 핵심 키워드를 한국어 의도로 매핑 (규칙 기반 폴백 개선)
+FOREIGN_KEYWORDS = {
+    "weather": "날씨", "forecast": "날씨", "天気": "날씨", "天气": "날씨",
+    "restroom": "화장실", "toilet": "화장실", "washroom": "화장실", "トイレ": "화장실", "厕所": "화장실",
+    "event": "행사", "events": "행사", "festival": "축제", "フェス": "축제", "活动": "행사",
+    "subway": "지하철", "metro": "지하철", "地下鉄": "지하철", "地铁": "지하철",
+    "station": "역", "exit": "출구", "出口": "출구",
+    "route": "경로", "directions": "경로", "路线": "경로",
+    "emergency": "응급", "ambulance": "응급", "救急": "응급", "急救": "응급",
+    "attraction": "명소", "sightseeing": "관광", "景点": "명소", "観光": "관광",
+    "cafe": "카페", "coffee": "카페", "咖啡": "카페",
+    "restaurant": "식사", "food": "식사", "餐厅": "식사", "美食": "맛집",
+    "recommend": "추천", "おすすめ": "추천", "推荐": "추천",
+    "near me": "내위치 주변", "nearby": "주변", "近く": "주변", "附近": "주변",
+    "where is": "어디", "how to": "어떻게",
+}
+
+
+def _translate_query(text: str) -> str:
+    result = text
+    for word, replacement in FOREIGN_KEYWORDS.items():
+        if not replacement:
+            continue
+        result = re.sub(re.escape(word), replacement, result, flags=re.I)
+    return result
+
+
 def answer(question: str, context: Dict | None = None) -> Dict:
-    q = (question or "").strip()
+    q = _translate_query((question or "").strip())
     if not q:
         return {"text": "궁금한 여행 질문을 적어 주세요.", "source": "rule"}
 

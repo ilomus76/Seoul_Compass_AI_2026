@@ -316,6 +316,62 @@
     return text;
   }
 
+  // 신규 UI(프리미엄 툴바·데이터 카드·설정·실내안내) 다국어 확장
+  Object.assign(DICT.en, {
+    '⋯ 더보기':'⋯ More', '❓ 기능 안내':'❓ Feature guide', '◈ 시각화':'◈ Visualize',
+    '🚇 실내 안내':'🚇 Indoor guide', '🚌 정류장':'🚌 Stops', '🏛 열린데이터':'🏛 Open data',
+    '🚑 응급의료':'🚑 Emergency', '📚 공식 데이터':'📚 Official data', '☀ 오늘의 코스':'☀ Today',
+    '🎭 체험 테마':'🎭 Themes', '📅 행사 리포트':'📅 Events', '◫ 스튜디오 레이아웃':'◫ Studio layout',
+    '📱 모바일':'📱 Mobile', '🎬 시뮬레이션':'🎬 Simulation', '💾 저장 경로':'💾 Saved routes',
+    '기본값 · 동작 설정':'Defaults & behavior', '기본 반경(km)':'Default radius (km)',
+    '경로 제공자':'Route provider', '기본 지도':'Default map', '음성 안내':'Voice guide',
+    '시뮬 속도':'Simulation speed', '화면 언어':'Display language', '설정 저장':'Save settings',
+    '지도에 혼잡 구역 기본 표시':'Show crowd zones by default',
+    '도식 실내지도':'Indoor map', '편의시설·빠른하차':'Facilities & fast exit', '출구별 경로':'Exit routes',
+    '기능 안내':'Feature guide', '전체 기능 목록':'All features', '← 전체 기능 목록':'← All features',
+    '카카오맵':'Kakao Map', '자동':'Auto', '켜기':'On', '끄기':'Off', '지도 지정':'Map selected',
+    '저장됨':'Saved', '실제 경로':'Verified route', '추정 경로':'Estimated route',
+    '지도에 경로 표시 →':'Show route on map →', '경로 비교':'Compare routes',
+    '이정표를 따르세요.':'Follow the sign.', '출구':'Exit', '방면':'toward',
+    '혼잡 구역':'Crowd zones', '장소 선택':'Select place', '경로 선택':'Select route',
+  });
+  Object.assign(DICT.ja, {
+    '⋯ 더보기':'⋯ もっと見る', '❓ 기능 안내':'❓ 機能ガイド', '◈ 시각화':'◈ 可視化',
+    '🚇 실내 안내':'🚇 構内案内', '🚌 정류장':'🚌 バス停', '🏛 열린데이터':'🏛 オープンデータ',
+    '🚑 응급의료':'🚑 救急医療', '📚 공식 데이터':'📚 公式データ', '☀ 오늘의 코스':'☀ 今日のコース',
+    '🎭 체험 테마':'🎭 体験テーマ', '📅 행사 리포트':'📅 イベント', '◫ 스튜디오 레이아웃':'◫ スタジオ layout',
+    '📱 모바일':'📱 モバイル', '🎬 시뮬레이션':'🎬 シミュレーション', '💾 저장 경로':'💾 保存ルート',
+    '기본값 · 동작 설정':'デフォルト設定', '기본 반경(km)':'既定半径(km)',
+    '경로 제공자':'経路プロバイダ', '기본 지도':'既定地図', '음성 안내':'音声案内',
+    '시뮬 속도':'シミュレーション速度', '화면 언어':'表示言語', '설정 저장':'設定を保存',
+    '지도에 혼잡 구역 기본 표시':'混雑エリアを既定で表示',
+    '도식 실내지도':'構内図', '편의시설·빠른하차':'設備・早降車', '출구별 경로':'出口別ルート',
+    '기능 안내':'機能ガイド', '전체 기능 목록':'全機能一覧', '← 전체 기능 목록':'← 全機能一覧',
+    '카카오맵':'カカオマップ', '자동':'自動', '켜기':'オン', '끄기':'オフ', '지도 지정':'地図で指定',
+    '저장됨':'保存済み', '실제 경로':'実経路', '추정 경로':'推定経路',
+    '지도에 경로 표시 →':'地図に経路を表示 →', '경로 비교':'経路比較',
+    '이정표를 따르세요.':'案内表示に従ってください。', '출구':'出口', '방면':'方面',
+    '혼잡 구역':'混雑エリア', '장소 선택':'場所を選択', '경로 선택':'経路を選択',
+  });
+  Object.assign(DICT.zh, {
+    '⋯ 더보기':'⋯ 更多', '❓ 기능 안내':'❓ 功能说明', '◈ 시각화':'◈ 可视化',
+    '🚇 실내 안내':'🚇 站内导航', '🚌 정류장':'🚌 公交站', '🏛 열린데이터':'🏛 开放数据',
+    '🚑 응급의료':'🚑 急救医疗', '📚 공식 데이터':'📚 官方数据', '☀ 오늘의 코스':'☀ 今日路线',
+    '🎭 체험 테마':'🎭 体验主题', '📅 행사 리포트':'📅 活动报告', '◫ 스튜디오 레이아웃':'◫ 工作室布局',
+    '📱 모바일':'📱 移动端', '🎬 시뮬레이션':'🎬 模拟', '💾 저장 경로':'💾 已存路线',
+    '기본값 · 동작 설정':'默认值与行为', '기본 반경(km)':'默认半径(公里)',
+    '경로 제공자':'路线提供方', '기본 지도':'默认地图', '음성 안내':'语音导览',
+    '시뮬 속도':'模拟速度', '화면 언어':'界面语言', '설정 저장':'保存设置',
+    '지도에 혼잡 구역 기본 표시':'默认显示拥挤区域',
+    '도식 실내지도':'室内示意图', '편의시설·빠른하차':'设施与快速下车', '출구별 경로':'各出口路线',
+    '기능 안내':'功能说明', '전체 기능 목록':'全部功能', '← 전체 기능 목록':'← 全部功能',
+    '카카오맵':'Kakao地图', '자동':'自动', '켜기':'开', '끄기':'关', '지도 지정':'地图指定',
+    '저장됨':'已保存', '실제 경로':'实际路线', '추정 경로':'估算路线',
+    '지도에 경로 표시 →':'在地图显示路线 →', '경로 비교':'路线比较',
+    '이정표를 따르세요.':'请遵循指示牌。', '출구':'出口', '방면':'方向',
+    '혼잡 구역':'拥挤区域', '장소 선택':'选择地点', '경로 선택':'选择路线',
+  });
+
   function translateText(text) {
     if (!text || !text.trim()) return text;
     const source = canonicalize(text);
@@ -345,6 +401,15 @@
     return result;
   }
 
+  // 동적으로 생성되는 데이터 영역은 번역하지 않는다(장소명·답변·수치가 깨질 수 있음).
+  const SKIP_SELECTORS = ['#chatLog', '#mapChatLog', '#globalChatLog', '.chat-log',
+    '.place-popover', '#eventReportBody', '#officialDataBody', '#busDataBody', '#emergencyBody',
+    '#indoorHubBody', '#subwayNaviBody', '#todayCourseBody', '#radiusList', '#scheduleTable',
+    '#reportBody', '#simLog', '.sim-log', '#apiStatus', '.data-card-grid', '.status-list'];
+  function shouldSkip(el) {
+    return !!el && !!el.closest && SKIP_SELECTORS.some(s => el.closest(s));
+  }
+
   function apply(root) {
     if (applying) return;
     applying = true;
@@ -356,12 +421,14 @@
       const nodes = [];
       while (walker.nextNode()) nodes.push(walker.currentNode);
       nodes.forEach((node) => {
+        if (shouldSkip(node.parentElement)) return;
         const next = translateText(node.nodeValue);
         if (next !== node.nodeValue) node.nodeValue = next;
       });
       const all = scope.querySelectorAll ? Array.from(scope.querySelectorAll('*')) : [];
       if (scope.nodeType === 1) all.unshift(scope);
       all.forEach((el) => {
+        if (shouldSkip(el)) return;
         ['placeholder', 'title', 'aria-label'].forEach((attr) => {
           const value = el.getAttribute(attr);
           if (value) {
