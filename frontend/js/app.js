@@ -33,6 +33,7 @@
     simLaunch: ['시뮬레이션', '추천 경로를 시간 순서대로 재생하며 지도·캐릭터·음성 안내를 제공합니다.'],
     themeBtn: ['라이트/다크', '화면 테마를 전환합니다.'],
     featureHelpBtn: ['기능 안내', '이 창에서 각 기능의 역할과 사용법을 확인할 수 있습니다.'],
+    gameModeBtn: ['게임 HUD', '배경 그리드·스캔라인·네온 글로우로 3D 게임 같은 시각화 화면을 만듭니다.'],
     theme: ['체험 테마', 'K-CULTURE·TRAVEL·ART 등 테마 장소 목록입니다.'],
   };
 
@@ -128,6 +129,19 @@
   document.addEventListener('mouseout', (e) => {
     const b = e.target.closest && e.target.closest('button[id]');
     if (b && FEATURE_HELP[b.id]) { const t = $('featureTip'); if (t) t.hidden = true; }
+  });
+  // 3D 게임 HUD 모드
+  (function initGameHud() {
+    const enabled = localStorage.getItem('sc-game-hud') !== '0';
+    document.body.classList.toggle('game-hud', enabled);
+    $('gameModeBtn').classList.toggle('active', enabled);
+  })();
+  $('gameModeBtn').addEventListener('click', () => {
+    const on = !document.body.classList.contains('game-hud');
+    document.body.classList.toggle('game-hud', on);
+    $('gameModeBtn').classList.toggle('active', on);
+    localStorage.setItem('sc-game-hud', on ? '1' : '0');
+    toast(on ? '게임 HUD 시각화 모드를 켰습니다.' : '게임 HUD 모드를 껐습니다.');
   });
   $('featureHelpBtn').addEventListener('click', openFeatureHelp);
   $('featureHelpClose').addEventListener('click', () => { $('featureHelpModal').hidden = true; });

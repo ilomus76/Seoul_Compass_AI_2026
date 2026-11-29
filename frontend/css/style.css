@@ -1971,3 +1971,64 @@ body.accessible-mode #me3dCharacter * { animation-duration:.72s !important; }
   background:rgba(79,216,202,.09); color:#6ee7d6; font-size:10px; padding:5px 10px; cursor:pointer; }
 .dc-actions button:hover { background:#4fd8ca; color:#04141d; }
 
+
+/* ===== 3D 게임 HUD 비주얼 레이어 ===== */
+body.game-hud { background-color:#050d16; }
+body.game-hud::before { content:''; position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:radial-gradient(circle at 18% 12%,rgba(79,216,202,.18),transparent 38%),
+    radial-gradient(circle at 82% 78%,rgba(184,145,78,.14),transparent 42%),
+    radial-gradient(circle at 50% 50%,rgba(36,86,112,.2),transparent 70%),#050d16; }
+body.game-hud::after { content:''; position:fixed; left:-30%; right:-30%; bottom:-32%; height:70vh;
+  z-index:-1; pointer-events:none;
+  background-image:linear-gradient(rgba(79,216,202,.16) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(79,216,202,.16) 1px,transparent 1px);
+  background-size:44px 44px;
+  transform:perspective(560px) rotateX(68deg); transform-origin:bottom center;
+  mask-image:linear-gradient(to top,#000,transparent 78%);
+  animation:gameGrid 8s linear infinite; }
+@keyframes gameGrid { from { background-position:0 0; } to { background-position:0 44px; } }
+
+.game-scanlines { position:fixed; inset:0; z-index:300; pointer-events:none; opacity:.16;
+  background:repeating-linear-gradient(to bottom,transparent 0 3px,rgba(120,240,220,.18) 3px 4px);
+  mix-blend-mode:screen; }
+
+body.game-hud .topbar { background:linear-gradient(180deg,rgba(9,24,38,.96),rgba(6,18,29,.92));
+  border-bottom:1px solid rgba(79,216,202,.3);
+  box-shadow:0 8px 32px rgba(0,0,0,.5),inset 0 -1px 0 rgba(79,216,202,.18); }
+body.game-hud .brand-mark { box-shadow:0 0 18px rgba(79,216,202,.55); }
+body.game-hud .live-pill { text-shadow:0 0 10px #4fd8ca; }
+
+body.game-hud .map-stage, body.game-hud .insight-panel,
+body.game-hud .chart-box, body.game-hud .metric-ribbon { position:relative; }
+body.game-hud .map-stage::before, body.game-hud .insight-panel::before,
+body.game-hud .metric-ribbon::before { content:''; position:absolute; inset:0; z-index:2; pointer-events:none;
+  border:1px solid rgba(79,216,202,.18); border-radius:inherit;
+  box-shadow:inset 0 0 28px rgba(79,216,202,.06),0 0 22px rgba(0,0,0,.4); }
+body.game-hud .map-stage::after { content:'◤ SCAN ACTIVE ◥'; position:absolute; right:14px; bottom:8px;
+  z-index:3; pointer-events:none; font:800 8px ui-monospace,monospace; letter-spacing:.18em;
+  color:rgba(79,216,202,.55); }
+
+body.game-hud .insight-panel, body.game-hud .chart-box { color:#e8f4f7;
+  background:linear-gradient(155deg,rgba(12,32,48,.94),rgba(6,18,29,.96)) !important; }
+body.game-hud .chart-box { border:1px solid rgba(79,216,202,.14);
+  box-shadow:0 10px 26px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.04); }
+body.game-hud .kakao-map { filter:brightness(.74) saturate(.82) contrast(1.08); }
+body.game-hud .chart-box::before { content:''; position:absolute; left:0; top:0; width:38px; height:2px;
+  background:linear-gradient(90deg,#4fd8ca,transparent); }
+body.game-hud .chart-box:hover { box-shadow:0 0 24px rgba(79,216,202,.22),inset 0 0 18px rgba(79,216,202,.05); }
+body.game-hud .chart-title { text-shadow:0 0 12px rgba(79,216,202,.35); }
+
+body.game-hud .metric-ribbon { box-shadow:0 0 24px rgba(79,216,202,.12),inset 0 1px 0 rgba(255,255,255,.06); }
+body.game-hud .metric b { text-shadow:0 0 10px rgba(79,216,202,.45); }
+body.game-hud .top-actions > button.active { box-shadow:0 0 18px rgba(79,216,202,.4),inset 0 0 10px rgba(79,216,202,.2); }
+body.game-hud .global-chat-fab { animation:gamePulse 3s ease-in-out infinite; }
+@keyframes gamePulse { 50% { box-shadow:0 0 30px rgba(79,216,202,.55); } }
+
+body.game-hud .data-card { border-color:rgba(79,216,202,.2);
+  box-shadow:0 12px 32px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.05); }
+body.game-hud .data-card.best { box-shadow:0 0 26px rgba(79,216,202,.28); }
+body.game-hud .scrubber { background:linear-gradient(180deg,rgba(8,22,34,.96),rgba(4,12,20,.98));
+  border-top:1px solid rgba(79,216,202,.28); }
+body.game-hud #gameModeBtn.active { border-color:#4fd8ca !important; color:#6ee7d6 !important;
+  box-shadow:0 0 14px rgba(79,216,202,.35); }
+
