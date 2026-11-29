@@ -9,6 +9,79 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 
+  // 기능별 안내 문구 (툴팁 · 전체 안내 팝업에서 공용)
+  const FEATURE_HELP = {
+    mapModeGeo: ['지도 모드', '카카오맵 위에 장소·경로·GPS 마커와 실제 도로 경로를 표시합니다.'],
+    mapModePolar: ['컴패스 모드', '출발지 중심 360도 8방향 점수와 부채꼴을 SVG로 보여줍니다.'],
+    sim3dBtn: ['3D 시뮬레이션', 'MapLibre 3D 건물·도로 위에서 경로를 따라 카메라가 이동합니다. GPS 캐릭터는 실제 위치에 고정됩니다.'],
+    a11yBtn: ['접근성 모드', '고대비·큰 글씨·화면 낭독·키보드 단축키를 활성화합니다.'],
+    splitBtn: ['분할 내비게이션', '지도와 안내 패널을 2분할로 나눠 경로와 정보를 동시에 봅니다.'],
+    hudBtn: ['몰입형 HUD', '지도 전체화면에 회전·속도·차로·잔여거리 안내를 겹쳐 표시합니다.'],
+    vizStudioBtn: ['프리미엄 시각화', '차트 카드를 전체화면 그리드로 재구성해 KPI·공간·시간·비용을 한눈에 비교합니다.'],
+    assistantRestore: ['AI 여행 비서', '전역 플로팅 챗봇입니다. 장소·날씨·행사·화장실·경로를 자연어로 물어볼 수 있습니다.'],
+    routeManagerBtn: ['저장 경로', 'SQLite에 저장한 여행 일정과 경로를 불러와 다시 실행합니다.'],
+    indoorHubBtn: ['지하철 실내 안내', '도식 실내지도+A* 길찾기, 편의시설·빠른하차 실제 데이터, V-World 3D 뷰어를 제공합니다.'],
+    busDataBtn: ['정류장', '서울시 버스정보시스템의 실제 정류소·경유 노선·첫차/막차를 조회합니다.'],
+    seoulOpenBtn: ['열린데이터', '서울 열린데이터광장 API 키 상태와 서비스별 원본 JSON을 조회합니다.'],
+    emergencyBtn: ['응급의료', '국립중앙의료원 API로 주변 응급의료기관과 전화번호를 안내합니다.'],
+    officialDataBtn: ['공식 데이터', '서울관광재단 비짓서울의 실제 관광 명소 데이터를 지도에 표시합니다.'],
+    todayCourseBtn: ['오늘의 코스', '오늘 날짜·위치·행사·상영 정보를 조합해 시간대별 추천 코스를 만듭니다.'],
+    experienceBtn: ['체험 테마', 'K-CULTURE·TRAVEL·ART·K-POP·FOOD 테마별 실제 체험 장소를 안내합니다.'],
+    eventReportBtn: ['행사 리포트', '실제 서울시 문화행사를 날짜별 캘린더와 요약 리포트로 출력합니다.'],
+    layoutBtn: ['스튜디오 레이아웃', '입력 레일을 플로팅시켜 지도와 시각화 영역을 넓힙니다.'],
+    mobileBtn: ['모바일 뷰', '모바일 모듈 레이아웃으로 전환합니다.'],
+    simLaunch: ['시뮬레이션', '추천 경로를 시간 순서대로 재생하며 지도·캐릭터·음성 안내를 제공합니다.'],
+    themeBtn: ['라이트/다크', '화면 테마를 전환합니다.'],
+    featureHelpBtn: ['기능 안내', '이 창에서 각 기능의 역할과 사용법을 확인할 수 있습니다.'],
+    theme: ['체험 테마', 'K-CULTURE·TRAVEL·ART 등 테마 장소 목록입니다.'],
+  };
+
+  // 도구 버튼 호출 도움말 + 전체 기능 안내 팝업
+  function showFeatureTip(el) {
+    const help = FEATURE_HELP[el.id]; if (!help) return;
+    const tip = $('featureTip'); if (!tip) return;
+    tip.innerHTML = `<b>${esc(help[0])}</b>${esc(help[1])}`;
+    tip.hidden = false;
+    const r = el.getBoundingClientRect();
+    const x = Math.max(10, Math.min(window.innerWidth - 290, r.left));
+    tip.style.left = `${x}px`;
+    tip.style.top = `${r.bottom + 8}px`;
+  }
+  function openFeatureHelp() {
+    const body = $('featureHelpBody'); if (!body) return;
+    $('featureHelpModal').hidden = false;
+    $('featureHelpTitle').textContent = '기능 안내';
+    body.innerHTML = Object.entries(FEATURE_HELP).map(([id, h]) =>
+      `<button type="button" class="feature-help-item" data-feature="${esc(id)}">
+        <b>${esc(h[0])}</b> — ${esc(h[1].slice(0, 90))}</button>`).join('');
+    body.querySelectorAll('[data-feature]').forEach(b => b.addEventListener('click', () => {
+      const h = FEATURE_HELP[b.dataset.feature];
+      $('featureHelpTitle').textContent = h[0];
+      body.innerHTML = `<p>${esc(h[1])}</p>
+        <button type="button" class="feature-help-item" id="featureHelpBack">← 전체 기능 목록</button>`;
+      $('featureHelpBack').addEventListener('click', openFeatureHelp);
+    }));
+  }
+  document.addEventListener('mouseover', (e) => {
+    const b = e.target.closest && e.target.closest('button[id]');
+    if (b && FEATURE_HELP[b.id]) showFeatureTip(b);
+  });
+  document.addEventListener('mouseout', (e) => {
+    const b = e.target.closest && e.target.closest('button[id]');
+    if (b && FEATURE_HELP[b.id]) { const t = $('featureTip'); if (t) t.hidden = true; }
+  });
+  $('featureHelpBtn').addEventListener('click', openFeatureHelp);
+  $('featureHelpClose').addEventListener('click', () => { $('featureHelpModal').hidden = true; });
+  $('topMoreBtn').addEventListener('click', () => {
+    const m = $('topMoreMenu'); m.hidden = !m.hidden;
+    $('topMoreBtn').classList.toggle('active', !m.hidden);
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#topMoreBtn') && !e.target.closest('#topMoreMenu')) {
+      const m = $('topMoreMenu'); if (m) { m.hidden = true; $('topMoreBtn').classList.remove('active'); }
+    }
+  });
+
   const state = {
     parsed: null, routes: [], selectedRoute: null, startDate: null, tripId: null,
     mapMode: 'geo', gps: { used: false, source: null, accuracy: null },
@@ -171,6 +244,21 @@
     $('mapCaption').textContent = name
       ? `${name} 기준 · 360도 스캔${state.gps.used ? ' · GPS' : ''}`
       : '출발지 미설정 · GPS 또는 지도 선택';
+    updateMetrics();
+  }
+
+  function updateMetrics() {
+    const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+    const w = state.weather || {};
+    set('metricWeather', w.temperature != null ? `${w.temperature}° ${w.condition || ''}` : '--');
+    const g = state.gps || {};
+    set('metricGps', g.used ? `${Number(g.latitude).toFixed(3)}, ${Number(g.longitude).toFixed(3)}`
+      : ($('lat').value ? '지도 지정' : '미설정'));
+    set('metricRoutes', `${(state.routes || []).length}건`);
+    const badge = $('routeProviderBadge');
+    set('metricProvider', badge && badge.textContent ? badge.textContent.split(' · ')[0] : '-');
+    set('metricPlaces', `${(state.currentPlaces || []).length}곳`);
+    set('metricTime', new Date().toLocaleTimeString('ko-KR', { hour:'2-digit', minute:'2-digit', hour12:false }));
   }
 
   /* ---------- 일정표 ---------- */
@@ -3555,7 +3643,7 @@
       if (p) showThemeOnMap(p);
     }));
   }
-  $('themeBtn').addEventListener('click', async () => {
+  $('experienceBtn').addEventListener('click', async () => {
     $('experiencePanel').hidden = false;
     $('experienceList').innerHTML = '<p class="hint">체험 장소를 불러오는 중입니다…</p>';
     try {
