@@ -1350,6 +1350,134 @@
     state.sim.progress = Math.min(1, (Math.floor(state.sim.progress * (n - 1)) + 1) / Math.max(1, n - 1));
     updateSimUI();
   });
+  // 지하철역 실내 안내 허브 (도식지도 / 편의시설 / V-World 3D)
+  let indoorData = null;
+  function renderIndoorMap(d) {
+    indoorData = d;
+    if (d.error) { $('indoorHubBody').innerHTML = `<p class="warn">${esc(d.error)}</p>`; return; }
+    const nodes = d.nodes || [], edges = d.edges || [], path = d.path || [];
+    const edgeOn = (a, b) => {
+      for (let i = 0; i < path.length - 1; i++)
+        if ((path[i] === a && path[i + 1] === b) || (path[i] === b && path[i + 1] === a)) return true;
+      return false;
+    };
+    const lines = edges.map(([a, b]) => {
+      const na = nodes.find(n => n.id === a), nb = nodes.find(n => n.id === b);
+      if (!na || !nb) return '';
+      return `<line class="indoor-edge ${edgeOn(a, b) ? 'onpath' : ''}"
+        x1="${na.x * 8}" y1="${na.y * 3.4}" x2="${nb.x * 8}" y2="${nb.y * 3.4}"/>`;
+    }).join('');
+    const dots = nodes.map(n => `<g><circle class="indoor-node ${path.includes(n.id) ? 'onpath' : ''}"
+        cx="${n.x * 8}" cy="${n.y * 3.4}" r="9"/>
+        <text class="indoor-label" x="${n.x * 8}" y="${(n.y * 3.4) - 14}">${esc(n.name)}</text>
+        <text class="indoor-floor" x="${n.x * 8}" y="${(n.y * 3.4) + 22}">${esc(n.floor)}</text></g>`).join('');
+    const stationOptions = Object.keys(indoorStations || {}).map(s =>
+      `<option value="${esc(s)}"${s === d.station ? ' selected' : ''}>${esc(s)}</option>`).join('');
+    const nodeOptions = nodes.map(n =>
+      `<option value="${esc(n.id)}">${esc(n.name)} (${esc(n.floor)})</option>`).join('');
+    $('indoorHubBody').innerHTML = `<div class="so-query">
+        <select id="indoorStation" aria-label="역">${stationOptions}</select>
+        <select id="indoorFrom" aria-label="출발">${nodeOptions}</select>
+        <select id="indoorTo" aria-label="도착">${nodeOptions}</select>
+        <button id="indoorGo" class="primary" type="button">길찾기</button></div>
+      <svg class="indoor-svg" viewBox="0 0 800 340">${lines}${dots}</svg>
+      <ol class="er-day">${d.steps.map(s => `<li>${s.order}. ${esc(s.action)} · ${esc(s.name)} (${esc(s.floor)})</li>`).join('')}</ol>
+      <p class="hint">※ ${esc(d.note)} · 출처: ${esc(d.source)}</p>`;
+    $('indoorStation').value = d.station;
+    $('indoorFrom').value = path[0] || nodes[0].id;
+    $('indoorTo').value = path[path.length - 1] || nodes[nodes.length - 1].id;
+    $('indoorGo').addEventListener('click', () => loadIndoorMap(
+      $('indoorStation').value, $('indoorFrom').value, $('indoorTo').value));
+  }
+  let indoorStations = null;
+  async function loadIndoorMap(station, from, to) {
+    try {
+      const q = new URLSearchParams({ station, from_id: from, to_id: to });
+      renderIndoorMap(await request(`/api/indoor/map?${q.toString()}`));
+    } catch (err) {
+      $('indoorHubBody').innerHTML = `<p class="warn">불러오지 못했습니다: ${esc(err.message)}</p>`;
+    }
+  }
+  async function renderIndoorFacility(fast) {
+    const station = (indoorData && indoorData.station) || '강남역';
+    $('indoorHubBody').innerHTML = `<p class="hint">${esc(station)} 역 데이터를 확인하는 중입니다…</p>`;
+    try {
+      const r = await request(`/api/metro/facilities?station=${encodeURIComponent(station)}&fast=${fast ? 1 : 0}`);
+      const rows = fast ? r.exits : r.facilities;
+      $('indoorHubBody').innerHTML = `<p class="hint">${esc(r.note)} · ${esc(r.status.source)}</p>
+        ${r.count ? `<table><thead><tr><th>#</th><th>정보</th></tr></thead><tbody>
+          ${rows.slice(0, 30).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(JSON.stringify(x)).slice(0, 220)}</td></tr>`).join('')}
+          </tbody></table>` : '<p class="warn">실제 데이터가 없습니다. API 키와 서비스 경로를 확인하세요.</p>'}
+        <p class="hint">편의시설 키: ${r.status.facility_key_configured ? '설정됨' : '없음'} ·
+          빠른하차 키: ${r.status.fastexit_key_configured ? '설정됨' : '없음'}</p>`;
+    } catch (err) {
+      $('indoorHubBody').innerHTML = `<p class="warn">조회 실패: ${esc(err.message)}</p>`;
+    }
+  }
+  async function renderIndoorVworld() {
+    $('indoorHubBody').innerHTML = '<p class="hint">V-World 뷰어 상태를 확인하는 중입니다…</p>';
+    try {
+      const st = await request('/api/vworld/status');
+      $('indoorHubBody').innerHTML = `<p class="hint">V-World API 키: ${st.configured ? '설정됨' : '없음'}</p>
+        ${st.configured ? `<div id="vworldView"></div>
+          <button id="vworldOpen" class="primary" type="button">3D 뷰어 열기</button>`
+          : `<p class="warn">VWORLD_API_KEY가 없습니다. 발급 후 .env에 넣어 주세요.</p>`}
+        <p class="hint">※ ${esc(st.note)} · <a href="${esc(st.doc)}" target="_blank" rel="noopener noreferrer">API 문서 ↗</a></p>`;
+      if (st.configured) {
+        $('vworldOpen').addEventListener('click', () => {
+          if (!document.querySelector(`script[src="${st.script_url}"]`)) {
+            window.vw = window.vw || {};
+            window.vw.ws3dInitCallBack = function () {
+              try {
+                const opts = new vw.MapOptions(vw.BasemapType.GRAPHIC, '', vw.DensityType.BASIC,
+                  vw.DensityType.BASIC, false,
+                  new vw.CameraPosition(new vw.CoordZ(126.978, 37.5665, 500), new vw.Direction(0, -45, 0)),
+                  new vw.CameraPosition(new vw.CoordZ(126.978, 37.5665, -30), new vw.Direction(0, -60, 0)));
+                const m = new vw.Map('vworldView', opts);
+                const layer = m.getLayerElement && m.getLayerElement('poi_indoor');
+                if (layer && layer.show) layer.show();
+              } catch (err) { toast(`V-World 초기화 실패: ${err.message}`); }
+            };
+            const s = document.createElement('script'); s.src = st.script_url; document.head.appendChild(s);
+          } else { toast('V-World 뷰어가 이미 로드되었습니다.'); }
+        });
+      }
+    } catch (err) {
+      $('indoorHubBody').innerHTML = `<p class="warn">상태 확인 실패: ${esc(err.message)}</p>`;
+    }
+  }
+  $('indoorHubBtn').addEventListener('click', async () => {
+    $('indoorHubPanel').hidden = false;
+    ['indoorTabMap', 'indoorTabFacility', 'indoorTabVworld'].forEach(id => $(id).classList.remove('active'));
+    $('indoorTabMap').classList.add('active');
+    $('indoorHubBody').innerHTML = '<p class="hint">역 목록을 불러오는 중입니다…</p>';
+    try {
+      indoorStations = await request('/api/indoor/map?station=강남역').catch(() => ({}));
+      const list = await request('/api/indoor/map?station=강남역');
+      indoorStations = { '강남역': list, '시청역': {}, '서울역': {} };
+      await loadIndoorMap('강남역', 'exit1', 'p2');
+    } catch (err) {
+      $('indoorHubBody').innerHTML = `<p class="warn">불러오지 못했습니다: ${esc(err.message)}</p>`;
+    }
+  });
+  $('indoorHubClose').addEventListener('click', () => { $('indoorHubPanel').hidden = true; });
+  $('indoorTabMap').addEventListener('click', async () => {
+    ['indoorTabMap', 'indoorTabFacility', 'indoorTabVworld'].forEach(id => $(id).classList.remove('active'));
+    $('indoorTabMap').classList.add('active');
+    const s = (indoorData && indoorData.station) || '강남역';
+    await loadIndoorMap(s, 'exit1', 'p2');
+  });
+  $('indoorTabFacility').addEventListener('click', () => {
+    ['indoorTabMap', 'indoorTabFacility', 'indoorTabVworld'].forEach(id => $(id).classList.remove('active'));
+    $('indoorTabFacility').classList.add('active');
+    renderIndoorFacility(false);
+  });
+  $('indoorTabVworld').addEventListener('click', () => {
+    ['indoorTabMap', 'indoorTabFacility', 'indoorTabVworld'].forEach(id => $(id).classList.remove('active'));
+    $('indoorTabVworld').classList.add('active');
+    renderIndoorVworld();
+  });
+
   // 시뮬레이션 영상 (Canvas + MediaRecorder, 외부 API 불필요)
   function simVideoData() {
     const segs = ((state.routeGeometry || {}).segments) || [];

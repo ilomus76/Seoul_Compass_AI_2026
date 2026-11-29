@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seoul Compass AI — 관측 데스크</title>
-  <link rel="stylesheet" href="/css/style.css?v=140" />
+  <link rel="stylesheet" href="/css/style.css?v=141" />
 </head>
 <body data-theme="light">
   <!-- 첫 화면: AI 여행가이드 인트로 -->
@@ -81,6 +81,7 @@
       <button id="splitBtn" class="ghost" type="button" title="분할 내비게이션 전환">⇄ 분할</button>
       <button id="routeManagerBtn" class="ghost" type="button" title="저장 경로 실행">💾 경로</button>
       <button id="hudBtn" class="ghost" type="button" title="몰입형 HUD 전환">◎ 몰입형</button>
+      <button id="indoorHubBtn" class="ghost" type="button" title="지하철역 실내 안내 허브">🚇 실내 안내</button>
       <button id="busDataBtn" class="ghost" type="button" title="실제 버스 정류소·노선">🚌 정류장</button>
       <button id="seoulOpenBtn" class="ghost" type="button" title="서울 열린데이터광장 연동">🏛 열린데이터</button>
       <button id="emergencyBtn" class="ghost" type="button" title="주변 응급의료기관">🚑 응급의료</button>
@@ -551,6 +552,18 @@
     <div id="vizStudioGrid" class="viz-studio-grid"></div>
   </div>
 
+  <!-- 지하철역 실내 안내 허브 -->
+  <section id="indoorHubPanel" class="event-report-panel" hidden aria-label="지하철역 실내 안내">
+    <header><div><p class="eyebrow">INDOOR NAVIGATION HUB</p><h2>지하철역 실내 안내</h2></div>
+      <button id="indoorHubClose" class="ghost" type="button">✕ 닫기</button></header>
+    <div class="er-tabs">
+      <button id="indoorTabMap" class="active" type="button">🗺 도식 실내지도</button>
+      <button id="indoorTabFacility" type="button">♿ 편의시설·빠른하차</button>
+      <button id="indoorTabVworld" type="button">🌐 V-World 3D</button>
+    </div>
+    <div id="indoorHubBody" class="official-data-body"></div>
+  </section>
+
   <!-- 시뮬레이션 영상 -->
   <section id="simVideoModal" class="event-report-panel" hidden aria-label="시뮬레이션 영상">
     <header><div><p class="eyebrow">SIMULATION VIDEO</p><h2>시뮬레이션 영상</h2></div>
@@ -690,16 +703,16 @@
       <button class="primary" type="submit">보내기</button></form>
   </section>
 
-  <script src="/js/charts.js?v=140"></script>
-  <script src="/js/compass.js?v=140"></script>
-  <script src="/js/map.js?v=140"></script>
-  <script src="/js/roadview.js?v=140"></script>
-  <script src="/js/real3d.js?v=140"></script>
-  <script src="/js/map3d.js?v=140"></script>
-  <script src="/js/schedule.js?v=140"></script>
-  <script src="/js/route.js?v=140"></script>
-  <script src="/js/history.js?v=140"></script>
-  <script src="/js/i18n.js?v=140"></script>
-  <script src="/js/app.js?v=140"></script>
+  <script src="/js/charts.js?v=141"></script>
+  <script src="/js/compass.js?v=141"></script>
+  <script src="/js/map.js?v=141"></script>
+  <script src="/js/roadview.js?v=141"></script>
+  <script src="/js/real3d.js?v=141"></script>
+  <script src="/js/map3d.js?v=141"></script>
+  <script src="/js/schedule.js?v=141"></script>
+  <script src="/js/route.js?v=141"></script>
+  <script src="/js/history.js?v=141"></script>
+  <script src="/js/i18n.js?v=141"></script>
+  <script src="/js/app.js?v=141"></script>
 </body>
 </html>

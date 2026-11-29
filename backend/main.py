@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, assistant, budget, bus_transit, density, emergency, events, experiences, geocode, history, itinerary, key_probe, llm, media_api, movies, optimizer, report, route_api, safety, schedule, seoul_open, subway_navi, today, transit, visitseoul, weather
+from . import ai_parser, assistant, budget, bus_transit, density, emergency, events, experiences, geocode, history, indoor_map, itinerary, key_probe, llm, media_api, metro_facilities, movies, optimizer, report, route_api, safety, schedule, seoul_open, subway_navi, today, transit, visitseoul, vworld_viewer, weather
 from .config import DATA_DIR, FRONTEND_DIR, GOOGLE_MAPS_API_KEY, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT, VWORLD_API_KEY
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
@@ -297,6 +297,26 @@ def get_experiences(latitude: float = 37.5665, longitude: float = 126.9780,
 def probe_api_key(payload: Dict) -> Dict:
     """입력한 API 키가 어느 서비스에 등록됐는지 진단한다(저장하지 않음)."""
     return key_probe.probe(payload.get("key"), bool(payload.get("check_configured")))
+
+
+@app.get("/api/indoor/map")
+def get_indoor_map(station: str = "강남역", from_id: str = "exit1",
+                   to_id: str = "p2") -> Dict:
+    """역사 도식 실내지도와 A* 실내 경로(샘플 그래프)."""
+    return indoor_map.guide(station, from_id, to_id)
+
+
+@app.get("/api/metro/facilities")
+def get_metro_facilities(station: str = "강남역", fast: bool = False) -> Dict:
+    """서울교통공사 편의시설 / 빠른하차 실제 데이터."""
+    return (metro_facilities.fastexit(station) if fast
+            else metro_facilities.facilities(station))
+
+
+@app.get("/api/vworld/status")
+def get_vworld_status() -> Dict:
+    """V-World WebGL 3D 뷰어 연동 상태."""
+    return vworld_viewer.status()
 
 
 @app.get("/api/subway/navi")
