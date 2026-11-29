@@ -1405,8 +1405,17 @@
       const r = await request(`/api/metro/facilities?station=${encodeURIComponent(station)}&fast=${fast ? 1 : 0}`);
       const rows = fast ? r.exits : r.facilities;
       $('indoorHubBody').innerHTML = `<p class="hint">${esc(r.note)} · ${esc(r.status.source)}</p>
-        ${r.count ? `<table><thead><tr><th>#</th><th>정보</th></tr></thead><tbody>
-          ${rows.slice(0, 30).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(JSON.stringify(x)).slice(0, 220)}</td></tr>`).join('')}
+        ${r.count ? `<table><thead><tr><th>#</th><th>${fast ? '열차칸·출입문' : '시설'}</th><th>위치·층</th><th>상세</th></tr></thead><tbody>
+          ${rows.slice(0, 30).map((x, i) => {
+            const name = fast
+              ? `${esc(x.qcCarNo || '')}칸 ${esc(x.qcDoorNo || '')}번 출입문`
+              : `${esc(x._facility_type || '')} · ${esc(x.fcltNm || '')}`;
+            const place = fast ? esc(x.facPstnNm || '') : esc(x.stnFlr || '');
+            const detail = fast ? esc(x.lineNm || '')
+              : [x.dtlPstn, x.oprtngSitu, x.vcntEntrcNo && `${x.vcntEntrcNo}번 출구 근처`]
+                .filter(Boolean).map(esc).join(' · ');
+            return `<tr><td>${i + 1}</td><td>${name}</td><td>${place}</td><td>${detail}</td></tr>`;
+          }).join('')}
           </tbody></table>` : '<p class="warn">실제 데이터가 없습니다. API 키와 서비스 경로를 확인하세요.</p>'}
         <p class="hint">편의시설 키: ${r.status.facility_key_configured ? '설정됨' : '없음'} ·
           빠른하차 키: ${r.status.fastexit_key_configured ? '설정됨' : '없음'}</p>`;

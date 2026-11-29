@@ -1,5 +1,6 @@
 """설정: 환경변수와 기본값을 한 곳에서 관리한다."""
 import os
+import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,10 +31,10 @@ LLM_API_KEY = os.getenv("LLM_API_KEY", "")
 SEOUL_OPEN_API_KEY = os.getenv("SEOUL_OPEN_API_KEY", "")
 SEOUL_SUBWAY_API_KEY = os.getenv("SEOUL_SUBWAY_API_KEY", "")
 SEOUL_BUS_API_KEY = os.getenv("SEOUL_BUS_API_KEY", "")
-SEOUL_METRO_FACILITY_KEY = os.getenv("SEOUL_METRO_FACILITY_KEY", "")
+SEOUL_METRO_FACILITY_KEY = urllib.parse.unquote(os.getenv("SEOUL_METRO_FACILITY_KEY", ""))
 SEOUL_METRO_FACILITY_PATH = os.getenv("SEOUL_METRO_FACILITY_PATH", "getFacilityInfo")
-SEOUL_METRO_FASTEXIT_KEY = os.getenv("SEOUL_METRO_FASTEXIT_KEY", "")
-SEOUL_METRO_FASTEXIT_PATH = os.getenv("SEOUL_METRO_FASTEXIT_PATH", "getFastExitInfoNew")
+SEOUL_METRO_FASTEXIT_KEY = urllib.parse.unquote(os.getenv("SEOUL_METRO_FASTEXIT_KEY", ""))
+SEOUL_METRO_FASTEXIT_PATH = os.getenv("SEOUL_METRO_FASTEXIT_PATH", "getFstExit")
 EMERGENCY_MEDICAL_API_KEY = os.getenv("EMERGENCY_MEDICAL_API_KEY", "")
 POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "")
 GOOGLE_AI_API_KEY = os.getenv("GOOGLE_AI_API_KEY", "")
