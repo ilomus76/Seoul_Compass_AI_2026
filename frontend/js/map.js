@@ -264,7 +264,8 @@
             line.setMap(kakaoMap); kakaoOverlays.push(line);
           });
         }
-        // 새 지도 인스턴스에 캐릭터 오버레이를 다시 연결한다.
+        // 검색 반경 전체가 보이도록 축척을 맞춘 뒤 오버레이를 갱신한다.
+        if (global.SeoulMapHelper.fitRadius) global.SeoulMapHelper.fitRadius(data.radius_km);
         if (global.SeoulMapHelper.onMapMove) global.SeoulMapHelper.onMapMove();
       };
         // 이미 SDK가 초기화됐으면 load() 대신 바로 그린다.
@@ -321,7 +322,9 @@
     onMapMove: null,
     fitRadius: (km) => {
       if (!kakaoMap || !window.kakao) return;
-      const level = Math.max(1, Math.min(9, Math.round(Math.log2(Math.max(1, Number(km) || 5)) * 1.2)));
+      // 반경 전체가 화면에 들어오도록 축척을 맞춘다(5km → level 8 근처).
+      const level = Math.max(3, Math.min(14,
+        Math.round(5 + Math.log2(Math.max(0.5, Number(km) || 5)) * 1.2)));
       kakaoMap.setLevel(level);
     } };
 })(window);

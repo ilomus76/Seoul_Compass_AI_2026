@@ -427,6 +427,7 @@
     const circles = (state.currentPlaces || []).filter(p =>
       p.crowd_by_hour && p.crowd_by_hour[hour] != null).map(p => {
       const pt = crowdProject(p.lat, p.lng, rect);
+      if (pt.x < 0 || pt.x > rect.width || pt.y < 0 || pt.y > rect.height) return '';
       const c = Number(p.crowd_by_hour[hour]);
       const color = c >= 70 ? '#c4665a' : c >= 40 ? '#d9a441' : '#3ba58e';
       const r = 10 + c * 0.32;
