@@ -23,13 +23,15 @@ def route_score(nodes: List[Dict], interests: List[str], weights: Dict) -> float
     return round(0.35 * satisfaction + 0.25 * time_eff + 0.20 * cost_eff + 0.20 * quality, 1)
 
 
-def recommend_routes(request: Dict) -> List[Dict]:
+def recommend_routes(request: Dict, candidates: list[list[dict]] | None = None) -> List[Dict]:
     """활동 순서를 유지하며 상위 3개 경로를 반환한다."""
     start = request.get("start_location", {})
     lat = start.get("latitude") or 37.5665
     lng = start.get("longitude") or 126.9780
     radius = float(request.get("radius_km") or 5.0)
     activities = request.get("activities", [])
+    if not activities:
+        return []
     weights = normalize_weights(request.get("weights"))
     modes = request.get("transport_modes") or ["walking"]
     mode = modes[0]
@@ -41,18 +43,11 @@ def recommend_routes(request: Dict) -> List[Dict]:
 
     # 활동별 후보 장소(최대 5개). 없으면 존재하지 않는 장소를 만들지 않는다.
     candidates_per_activity = []
-    for act in activities:
-        words = act.get("keywords", []) + [act.get("category", "")]
-        places = find_by_keywords(words, lat, lng, radius, limit=BEAM_WIDTH)
-        if not places and act.get("location"):
-            places = search_places(lat, lng, radius, keyword=act["location"], limit=BEAM_WIDTH)
-        # AGENTS.md 9.4: 필수 활동 후보가 없으면 탐색 반경을 확장한다.
-        # 존재하지 않는 장소를 새로 만들지 않고 실제 데이터만 사용한다.
-        if not places and act.get("required", True):
-            for expanded in (radius * 2, radius * 4, 20.0):
-                places = find_by_keywords(words, lat, lng, expanded, limit=BEAM_WIDTH)
-                if places:
-                    break
+    for index, act in enumerate(activities):
+        if candidates is not None:
+            places = candidates[index]
+        else:
+            places = sample_candidates(act, lat, lng, radius)
         scored = []
         for place in places:
             bearing = calculate_bearing(lat, lng, place["lat"], place["lng"])
@@ -74,7 +69,7 @@ def recommend_routes(request: Dict) -> List[Dict]:
                 node = {
                     "place": place,
                     "distance_km": round(distance, 2),
-                    "travel_minutes": travel_minutes(distance, mode),
+                    "travel_minutes": travel_minutes(distance, mode) if distance else 0,
                 }
                 nodes = beam["nodes"] + [node]
                 next_beams.append({
@@ -86,9 +81,10 @@ def recommend_routes(request: Dict) -> List[Dict]:
         beams = next_beams[:BEAM_WIDTH]
 
     routes = []
-    for beam in beams[:TOP_N]:
+    for beam in beams:
         route = {
             "nodes": beam["nodes"],
+            "mode": mode,
             "score": beam["score"],
             "total_distance_km": round(sum(n["distance_km"] for n in beam["nodes"]), 2),
             "total_travel_minutes": sum(n["travel_minutes"] for n in beam["nodes"]),
@@ -100,4 +96,22 @@ def recommend_routes(request: Dict) -> List[Dict]:
         }
         route["schedule"] = validate_schedule(activities, route)
         routes.append(route)
-    return routes
+    routes.sort(key=lambda route: (not route["schedule"]["feasible"], -route["score"]))
+    return routes[:TOP_N]
+
+
+def sample_candidates(activity: Dict, lat: float, lng: float, radius: float) -> List[Dict]:
+    """샘플 검색에서 고정 장소는 이름으로 확인한다."""
+    location = activity.get("location")
+    if location and activity.get("fixed_location"):
+        return search_places(lat, lng, max(radius, 20), keyword=location, limit=BEAM_WIDTH)
+    words = activity.get("keywords", []) + [activity.get("category", "")]
+    places = find_by_keywords(words, lat, lng, radius, limit=BEAM_WIDTH)
+    if not places and location:
+        places = search_places(lat, lng, radius, keyword=location, limit=BEAM_WIDTH)
+    if not places and activity.get("required", True):
+        for expanded in (radius * 2, radius * 4, 20.0):
+            places = find_by_keywords(words, lat, lng, expanded, limit=BEAM_WIDTH)
+            if places:
+                break
+    return places

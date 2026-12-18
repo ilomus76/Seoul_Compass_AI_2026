@@ -52,6 +52,18 @@ h2 small { font-size:10px; color:var(--muted); font-weight:400; }
 label { display:block; font-size:11px; color:var(--muted); margin-bottom:4px; }
 textarea,input,select { width:100%; background:rgba(6,10,20,.72); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px; font:inherit; font-size:12px; outline:none; }
 textarea:focus,input:focus,select:focus { border-color:#4fe0c4; box-shadow:0 0 0 3px rgba(79,224,196,.12); }
+.question-entry {
+  display:grid;
+  gap:10px;
+}
+.question-entry textarea { resize:vertical; }
+.question-entry button { min-height:44px; }
+@media (width > 480px) {
+  .question-entry {
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:end;
+  }
+}
 .grid-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:12px; margin:12px 0; }
 .check { display:inline-flex; gap:4px; align-items:center; }
 .check input { width:auto; }
@@ -91,6 +103,16 @@ details summary { cursor:pointer; color:var(--muted); font-size:12px; }
 .heat-scale i { flex:1; height:3px; border-radius:3px; background:linear-gradient(90deg,#4fe0c4,#ffc857,#ff6b8a); }
 
 /* 지도 */
+.location-search { display:flex; gap:6px; }
+.location-search input { min-width:0; }
+.location-search button { flex:none; }
+.kakao-map { width:100%; height:clamp(320px,58vh,620px); border-radius:12px; overflow:hidden; }
+#kakaoMap[hidden], #compass[hidden], #compassLegend[hidden] { display:none; }
+.map-label { padding:3px 7px; border-radius:6px; background:#11192c; color:#fff; font:700 12px/1.4 system-ui,sans-serif; white-space:nowrap; }
+.map-direction { pointer-events:none; }
+.map-stop { background:#183964; }
+.map-selected { background:#075d52; }
+#mapCandidates button[aria-pressed="true"] { border-color:#4fe0c4; color:#4fe0c4; }
 .compass { width:100%; max-width:640px; margin:auto; }
 .compass svg { width:100%; height:auto; display:block; }
 .sector { transition:opacity .2s; cursor:default; }

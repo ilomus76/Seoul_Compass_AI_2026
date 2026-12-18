@@ -1,5 +1,5 @@
 """API 입출력 스키마 (Pydantic 모델)."""
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -63,6 +63,24 @@ class RouteRecommendRequest(BaseModel):
     radius_km: float = 5.0
     transport_modes: List[str] = Field(default_factory=list)
     weights: Optional[Dict[str, float]] = None
+
+
+class MapAnalysisRequest(RouteRecommendRequest):
+    radius_km: float = Field(default=5.0, ge=1, le=10)
+    destination_query: str = Field(default="", max_length=150)
+    search_center_query: str = Field(default="", max_length=150)
+    departure_query: str = Field(default="", max_length=150)
+    seoul_only: bool = False
+
+
+class MapPoint(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
+class MapSegmentsRequest(BaseModel):
+    points: list[MapPoint] = Field(min_length=2, max_length=16)
+    mode: Literal["walking", "bus", "subway"]
 
 
 class ScheduleValidateRequest(BaseModel):

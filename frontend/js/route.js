@@ -18,7 +18,7 @@
       return `<article class="route-card" data-index="${i}" style="--card-accent:${accents[i % accents.length]}">
         <h3><span class="rank">${i + 1}</span>위 · ${esc(r.direction)} 방향 · ${r.score}점</h3>
         <p>${esc(names)}</p>
-        <p>거리 ${r.total_distance_km}km · 이동 ${r.total_travel_minutes}분 · 비용 ${r.estimated_cost_krw}원</p>
+        <p>직선거리 기준 ${r.total_distance_km}km · 예상 이동 ${r.total_travel_minutes}분 · 비용 ${r.estimated_cost_krw}원</p>
         <p>신뢰도 ${Math.round((r.data_confidence || 0) * 100)}% ${conflict ? '· 일정 충돌 있음' : ''}</p>
         <button type="button" class="ghost select-route">이 경로 선택</button>
       </article>`;

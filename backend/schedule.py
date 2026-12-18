@@ -39,15 +39,18 @@ def validate_schedule(activities: List[Dict], route: Dict,
 
     for i, activity in enumerate(activities):
         start = to_minutes(activity.get("start_time"))
+        target = start
+        if target is None:
+            target = to_minutes(activity.get("earliest_start") or activity.get("preferred_time"))
         place = nodes[i]["place"] if i < len(nodes) else {}
         duration = int(activity.get("duration_minutes") or 60)
-        arrive = cursor if cursor is not None else start
+        arrive = cursor if cursor is not None else target
         if arrive is None:
             arrive = 9 * 60
-        real_start = max(arrive, start) if start is not None else arrive
+        real_start = max(arrive, target) if target is not None else arrive
         end = real_start + duration
 
-        if start is not None and real_start > start + buffer_minutes:
+        if start is not None and real_start > start:
             conflicts.append({
                 "activity_id": activity.get("id"),
                 "reason": "고정 시간을 이동시간 때문에 초과했습니다.",
@@ -58,13 +61,14 @@ def validate_schedule(activities: List[Dict], route: Dict,
             "activity_id": activity.get("id"),
             "category": activity.get("category"),
             "place": place.get("name"),
-            "planned_start": to_clock(start) if start is not None else None,
+            "planned_start": to_clock(target) if target is not None else None,
             "estimated_start": to_clock(real_start),
             "estimated_end": to_clock(end),
             "duration_minutes": duration,
             "fixed_time": bool(activity.get("fixed_time")),
         })
-        cursor = end + buffer_minutes
+        next_leg = nodes[i + 1].get("travel_minutes", 0) if i + 1 < len(nodes) else 0
+        cursor = end + buffer_minutes + next_leg
 
     return {
         "timeline": timeline,

@@ -22,12 +22,15 @@
       <p class="lead">하고 싶은 일과 시간을 자연어로 적으면, 360도 방향 분석으로 실제 방문 가능한 코스를 찾아드립니다.</p>
 
       <label for="question">여행 일정 질문</label>
-      <textarea id="question" rows="4" placeholder="예: 오후2시부터 4시까지 쇼핑을 하고싶어 / 9시에 관악산 등산, 14시 신림역 약속, 18시 볼링"></textarea>
+      <div class="question-entry">
+        <textarea id="question" rows="4" placeholder="예: 오후2시부터 4시까지 쇼핑을 하고싶어 / 9시에 관악산 등산, 14시 신림역 약속, 18시 볼링"></textarea>
+        <button id="analyzeBtn" class="primary" type="button">AI 분석 시작</button>
+      </div>
 
       <div class="grid-form">
         <div><label for="radius">검색 반경</label><select id="radius"><option>1</option><option>3</option><option selected>5</option><option>10</option></select> km</div>
         <div><label for="date">여행 날짜</label><input id="date" type="date" /></div>
-        <div><label for="locationName">출발지 이름</label><input id="locationName" value="서울시청" /></div>
+        <div><label for="locationName">출발지 이름 또는 주소</label><div class="location-search"><input id="locationName" value="서울시청" /><button id="locationSearch" class="ghost" type="button">검색</button></div></div>
         <div><label>&nbsp;</label><button id="geoBtn" class="ghost" type="button">현재 위치 사용</button></div>
       </div>
 
@@ -47,16 +50,19 @@
         </div>
       </details>
 
-      <button id="analyzeBtn" class="primary" type="button">AI 분석 시작</button>
       <p id="parseWarnings" class="warn"></p>
     </section>
 
     <section id="map" class="card">
       <h2>360도 방향 분석 <small>8개 구역 · 45도 단위 · 멀티컬러 시각화</small></h2>
       <p class="hint">지도를 클릭하면 출발지 좌표가 변경됩니다. 색이 진할수록 관심도 점수가 높습니다.</p>
+      <p id="mapStatus" class="hint" role="status"></p>
+      <div id="kakaoMap" class="kakao-map" aria-label="카카오맵 360도 방향 분석" hidden></div>
       <div id="compass" class="compass"></div>
       <div id="compassLegend" class="compass-legend"></div>
       <div id="directionScores" class="score-list"></div>
+      <div id="mapCandidates" class="score-list"></div>
+      <p id="mapRouteStatus" class="hint" role="status"></p>
     </section>
 
     <section class="card">

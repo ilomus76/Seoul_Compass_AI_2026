@@ -9,17 +9,57 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai_parser, history, optimizer, report, schedule
-from .config import FRONTEND_DIR, HOST, PORT
+from . import ai_parser, history, kakao, map_analysis, optimizer, report, schedule
+from .config import FRONTEND_DIR, HOST, KAKAO_JAVASCRIPT_KEY, KAKAO_REST_API_KEY, PORT
 from .direction import analyze_directions, calculate_bearing, get_direction
 from .places import find_by_keywords, load_places, search_places
 from .scoring import score_directions, score_place
 from .schemas import (DirectionAnalyzeRequest, ParseRequest, ReportRequest,
+                      MapAnalysisRequest, MapSegmentsRequest,
                       RouteRecommendRequest, ScheduleValidateRequest,
                       SearchRequest, TripCreate, VisitCreate)
 
 app = FastAPI(title="Seoul Compass AI", version="1.0",
               description="360도 공간 분석과 시간 제약 기반 경로 추천 MVP")
+
+
+@app.get("/api/map/config")
+def map_config() -> Dict:
+    return {"javascript_key": KAKAO_JAVASCRIPT_KEY, "live_search": bool(KAKAO_REST_API_KEY)}
+
+
+@app.get("/api/map/location")
+def map_location(query: str) -> Dict:
+    if not KAKAO_REST_API_KEY:
+        raise HTTPException(503, "주소 검색을 사용하려면 카카오 REST API 키가 필요합니다.")
+    try:
+        place = kakao.resolve(query[:150].strip())
+    except kakao.KakaoUnavailable:
+        raise HTTPException(502, "카카오 장소 검색에 연결하지 못했습니다.")
+    if not place:
+        raise HTTPException(404, "출발지 좌표를 찾을 수 없습니다.")
+    return place
+
+
+@app.post("/api/map/analyze")
+def analyze_map(req: MapAnalysisRequest) -> Dict:
+    data = req.model_dump()
+    start = data["start_location"]
+    for field, default in (("latitude", 37.5665), ("longitude", 126.9780)):
+        if start[field] is None:
+            start[field] = default
+    try:
+        return map_analysis.analyze(data, live=bool(KAKAO_REST_API_KEY))
+    except kakao.KakaoUnavailable:
+        result = map_analysis.analyze(data, live=False)
+        result["warnings"].insert(0, "카카오 장소 검색에 연결하지 못해 샘플 데이터를 표시합니다.")
+        return result
+
+
+@app.post("/api/map/segments")
+def map_segments(req: MapSegmentsRequest) -> Dict:
+    return {"segments": [kakao.route_segment(start, end, req.mode)
+                         for start, end in zip(req.points, req.points[1:])]}
 
 
 @app.get("/api/health")

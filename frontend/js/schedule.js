@@ -19,8 +19,10 @@
     if (conflictBox) {
       const conflicts = (schedule && schedule.conflicts) || [];
       conflictBox.textContent = conflicts.length
-        ? `일정 충돌 ${conflicts.length}건: ` + conflicts.map((c) =>
-            `${c.activity_id}번 활동 ${c.shortage_minutes}분 초과`).join(', ')
+        ? `일정 충돌 ${conflicts.length}건: ` + conflicts.map((c) => {
+            const activity = rows.find((row) => row.activity_id === c.activity_id);
+            return `${names[activity?.category] || `${c.activity_id}번 활동`} ${c.shortage_minutes}분 늦음`;
+          }).join(', ')
         : (schedule && schedule.note) || '';
     }
   }

@@ -17,6 +17,21 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 9200
 # → http://127.0.0.1:9200  (Swagger UI: /docs)
 ```
 
+### 카카오맵 연동
+
+카카오디벨로퍼스 앱에서 카카오맵 API를 활성화하고 JavaScript SDK 도메인에 `http://127.0.0.1:9200`을 등록합니다. [카카오맵 설정 안내](https://developers.kakao.com/docs/ko/kakaomap/common)
+
+서버를 시작하는 PowerShell에서 다음 환경변수를 설정한 뒤 서버를 실행합니다.
+
+```powershell
+$env:KAKAO_JAVASCRIPT_KEY = "<JavaScript 키>"
+$env:KAKAO_REST_API_KEY = "<REST API 키>"
+```
+
+JavaScript 키는 카카오맵 표시용이며 REST 키는 서버의 장소 검색과 도보·대중교통 경로 조회용입니다. JavaScript 키가 없으면 360도 방향 도표를, REST 키가 없으면 데모 장소 데이터와 직선 점선 경로를 표시합니다.
+
+실제 키는 Git에서 제외되는 `.env`나 `.env.local`에 보관할 수 있습니다. 서버는 이 파일을 자동으로 읽지 않으므로, 실행할 때 값을 환경변수에 주입해야 합니다. Git이 추적하는 `.env.example`의 키 항목은 비워 둡니다. `git ls-files -- .env .env.local`에서 출력이 없으면 두 파일은 현재 Git 추적 대상에 없습니다.
+
 테스트:
 
 ```powershell
@@ -26,7 +41,7 @@ python -m unittest discover -s tests
 ## 주요 기능
 
 - **자연어 일정 입력** — "오후2시부터 4시까지 쇼핑", "9시 관악산 등산, 14시 신림역 약속, 18시 볼링" 등을 활동/시간 JSON으로 구조화 (키 없이 동작하는 규칙 기반 파서)
-- **360도 방향 분석** — Haversine 직선거리 + 방위각, 8개(45도) 방향 구역별 점수, 지도 부채꼴 표시
+- **360도 방향 분석** — 질문에서 지정한 기준점과 반경을 적용하고, 카카오맵에 영문 8방위·빨간색 반경 원·장소 후보·이동선을 표시. [지도 요구사항과 검증 시나리오](docs/map-routing.md)
 - **시간 제약 검증** — 고정 약속 시간 유지, 도착·시작·종료 시간 계산, 충돌 정보 제공
 - **경로 추천 TOP 3** — 활동별 최대 5개 후보, Beam Search, 경로 점수 `R = 0.35U + 0.25T + 0.20C + 0.20Q`
 - **AI 기대치 리포트** — 추천 이유, 예상 시간/비용, 신뢰도, 주의사항, 대체 장소
@@ -78,4 +93,4 @@ git push origin main
 ```
 
 - 원본(메인): `https://github.com/ilomus76/Seoul_Compass_AI_2026`
-- 로컬 백업: `C:\Users\sehun\OneDrive\문서\기본 프로젝트\Seoul_Compass_AI_2026`
+- 로컬 백업: `%USERPROFILE%\OneDrive\문서\기본 프로젝트\Seoul_Compass_AI_2026`
